@@ -14,7 +14,7 @@ OLinear does not. Everything we trained ran on four CPU cores.
 \paragraph{Known delays.} \Cref{tab:placement} (bottom) applies the exchange to the synthetic series of
 \cref{sec:placement}, with the calendar state and the selected responses switched off. The number of updates is that of
 the host. With fixed delays, the pairwise transfer functions recover \val{syn.pair.fixed}\% of the attainable gain. When
-the delays drift, fixed weights must average over them and recover \val{syn.pair.drift}\%. Selecting the delay by the
+the delays drift, their fixed weights must average over them and recover \val{syn.pair.drift}\%. Selecting the delay by the
 window brings this to \val{syn.sel.drift}\%, and to \val{syn.best.drift}\% in combination with the pairwise functions. A
 control with the same parameters, but with learned delays that ignore the window, reaches \val{syn.static.fixed}\% and
 \val{syn.static.drift}\%: selection is worth its cost exactly when delays drift. \Cref{fig:tracking} shows what it does:
@@ -39,8 +39,8 @@ exchange lowers the MSE of the same model by \val{noaa.gain.24}\%, \val{noaa.gai
 which we trained with its official code and the same number of windows. One response shared by all pairs gets most but not all of
 the gain, since every pair of stations has its own distance. Delays selected by the window do not improve on the pairwise
 functions here: the stations do not move, and what changes in the speed of the systems is too little to be read from
-four days of data. A Mamba-3 trunk that exchanges tokens instead of states helps at 24 hours, but at every horizon less
-than the shared exchange.
+four days of data. A Mamba-3 trunk that exchanges tokens instead of states helps as well, but at every horizon less than
+the shared exchange.
 
 \begin{figure}[t]
   \centering
@@ -66,11 +66,13 @@ reads mainly itself (\val{lead.boston.1}\%). At \val{lead.far} hours its own sha
 \Cref{tab:main} compares the averages over the four horizons with published results. Relative to OLinear, \model{} has
 a lower MSE on \val{main.mse.better} of the \val{main.count} sets and a lower MAE on \val{main.mae.better}; the geometric mean of the
 ratios is \val{main.mse.ratio} for the MSE and \val{main.mae.ratio} for the MAE. The largest gains are on the road
-sensors (\val{main.pems}) and on Weather and Exchange, the largest losses on ETTh1, ETTh2 and Solar. Against S-Mamba, the MSE is
+sensors (\val{main.pems}) and on Weather and Exchange, the largest losses on ETTh1, ETTh2 and Solar. No other model has a lower average error
+in both measures (last row). Against S-Mamba, the MSE is
 lower on \val{main.smamba.better} of \val{main.smamba.count} sets, by \val{main.smamba.gain}\% on average. On ETTh2, Exchange and Solar the
 validation split prefers \model{} without the Mamba-3 selector, that is, the carried state (where there is a calendar), the linear free
-response and the exchange. Training takes \val{cost.min} seconds for the smallest and \val{cost.max} minutes for the
-largest setting, on one core per run (\cref{app:cost}).
+response and the exchange. The models are small: at the shortest horizon, up to \val{size.ett} parameters on the ETT sets and \val{size.max} on
+Traffic. Training takes \val{cost.min} seconds for the smallest and \val{cost.max} minutes for the largest setting, on one core
+per run (\cref{app:cost}).
 
 \subsection{A State That Is Never Reset}
 \label{sec:stateful}

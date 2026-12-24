@@ -47,8 +47,11 @@ treats the window as one vector observation.
 Leaders and noise of the synthetic series are autoregressive processes of order 2 with a double root at 0.8, whose autocovariance is
 $\gamma(k)=(1+|k|\,(1-0.8^2)/(1+0.8^2))\,0.8^{|k|}$. A leader and its followers are jointly Gaussian, with covariances that follow from
 $\gamma$, the gains and the delays. The best forecast in the mean square is the conditional mean of the horizon given the window. We
-compute it for every third test window with the true parameters. In the drifting regime it uses the true delays inside the window and the
-last one of them for the horizon. No model that has to estimate the relations can be better on average.
+compute it for every third test window with the true parameters. With fixed delays, no model
+that has to estimate the relations can be better on average. In the drifting regime the forecast uses the true delays inside the window and the
+last one of them for the horizon, which is not exactly optimal, because the delays of the horizon are random as well. If they were known, the
+error would be \val{syn.known} instead of \val{syn.optimum}. The attainable error lies between the two values, so the recovered gains in this column
+are overstated by at most \val{syn.over}\% of their value.
 
 \section{Details of the Model}
 \label{app:model}
@@ -59,14 +62,15 @@ the ETT sets and Exchange, whose levels drift. (ii) \emph{Input gate.} On Traffi
 times its mean size, which limits the influence of a single jam. (iii) \emph{Scale.} Windows on Traffic whose root mean square exceeds two training standard deviations
 are divided by it before the model and multiplied after it. (iv) \emph{Censoring.} Solar plants rest at zero at night. The forecast is the maximum of the state
 and the resting level, with a small slope below it during training. (v) \emph{Low rank.} On Weather, whose variables are of different kinds, every variable has a deviation of rank 4 from the shared response $W$. (vi) \emph{Clock.} On Solar in the reset protocol, the
-selection depends on the time of day only.
+selection depends on the time of day only. (vii) \emph{Short horizons.} Below 48 steps the selected responses have free weights
+instead of modes, because there are fewer steps than modes to learn. (viii) \emph{Bounded choice.} On PEMS the choice $a_{np}$ passes through a hyperbolic tangent.
 
 \paragraph{Start values.} The calendar state, the weights of the seasonal states, the observer gain and the prior of the selected delays
 are computed in closed form from the training part. The responses $W$ and the output weights $C$ of the exchange start at zero, so that training
 starts from the forecast of the carried state.
 
-\paragraph{Mamba-3.} We implemented the layer after the paper \citep{lahoti2026mamba3}: exponential-trapezoidal discretization, complex rotating states and several
-inputs and outputs per head. A small C++ kernel performs the scan and its gradient on the CPU. An equivalent closed form in PyTorch serves as reference,
+\paragraph{Mamba-3.} We implemented the layer after the paper and its official code \citep{lahoti2026mamba3}, in the variant with one input and one output per
+channel: exponential-trapezoidal discretization and complex states, with step size, decay, rotation, $B$ and $C$ computed from the token. A small C++ kernel performs the scan and its gradient on the CPU. An equivalent closed form in PyTorch serves as reference,
 and both agree to four decimals in the forecast.
 
 \paragraph{Settings.}
@@ -168,8 +172,8 @@ front of it, and it forecasts the innovation. The longer windows in the last row
 We list the variants that we tried and dropped, because they mark the limits of the approach.
 \begin{itemize}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
-  \item \emph{Lead--lag on the usual benchmarks.} Pairwise transfer functions or selected delays on ETT, ECL, Solar and PEMS change the error by less than 1\%. Most
-    of their variables move at the same time.
+  \item \emph{Lead--lag on the usual benchmarks.} Pairwise transfer functions change the error on ETT, ECL and PEMS by less than 1\%, selected delays on ETTh1,
+    ETTm1 and Weather by less than 0.5\%. They raise the MSE by 0.9\% on Solar and by 5\% on PEMS08 (12 steps). Most variables of these sets move at the same time.
   \item \emph{A larger selector.} 64 channels or two to three layers overfit on the small sets. On ECL and Traffic they lower the validation error by at most 0.4\%.
   \item \emph{Longer training.} Twice the number of epochs changes the MAE by less than 1\% on ETTm1, Weather, PEMS08 and ECL. Three times as many steps lower the
     MAE on Traffic by 1.6\%.

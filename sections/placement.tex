@@ -10,16 +10,17 @@ lag-aligned signal
   \label{eq:aligned}
 \end{equation}
 for $1\le t\le L+H$, where $\rho_k$ is the correlation at the peak and the weights $w_k$ are normalized over the leaders
-that are visible at $t$. For $t>L$ the signal reaches $\tau_k$ steps into the horizon. An embedding of $f_n$ enters the host at one of four
-places: at the input with the window part only ($t\le L$), at the input with both parts, inside the scan, where it
-modulates $\Delta$, $B$ and $C$, or at the output of the last layer. There are two controls: a learned embedding of the
+that are visible at $t$. For $t>L$ the signal reaches $\tau_k$ steps into the horizon. An embedding of $f_n$ enters the host in one of four ways:
+at the input with the window part only ($t\le L$), or with both parts at the input, inside the scan, where it modulates
+$\Delta$, $B$ and $C$, or at the output of the last layer. There are two controls: a learned embedding of the
 variable's identity, which carries no lag, and the same input signal built from the \emph{true} leader and delay.
 
 \paragraph{Data with a known optimum.} Two leaders follow autoregressive processes. Each of six followers repeats one
 leader with a random sign and a delay between 4 and 40 steps, plus autoregressive noise with a standard deviation of 0.3.
 The delays are \emph{fixed}, or they \emph{drift} in a random walk. All processes are Gaussian. The conditional mean of the
-horizon given the window and the true delays can therefore be computed, and its error $E^{*}$ is a lower bound. We report
-the \emph{recovered gain} $(E_0-E)/(E_0-E^{*})$, where $E_0$ is the error of the host without lag information. The third
+horizon given the window and the true delays can therefore be computed, and its error $E^{*}$ is what a forecaster can
+attain at best (\cref{app:optimum}). We report the \emph{recovered gain} $(E_0-E)/(E_0-E^{*})$, where $E_0$ is the error of
+the host without lag information. The third
 data set is measured: hourly sea-level pressure at ten airports between Denver and Boston
 (\cref{app:data}), where weather systems travel eastwards.
 

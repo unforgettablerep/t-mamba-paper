@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[t]
-\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; both blocks are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds.}
+\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; all rows are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds.}
 \label{tab:placement}
 \begin{center}
 \begin{small}
@@ -14,10 +14,12 @@
 \quad no lag information & \pend & \pend & \pend & \pend & \pend \\
 \quad identity embedding & \pend & \pend & \pend & \pend & \pend \\
 \quad input, window part & \pend & \pend & \pend & \pend & \pend \\
-\quad inside the scan & \pend & \pend & \pend & \pend & \pend \\
-\quad input, window + horizon & \pend & \pend & \pend & \pend & \pend \\
-\quad output, window + horizon & \pend & \pend & \pend & \pend & \pend \\
+\quad input, both parts & \pend & \pend & \pend & \pend & \pend \\
+\quad scan, both parts & \pend & \pend & \pend & \pend & \pend \\
+\quad output, both parts & \pend & \pend & \pend & \pend & \pend \\
 \quad input, \emph{true} delays & \pend & \pend & \pend & \pend &  \\
+\midrule
+LightMTS (LIFT) & \pend & \pend & \pend & \pend & \pend \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{\model{}, states exchanged at the origin:}} \\
 \quad no exchange & \pend & \pend & \pend & \pend & 0.491 \\

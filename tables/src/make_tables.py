@@ -84,8 +84,8 @@ def gain(value, d):
 
 
 HOST = [("no lag information", "none"), ("identity embedding", "identity"), ("input, window part", "input, window only"),
-        ("inside the scan", "inside the scan"), ("input, window + horizon", "input"),
-        ("output, window + horizon", "output"), ("input, \\emph{true} delays", "input, true delays")]
+        ("input, both parts", "input"), ("scan, both parts", "inside the scan"), ("output, both parts", "output"),
+        ("input, \\emph{true} delays", "input, true delays")]
 OURS = [("no exchange", "no exchange", "no exchange"), ("shared exchange", "shared exchange", "shared"),
         ("pairwise functions", "pairwise transfer functions", "pairwise"),
         ("learned, fixed delays", "learned delays, not selected", None),
@@ -100,6 +100,10 @@ for label, key, pressure in OURS:
     v = {d: mean(synth[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
     v["air"] = mean(air[(pressure, 48)], seeds=AIR_SEEDS) if pressure else None
     values["ours", key] = v
+
+
+values["lift", "LightMTS"] = {**{d: mean(synth[("LightMTS", d)], seeds=SEEDS) for d in ("fixed", "drift")},
+                              "air": mean(air[("LightMTS", 48)], seeds=AIR_SEEDS)}
 
 
 def placement_row(label, v, no_air=False, bold=()):
@@ -120,6 +124,7 @@ def lowest(kind, key, skip=()):
 lines.append(r"\multicolumn{6}{@{}l}{\emph{S-Mamba, lag-aligned leaders at:}} \\")
 for label, key in HOST:
     lines.append(placement_row("\\quad " + label, values["host", key], "true" in key))
+lines.append(r"\midrule" + "\n" + placement_row("LightMTS (LIFT)", values["lift", "LightMTS"]))
 lines.append(r"\midrule" + "\n" + r"\multicolumn{6}{@{}l}{\emph{" + METHOD + r", states exchanged at the origin:}} \\")
 for label, key, pressure in OURS:
     bold = [k for k, d in ((0, "fixed"), (1, "fixed"), (2, "drift"), (3, "drift"), (4, "air")) if lowest("ours", d) == key]
@@ -127,7 +132,7 @@ for label, key, pressure in OURS:
 lines.append(r"\midrule" + f"\nbest possible forecast & {num(best['fixed'])} & 100 & {num(best['drift'])} & 100 & " + r"\\")
 write("tables/placement.tex", table(
     "tab:placement", "Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the "
-    "attainable gain that is recovered, in \\%; both blocks are measured from the host without lag information. Synthetic "
+    "attainable gain that is recovered, in \\%; all rows are measured from the host without lag information. Synthetic "
     "series: mean of five seeds; air pressure: 48 hours, mean of three seeds.",
     "@{}lccccc@{}",
     r" & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & air" + "\n" + r"\\ & MSE & gain & MSE & gain & pressure \\",
@@ -137,9 +142,13 @@ for short, kind, key in (("pos.id", "host", "identity"), ("pos.lb", "host", "inp
                          ("pos.pre", "host", "input"), ("pos.post", "host", "output"), ("pos.true", "host", "input, true delays"),
                          ("syn.shared", "ours", "shared exchange"), ("syn.pair", "ours", "pairwise transfer functions"),
                          ("syn.static", "ours", "learned delays, not selected"), ("syn.sel", "ours", "selected delays"),
-                         ("syn.best", "ours", "pairwise + selected delays")):
+                         ("syn.best", "ours", "pairwise + selected delays"), ("syn.lift", "lift", "LightMTS")):
     for d in ("fixed", "drift"):
         say(f"{short}.{d}", gain(values[kind, key][d], d))
+known = mean(synth[("best possible, delays of the horizon known", "drift")], seeds=SEEDS)
+say("syn.optimum", best["drift"], 3)
+say("syn.known", known, 3)
+say("syn.over", None if None in (known, best["drift"], start["drift"]) else 100 * (1 - (start["drift"] - best["drift"]) / (start["drift"] - known)), 1)
 for d in ("fixed", "drift"):
     key = lowest("host", d, ("input, true delays",))
     say(f"syn.smamba.{d}", gain(values["host", key][d], d) if key else None)
@@ -182,7 +191,7 @@ with open(os.path.join(ROOT, "figures", "src", "tracking.tex"), "w") as f:
             "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(plot) + "\n\\end{tikzpicture}\n\\end{document}\n")
 
 # ------------------------------------------------------------------------------------------------ air pressure
-ROWS = [("OLinear", "OLinear"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
+ROWS = [("OLinear", "OLinear"), ("LightMTS (LIFT)", "LightMTS"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
         ("selected delays", "selected delays"), ("pairwise + selected", "pairwise + selected delays"),
         ("Mamba-3 trunk only", "trunk, no exchange"), ("trunk + pairwise", "trunk, pairwise")]
 cell = {(k, h, m): mean(air[(k, h)], m, AIR_SEEDS) for _, k in ROWS for h in (24, 48, 96) for m in ("mse", "mae")}
@@ -201,7 +210,7 @@ def ranked(value, others, digits=3, second=True):
 body = []
 for label, k in ROWS:
     cells = [ranked(cell[k, h, m], [cell[o, h, m] for _, o in ROWS], second=False) for h in (24, 48, 96) for m in ("mse", "mae")]
-    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "OLinear" else ""))
+    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "LightMTS" else ""))
 write("tables/noaa.tex", table(
     "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours (mean of three seeds). Below the line: \\model{} with different "
     "forms of exchange, and with a Mamba-3 trunk that mixes tokens.",
@@ -298,11 +307,6 @@ for d in NAMES:
             pool = [own[d, m], *(quoted.get((b[0], d, m)) for b in BASELINES)]
             cells.append("--" if value is None and name else ranked(value, pool))
     body.append(f"{LABEL.get(d, d)} & " + " & ".join(cells) + r" \\")
-write("tables/main.tex", table(
-    "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
-    "The results of the other models are quoted from their papers and from \\citet{yue2025olinear}; a dash means not reported.",
-    "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
-
 done = [d for d in NAMES if own[d, "mse"] is not None]
 
 
@@ -312,6 +316,15 @@ def compare(name, m):
     lower = sum(round(own[d, m], 3) < quoted[name, d, m] for d in both)
     return lower, len(both), math.exp(statistics.mean(math.log(own[d, m] / quoted[name, d, m]) for d in both))
 
+
+ratios = [f"{1 / compare(b[0], m)[2]:.3f}" for b in BASELINES for m in ("mse", "mae")]
+body[-1] += r"\midrule"
+body.append("ratio & 1 & 1 & " + " & ".join(ratios) + r" \\")
+write("tables/main.tex", table(
+    "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
+    "The results of the other models are quoted from their papers and from \\citet{yue2025olinear}; a dash means not reported. Last row: "
+    "error divided by that of \\model{}, geometric mean over the sets that both report.",
+    "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
 
 WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 say("main.count", WORDS[len(NAMES)])
@@ -334,6 +347,9 @@ sm = compare("S-Mamba", "mse")
 say("main.smamba.better", WORDS[sm[0]])
 say("main.smamba.count", WORDS[sm[1]])
 say("main.smamba.gain", 100 * (1 - sm[2]))
+size = {d: reset[(d, horizons(d)[0])][0]["params"] for d in NAMES if 0 in reset[(d, horizons(d)[0])]}
+say("size.ett", f"{max(size[d] for d in NAMES if d.startswith('ETT')) / 1000:.0f}\\,000")
+say("size.max", f"{max(size.values()) / 1e6:.1f} million")
 seconds = [r["seconds"] for (d, h), runs in reset.items() for s, r in runs.items() if s == 0]
 say("cost.min", min(seconds))
 say("cost.max", max(seconds) / 60)
@@ -351,7 +367,7 @@ for d in NAMES:
     cells = []
     for m in ("mse", "mae"):
         old, new = a[m]
-        cells += [num(old), num(new), PEND if old is None else f"$-${100 * (1 - new / old):.0f}" if new <= old else f"$+${100 * (new / old - 1):.0f}"]
+        cells += [num(old), num(new), PEND if old is None else f"$-${100 * (1 - new / old):.1f}" if new <= old else f"$+${100 * (new / old - 1):.1f}"]
         if m == "mse" and old is not None:
             gains.append(100 * (1 - new / old))
     body.append(f"{label} & " + " & ".join(cells) + r" \\")
@@ -475,3 +491,39 @@ write("tables/numbers.tex", "\n".join(f"\\expandafter\\def\\csname val@{k}\\endc
 for k, v in V.items():
     print(f"{k:24s} {v}")
 print("\nmissing:", *(sorted(set(missing)) or ["nothing"]), sep="\n  ")
+
+# ------------------------------------------------------------------------------------------------ do the words fit the numbers?
+g = {(k, d): gain(values[kind, k][d], d) for kind, k in values for d in ("fixed", "drift") if kind == "host" or k != "no exchange"}
+best_host = {d: lowest("host", d, ("input, true delays",)) for d in ("fixed", "drift")}
+both = ("fixed", "drift")
+ours_best, true, window, inside, before, after = ("pairwise + selected delays", "input, true delays", "input, window only", "inside the scan",
+                                                  "input", "output")
+order = sorted(done, key=lambda d: own[d, "mse"] / quoted["OLinear", d, "mse"])
+CLAIMS = [
+    ("the horizon part helps about twice as much as the window part", lambda: all(1.6 < g[before, d] / g[window, d] < 2.6 for d in both)),
+    ("before or after the scan makes little difference", lambda: all(abs(g[before, d] - g[after, d]) < 7 for d in both)),
+    ("inside the scan is less effective", lambda: all(g[inside, d] < min(g[before, d], g[after, d]) for d in both)),
+    ("the best place in the host recovers about a third", lambda: all(28 < g[best_host[d], d] < 40 for d in both)),
+    ("air pressure: no place beats the identity embedding", lambda: change["identity"] >= max(four)),
+    ("the exchange beats the host with the true delays", lambda: all(g[ours_best, d] > g[true, d] for d in both)),
+    ("abstract: first value of each range is the smaller one", lambda: g[ours_best, "drift"] <= g[ours_best, "fixed"] and g[best_host["drift"], "drift"] <= g[best_host["fixed"], "fixed"]),
+    ("selection pays only when delays drift", lambda: abs(g["learned delays, not selected", "fixed"] - g["selected delays", "fixed"]) < 4
+     and g["selected delays", "drift"] - g["learned delays, not selected", "drift"] > 15),
+    ("air pressure: selected delays add nothing to the pairwise functions",
+     lambda: all(cell["pairwise + selected delays", h, "mse"] > 0.99 * cell["pairwise", h, "mse"] for h in (24, 48, 96))),
+    ("air pressure: the trunk helps, but less than the shared exchange",
+     lambda: all(cell["shared", h, "mse"] < cell["trunk, no exchange", h, "mse"] < cell["no exchange", h, "mse"] for h in (24, 48, 96))),
+    ("largest gains: PEMS, Weather, Exchange", lambda: {"PEMS04", "PEMS08", "Weather", "Exchange"} == set(order[:4])),
+    ("largest losses: ETTh1, ETTh2, Solar", lambda: {"ETTh1", "ETTh2", "Solar"} == set(order[-3:])),
+    ("no other model is better in both measures", lambda: all(min(compare(b[0], "mse")[2], compare(b[0], "mae")[2]) < 1 for b in BASELINES)),
+    ("the MSE falls on every set when the state is not reset", lambda: min(gains) > 0),
+    ("a longer window is no substitute", lambda: all(mean(control[(k, d)]) > stateful[(d, 96)][0]["mse"] for k, d in
+                                                   (("window 288", "ETTm1"), ("window 672", "ETTm1"), ("window 720", "Weather")))),
+]
+print("\nclaims of the text:")
+for text, check in CLAIMS:
+    try:
+        verdict = "ok   " if check() else "WRONG"
+    except (TypeError, KeyError, ZeroDivisionError):
+        verdict = "open "
+    print(" ", verdict, text)

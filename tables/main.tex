@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table*}[t]
-\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). The results of the other models are quoted from their papers and from \citet{yue2025olinear}; a dash means not reported.}
+\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). The results of the other models are quoted from their papers and from \citet{yue2025olinear}; a dash means not reported. Last row: error divided by that of \model{}, geometric mean over the sets that both report.}
 \label{tab:main}
 \begin{center}
 \begin{footnotesize}
@@ -22,7 +22,8 @@ ECL & 0.160 & \second{0.250} & \second{0.159} & \best{0.248} & 0.166 & 0.260 & \
 Traffic & \pend & \pend & 0.451 & \best{0.247} & 0.470 & 0.280 & \best{0.407} & 0.268 & 0.416 & \second{0.264} & -- & -- & \second{0.414} & 0.276 & 0.428 & 0.282 \\
 Solar & 0.226 & \second{0.219} & 0.215 & \best{0.217} & \best{0.194} & 0.245 & 0.223 & 0.250 & \second{0.203} & 0.258 & 0.232 & 0.266 & 0.240 & 0.273 & 0.233 & 0.262 \\
 PEMS04 & \pend & \pend & \second{0.091} & \second{0.190} & \best{0.087} & \best{0.189} & -- & -- & 0.136 & 0.251 & -- & -- & 0.103 & 0.211 & 0.111 & 0.221 \\
-PEMS08 & \best{0.100} & \best{0.181} & \second{0.113} & \second{0.194} & 0.142 & 0.222 & -- & -- & 0.200 & 0.279 & -- & -- & 0.148 & 0.224 & 0.150 & 0.226 \\
+PEMS08 & \best{0.100} & \best{0.181} & \second{0.113} & \second{0.194} & 0.142 & 0.222 & -- & -- & 0.200 & 0.279 & -- & -- & 0.148 & 0.224 & 0.150 & 0.226 \\\midrule
+ratio & 1 & 1 & 1.009 & 1.002 & 1.031 & 1.055 & 0.993 & 1.034 & 1.055 & 1.073 & 1.036 & 1.057 & 1.099 & 1.090 & 1.107 & 1.089 \\
 \bottomrule
 \end{tabular}
 \end{footnotesize}

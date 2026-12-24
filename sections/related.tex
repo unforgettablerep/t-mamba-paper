@@ -5,14 +5,16 @@
 state-space models whose state is filtered along the whole series \citep{harvey1990,taylor2003double,delivera2011tbats}.
 Deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. The recent line
 of S4 \citep{gu2022s4}, Mamba \citep{gu2023mamba}, Mamba-2 \citep{dao2024mamba2} and Mamba-3 \citep{lahoti2026mamba3} was
-developed for language. Mamba selects the parameters of the recursion by the input; Mamba-3 adds a complex state, which
-rotates, a more accurate discretization and a variant with several inputs and outputs. Forecasters use these layers to
-mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
-\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba,jiang2026adamamba,li2026asgmamba}, with a state that starts
-from zero in every window. Chameleon \citep{wu2026chameleon} mixes the variables in the hidden states of a recurrent
-backbone with a learned Kalman gain at every step of the window. We found no forecaster that uses Mamba-3, and none that
-carries the state from window to window. \model{} returns to the classical reading, a filter with an innovation and an
-observer gain, and keeps selection from Mamba.
+developed for long sequences, above all for language. Mamba selects the parameters of the recursion by the input; Mamba-3
+adds a complex state, which rotates, a more accurate discretization and a variant with several inputs and outputs.
+Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
+\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba,jiang2026adamamba,li2026asgmamba}. Closer to our reading are
+SpaceTime \citep{zhang2023spacetime}, which runs its states in closed loop over the horizon, and FlowState
+\citep{graf2025flowstate}, whose state-space encoder produces the coefficients of continuous basis functions. KOSS
+\citep{wang2025koss} and Chameleon \citep{wu2026chameleon} learn a Kalman gain from an innovation, the former for the
+selection inside a layer, the latter to mix the variables at every step of the window. We found no forecaster that uses
+Mamba-3, and no Mamba forecaster that carries its state from window to window. \model{} returns to the classical reading, a
+filter along the whole series with an innovation and an observer gain in closed form, and keeps selection from Mamba.
 
 \paragraph{Lead--lag relations.} LIFT \citep{zhao2024lift} estimates leading indicators in every window by
 cross-correlation, shifts them and refines the forecast of a backbone in the frequency domain. VCformer

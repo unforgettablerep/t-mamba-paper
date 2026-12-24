@@ -107,8 +107,8 @@ The follower's horizon is the free run of the leader's state with output weights
 $\lambda_k^{-d}=e^{-i\omega_kd}$ is a rotation and preserves the norm of the weights. For modes that do not rotate it is
 the factor $e^{d/\tau_k}$, which grows exponentially with the delay.
 \end{proposition}
-The proof is one substitution (\cref{app:delay}), which also shows that undamped modes with $\omega_k=2\pi k/(L+H)$
-satisfy the assumption for every window. The proposition says three things. No alignment step is needed: the lead--lag
+This is the shift theorem of Fourier analysis, read as a statement about states. \Cref{app:delay} gives the short proof and
+shows that undamped modes with $\omega_k=2\pi k/(L+H)$ satisfy the assumption for every window. Three things follow. No alignment step is needed: the lead--lag
 relation of a pair is a set of output weights, which gradient descent finds without rounding a delay to whole steps. The
 state has to rotate: with a budget of 16 real state numbers, decaying modes capture \val{mem.decay.16}\% of the impulse
 response of a delay of 16 steps and \val{mem.decay.48}\% for 48 steps, rotating modes \val{mem.rot.16}\% and
@@ -124,8 +124,8 @@ share one delay profile.
   \hat y_n(h)\mathrel{+}=\sum_{q=1}^{4}G_q(h)\sum_{j}\sum_{k=1}^{5}C_{qknj}\,s_{jk}(L).
   \label{eq:pair}
 \end{equation}
-The state $s_j(L)$ consists of the last value of the leader's innovation and its changes over 1, 3, 6 and 12 steps. Every
-pair thus has its own delay, sign and width.
+The state $s_j(L)$ consists of the last value of the leader's innovation and its changes over 1, 3, 6 and 12 steps, which
+is enough for smooth series and delays that are not much longer. Every pair thus has its own delay, sign and width.
 
 \paragraph{Selected delays.} When delays drift, fixed weights can only average over them. In Mamba-3 the rotation angle is
 selected by the input. The counterpart is
