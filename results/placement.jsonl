@@ -1,88 +1,176 @@
-{"variant": "identity", "data": "drift", "seed": 0, "mse": 1.024783}
-{"variant": "identity", "data": "drift", "seed": 1, "mse": 0.892098}
-{"variant": "identity", "data": "drift", "seed": 2, "mse": 0.874752}
-{"variant": "identity", "data": "drift", "seed": 3, "mse": 0.883237}
-{"variant": "identity", "data": "drift", "seed": 4, "mse": 0.906001}
-{"variant": "identity", "data": "fixed", "seed": 0, "mse": 0.912077}
-{"variant": "identity", "data": "fixed", "seed": 1, "mse": 0.734683}
-{"variant": "identity", "data": "fixed", "seed": 2, "mse": 0.904071}
-{"variant": "identity", "data": "fixed", "seed": 3, "mse": 0.959154}
-{"variant": "identity", "data": "fixed", "seed": 4, "mse": 0.587341}
-{"variant": "identity", "data": "noaa", "seed": 0, "mse": 0.500986}
-{"variant": "identity", "data": "noaa", "seed": 1, "mse": 0.501315}
-{"variant": "identity", "data": "noaa", "seed": 2, "mse": 0.509107}
-{"variant": "input", "data": "drift", "seed": 0, "mse": 0.724794}
-{"variant": "input", "data": "drift", "seed": 1, "mse": 0.724602}
-{"variant": "input", "data": "drift", "seed": 2, "mse": 0.5856}
-{"variant": "input", "data": "drift", "seed": 3, "mse": 0.66688}
-{"variant": "input", "data": "drift", "seed": 4, "mse": 0.76501}
-{"variant": "input", "data": "fixed", "seed": 0, "mse": 0.689737}
-{"variant": "input", "data": "fixed", "seed": 1, "mse": 0.595555}
-{"variant": "input", "data": "fixed", "seed": 2, "mse": 0.651602}
-{"variant": "input", "data": "fixed", "seed": 3, "mse": 0.661611}
-{"variant": "input", "data": "fixed", "seed": 4, "mse": 0.491177}
-{"variant": "input", "data": "noaa", "seed": 0, "mse": 0.548127}
-{"variant": "input", "data": "noaa", "seed": 1, "mse": 0.498586}
-{"variant": "input", "data": "noaa", "seed": 2, "mse": 0.50032}
-{"variant": "input, true delays", "data": "drift", "seed": 0, "mse": 0.54729}
-{"variant": "input, true delays", "data": "drift", "seed": 1, "mse": 0.675853}
-{"variant": "input, true delays", "data": "drift", "seed": 2, "mse": 0.50668}
-{"variant": "input, true delays", "data": "drift", "seed": 3, "mse": 0.549976}
-{"variant": "input, true delays", "data": "drift", "seed": 4, "mse": 0.705368}
-{"variant": "input, true delays", "data": "fixed", "seed": 0, "mse": 0.683348}
-{"variant": "input, true delays", "data": "fixed", "seed": 1, "mse": 0.587601}
-{"variant": "input, true delays", "data": "fixed", "seed": 2, "mse": 0.634329}
-{"variant": "input, true delays", "data": "fixed", "seed": 3, "mse": 0.650846}
-{"variant": "input, true delays", "data": "fixed", "seed": 4, "mse": 0.488403}
-{"variant": "input, window only", "data": "drift", "seed": 0, "mse": 0.825597}
-{"variant": "input, window only", "data": "drift", "seed": 1, "mse": 0.797334}
-{"variant": "input, window only", "data": "drift", "seed": 2, "mse": 0.762873}
-{"variant": "input, window only", "data": "drift", "seed": 3, "mse": 0.804664}
-{"variant": "input, window only", "data": "drift", "seed": 4, "mse": 0.814777}
-{"variant": "input, window only", "data": "fixed", "seed": 0, "mse": 0.84284}
-{"variant": "input, window only", "data": "fixed", "seed": 1, "mse": 0.717659}
-{"variant": "input, window only", "data": "fixed", "seed": 2, "mse": 0.817837}
-{"variant": "input, window only", "data": "fixed", "seed": 3, "mse": 0.884654}
-{"variant": "input, window only", "data": "fixed", "seed": 4, "mse": 0.555768}
-{"variant": "input, window only", "data": "noaa", "seed": 0, "mse": 0.503688}
-{"variant": "input, window only", "data": "noaa", "seed": 1, "mse": 0.501348}
-{"variant": "input, window only", "data": "noaa", "seed": 2, "mse": 0.50929}
-{"variant": "inside the scan", "data": "drift", "seed": 0, "mse": 0.778606}
-{"variant": "inside the scan", "data": "drift", "seed": 1, "mse": 0.736804}
-{"variant": "inside the scan", "data": "drift", "seed": 2, "mse": 0.670531}
-{"variant": "inside the scan", "data": "drift", "seed": 3, "mse": 0.741153}
-{"variant": "inside the scan", "data": "drift", "seed": 4, "mse": 0.794914}
-{"variant": "inside the scan", "data": "fixed", "seed": 0, "mse": 0.757707}
-{"variant": "inside the scan", "data": "fixed", "seed": 1, "mse": 0.659143}
-{"variant": "inside the scan", "data": "fixed", "seed": 2, "mse": 0.729547}
-{"variant": "inside the scan", "data": "fixed", "seed": 3, "mse": 0.779478}
-{"variant": "inside the scan", "data": "fixed", "seed": 4, "mse": 0.618727}
-{"variant": "inside the scan", "data": "noaa", "seed": 0, "mse": 0.516618}
-{"variant": "inside the scan", "data": "noaa", "seed": 1, "mse": 0.502255}
-{"variant": "inside the scan", "data": "noaa", "seed": 2, "mse": 0.506631}
-{"variant": "none", "data": "drift", "seed": 0, "mse": 1.054258}
-{"variant": "none", "data": "drift", "seed": 1, "mse": 0.890762}
-{"variant": "none", "data": "drift", "seed": 2, "mse": 1.016948}
-{"variant": "none", "data": "drift", "seed": 3, "mse": 0.98968}
-{"variant": "none", "data": "drift", "seed": 4, "mse": 0.918132}
-{"variant": "none", "data": "fixed", "seed": 0, "mse": 0.975106}
-{"variant": "none", "data": "fixed", "seed": 1, "mse": 0.834267}
-{"variant": "none", "data": "fixed", "seed": 2, "mse": 1.046547}
-{"variant": "none", "data": "fixed", "seed": 3, "mse": 1.077519}
-{"variant": "none", "data": "fixed", "seed": 4, "mse": 0.754039}
-{"variant": "none", "data": "noaa", "seed": 0, "mse": 0.516751}
-{"variant": "none", "data": "noaa", "seed": 1, "mse": 0.507368}
-{"variant": "none", "data": "noaa", "seed": 2, "mse": 0.520157}
-{"variant": "output", "data": "drift", "seed": 0, "mse": 0.692859}
-{"variant": "output", "data": "drift", "seed": 1, "mse": 0.68554}
-{"variant": "output", "data": "drift", "seed": 2, "mse": 0.588741}
-{"variant": "output", "data": "drift", "seed": 3, "mse": 0.662756}
-{"variant": "output", "data": "drift", "seed": 4, "mse": 0.783904}
-{"variant": "output", "data": "fixed", "seed": 0, "mse": 0.664196}
-{"variant": "output", "data": "fixed", "seed": 1, "mse": 0.583589}
-{"variant": "output", "data": "fixed", "seed": 2, "mse": 0.631336}
-{"variant": "output", "data": "fixed", "seed": 3, "mse": 0.645851}
-{"variant": "output", "data": "fixed", "seed": 4, "mse": 0.478661}
-{"variant": "output", "data": "noaa", "seed": 0, "mse": 0.518787}
-{"variant": "output", "data": "noaa", "seed": 1, "mse": 0.499386}
-{"variant": "output", "data": "noaa", "seed": 2, "mse": 0.499335}
+{"variant": "identity", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.966126}
+{"variant": "identity", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.840105}
+{"variant": "identity", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.926515}
+{"variant": "identity", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.816062}
+{"variant": "identity", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.768762}
+{"variant": "identity", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.949881}
+{"variant": "identity", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.721445}
+{"variant": "identity", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.946982}
+{"variant": "identity", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.89866}
+{"variant": "identity", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.484144}
+{"variant": "identity", "window_normalization": false, "data": "noaa", "seed": 0, "mse": 0.439889}
+{"variant": "identity", "window_normalization": false, "data": "noaa", "seed": 1, "mse": 0.437889}
+{"variant": "identity", "window_normalization": false, "data": "noaa", "seed": 2, "mse": 0.424339}
+{"variant": "identity", "window_normalization": true, "data": "drift", "seed": 0, "mse": 1.024783}
+{"variant": "identity", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.892098}
+{"variant": "identity", "window_normalization": true, "data": "drift", "seed": 2, "mse": 0.874752}
+{"variant": "identity", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.883237}
+{"variant": "identity", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.906001}
+{"variant": "identity", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.912077}
+{"variant": "identity", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.734683}
+{"variant": "identity", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 0.904071}
+{"variant": "identity", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 0.959154}
+{"variant": "identity", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.587341}
+{"variant": "identity", "window_normalization": true, "data": "noaa", "seed": 0, "mse": 0.500986}
+{"variant": "identity", "window_normalization": true, "data": "noaa", "seed": 1, "mse": 0.501315}
+{"variant": "identity", "window_normalization": true, "data": "noaa", "seed": 2, "mse": 0.509107}
+{"variant": "input", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.673041}
+{"variant": "input", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.647819}
+{"variant": "input", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.537389}
+{"variant": "input", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.598008}
+{"variant": "input", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.667241}
+{"variant": "input", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.638775}
+{"variant": "input", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.525173}
+{"variant": "input", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.600171}
+{"variant": "input", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.594605}
+{"variant": "input", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.401494}
+{"variant": "input", "window_normalization": false, "data": "noaa", "seed": 0, "mse": 0.415766}
+{"variant": "input", "window_normalization": false, "data": "noaa", "seed": 1, "mse": 0.440009}
+{"variant": "input", "window_normalization": false, "data": "noaa", "seed": 2, "mse": 0.422065}
+{"variant": "input", "window_normalization": true, "data": "drift", "seed": 0, "mse": 0.724794}
+{"variant": "input", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.724602}
+{"variant": "input", "window_normalization": true, "data": "drift", "seed": 2, "mse": 0.5856}
+{"variant": "input", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.66688}
+{"variant": "input", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.76501}
+{"variant": "input", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.689737}
+{"variant": "input", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.595555}
+{"variant": "input", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 0.651602}
+{"variant": "input", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 0.661611}
+{"variant": "input", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.491177}
+{"variant": "input", "window_normalization": true, "data": "noaa", "seed": 0, "mse": 0.548127}
+{"variant": "input", "window_normalization": true, "data": "noaa", "seed": 1, "mse": 0.498586}
+{"variant": "input", "window_normalization": true, "data": "noaa", "seed": 2, "mse": 0.50032}
+{"variant": "input, true delays", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.51083}
+{"variant": "input, true delays", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.628038}
+{"variant": "input, true delays", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.452534}
+{"variant": "input, true delays", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.48464}
+{"variant": "input, true delays", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.603684}
+{"variant": "input, true delays", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.632183}
+{"variant": "input, true delays", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.522524}
+{"variant": "input, true delays", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.591233}
+{"variant": "input, true delays", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.590427}
+{"variant": "input, true delays", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.414589}
+{"variant": "input, true delays", "window_normalization": true, "data": "drift", "seed": 0, "mse": 0.54729}
+{"variant": "input, true delays", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.675853}
+{"variant": "input, true delays", "window_normalization": true, "data": "drift", "seed": 2, "mse": 0.50668}
+{"variant": "input, true delays", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.549976}
+{"variant": "input, true delays", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.705368}
+{"variant": "input, true delays", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.683348}
+{"variant": "input, true delays", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.587601}
+{"variant": "input, true delays", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 0.634329}
+{"variant": "input, true delays", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 0.650846}
+{"variant": "input, true delays", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.488403}
+{"variant": "input, window only", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.903906}
+{"variant": "input, window only", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.836368}
+{"variant": "input, window only", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.769962}
+{"variant": "input, window only", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.776393}
+{"variant": "input, window only", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.76685}
+{"variant": "input, window only", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.87787}
+{"variant": "input, window only", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.768702}
+{"variant": "input, window only", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.913438}
+{"variant": "input, window only", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.947851}
+{"variant": "input, window only", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.430242}
+{"variant": "input, window only", "window_normalization": false, "data": "noaa", "seed": 0, "mse": 0.421578}
+{"variant": "input, window only", "window_normalization": false, "data": "noaa", "seed": 1, "mse": 0.427833}
+{"variant": "input, window only", "window_normalization": false, "data": "noaa", "seed": 2, "mse": 0.424223}
+{"variant": "input, window only", "window_normalization": true, "data": "drift", "seed": 0, "mse": 0.825597}
+{"variant": "input, window only", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.797334}
+{"variant": "input, window only", "window_normalization": true, "data": "drift", "seed": 2, "mse": 0.762873}
+{"variant": "input, window only", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.804664}
+{"variant": "input, window only", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.814777}
+{"variant": "input, window only", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.84284}
+{"variant": "input, window only", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.717659}
+{"variant": "input, window only", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 0.817837}
+{"variant": "input, window only", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 0.884654}
+{"variant": "input, window only", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.555768}
+{"variant": "input, window only", "window_normalization": true, "data": "noaa", "seed": 0, "mse": 0.503688}
+{"variant": "input, window only", "window_normalization": true, "data": "noaa", "seed": 1, "mse": 0.501348}
+{"variant": "input, window only", "window_normalization": true, "data": "noaa", "seed": 2, "mse": 0.50929}
+{"variant": "inside the scan", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.727092}
+{"variant": "inside the scan", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.686493}
+{"variant": "inside the scan", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.61235}
+{"variant": "inside the scan", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.679002}
+{"variant": "inside the scan", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.728854}
+{"variant": "inside the scan", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.694085}
+{"variant": "inside the scan", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.592787}
+{"variant": "inside the scan", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.688038}
+{"variant": "inside the scan", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.746179}
+{"variant": "inside the scan", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.49852}
+{"variant": "inside the scan", "window_normalization": false, "data": "noaa", "seed": 0, "mse": 0.451043}
+{"variant": "inside the scan", "window_normalization": false, "data": "noaa", "seed": 1, "mse": 0.440884}
+{"variant": "inside the scan", "window_normalization": false, "data": "noaa", "seed": 2, "mse": 0.465956}
+{"variant": "inside the scan", "window_normalization": true, "data": "drift", "seed": 0, "mse": 0.778606}
+{"variant": "inside the scan", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.736804}
+{"variant": "inside the scan", "window_normalization": true, "data": "drift", "seed": 2, "mse": 0.670531}
+{"variant": "inside the scan", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.741153}
+{"variant": "inside the scan", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.794914}
+{"variant": "inside the scan", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.757707}
+{"variant": "inside the scan", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.659143}
+{"variant": "inside the scan", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 0.729547}
+{"variant": "inside the scan", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 0.779478}
+{"variant": "inside the scan", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.618727}
+{"variant": "inside the scan", "window_normalization": true, "data": "noaa", "seed": 0, "mse": 0.516618}
+{"variant": "inside the scan", "window_normalization": true, "data": "noaa", "seed": 1, "mse": 0.502255}
+{"variant": "inside the scan", "window_normalization": true, "data": "noaa", "seed": 2, "mse": 0.506631}
+{"variant": "none", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.968178}
+{"variant": "none", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.837304}
+{"variant": "none", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.920281}
+{"variant": "none", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.924923}
+{"variant": "none", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.770545}
+{"variant": "none", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.95005}
+{"variant": "none", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.793738}
+{"variant": "none", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.948591}
+{"variant": "none", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.948572}
+{"variant": "none", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.646401}
+{"variant": "none", "window_normalization": false, "data": "noaa", "seed": 0, "mse": 0.447853}
+{"variant": "none", "window_normalization": false, "data": "noaa", "seed": 1, "mse": 0.451248}
+{"variant": "none", "window_normalization": false, "data": "noaa", "seed": 2, "mse": 0.432135}
+{"variant": "none", "window_normalization": true, "data": "drift", "seed": 0, "mse": 1.054258}
+{"variant": "none", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.890762}
+{"variant": "none", "window_normalization": true, "data": "drift", "seed": 2, "mse": 1.016948}
+{"variant": "none", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.98968}
+{"variant": "none", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.918132}
+{"variant": "none", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.975106}
+{"variant": "none", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.834267}
+{"variant": "none", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 1.046547}
+{"variant": "none", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 1.077519}
+{"variant": "none", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.754039}
+{"variant": "none", "window_normalization": true, "data": "noaa", "seed": 0, "mse": 0.516751}
+{"variant": "none", "window_normalization": true, "data": "noaa", "seed": 1, "mse": 0.507368}
+{"variant": "none", "window_normalization": true, "data": "noaa", "seed": 2, "mse": 0.520157}
+{"variant": "output", "window_normalization": false, "data": "drift", "seed": 0, "mse": 0.677364}
+{"variant": "output", "window_normalization": false, "data": "drift", "seed": 1, "mse": 0.6522}
+{"variant": "output", "window_normalization": false, "data": "drift", "seed": 2, "mse": 0.539966}
+{"variant": "output", "window_normalization": false, "data": "drift", "seed": 3, "mse": 0.597973}
+{"variant": "output", "window_normalization": false, "data": "drift", "seed": 4, "mse": 0.661764}
+{"variant": "output", "window_normalization": false, "data": "fixed", "seed": 0, "mse": 0.628431}
+{"variant": "output", "window_normalization": false, "data": "fixed", "seed": 1, "mse": 0.51842}
+{"variant": "output", "window_normalization": false, "data": "fixed", "seed": 2, "mse": 0.588477}
+{"variant": "output", "window_normalization": false, "data": "fixed", "seed": 3, "mse": 0.569622}
+{"variant": "output", "window_normalization": false, "data": "fixed", "seed": 4, "mse": 0.407743}
+{"variant": "output", "window_normalization": false, "data": "noaa", "seed": 0, "mse": 0.463908}
+{"variant": "output", "window_normalization": false, "data": "noaa", "seed": 1, "mse": 0.437721}
+{"variant": "output", "window_normalization": false, "data": "noaa", "seed": 2, "mse": 0.429622}
+{"variant": "output", "window_normalization": true, "data": "drift", "seed": 0, "mse": 0.692859}
+{"variant": "output", "window_normalization": true, "data": "drift", "seed": 1, "mse": 0.68554}
+{"variant": "output", "window_normalization": true, "data": "drift", "seed": 2, "mse": 0.588741}
+{"variant": "output", "window_normalization": true, "data": "drift", "seed": 3, "mse": 0.662756}
+{"variant": "output", "window_normalization": true, "data": "drift", "seed": 4, "mse": 0.783904}
+{"variant": "output", "window_normalization": true, "data": "fixed", "seed": 0, "mse": 0.664196}
+{"variant": "output", "window_normalization": true, "data": "fixed", "seed": 1, "mse": 0.583589}
+{"variant": "output", "window_normalization": true, "data": "fixed", "seed": 2, "mse": 0.631336}
+{"variant": "output", "window_normalization": true, "data": "fixed", "seed": 3, "mse": 0.645851}
+{"variant": "output", "window_normalization": true, "data": "fixed", "seed": 4, "mse": 0.478661}
+{"variant": "output", "window_normalization": true, "data": "noaa", "seed": 0, "mse": 0.518787}
+{"variant": "output", "window_normalization": true, "data": "noaa", "seed": 1, "mse": 0.499386}
+{"variant": "output", "window_normalization": true, "data": "noaa", "seed": 2, "mse": 0.499335}

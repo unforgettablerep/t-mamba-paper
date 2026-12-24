@@ -9,8 +9,8 @@
   the delay. On synthetic series with a known optimum, this exchange recovers \val{syn.sel.drift}\% to
   \val{syn.sel.fixed}\% of the attainable gain, against \val{syn.smamba.drift}\% to \val{syn.smamba.fixed}\% for the best
   place inside S-Mamba, and on hourly air pressure it lowers the MSE by \val{noaa.gain.24}\% at 24 hours, relative to the
-  same model without it. On \val{main.count} public benchmarks with a look-back of 96 steps, \model{} is on a par with the
-  strongest recent linear model, OLinear (\val{main.wins}), although it was trained on four CPU cores; a state that is
+  same model without it. On \val{main.count} public benchmarks with a look-back of 96 steps, \model{} is on a par with
+  OLinear, a strong recent linear model (\val{main.wins}), although it was trained on four CPU cores; a state that is
   never reset lowers its MSE by another \val{state.gain.mean}\% on average. An ablation shows that the gain
   comes from this state-space structure and not from the Mamba scan that controls it.
 \end{abstract}

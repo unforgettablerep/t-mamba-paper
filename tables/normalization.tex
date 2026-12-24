@@ -1,0 +1,23 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{The host of \cref{tab:placement} with its usual normalization of every window (norm.) and without it (raw). MSE, mean of five seeds (synthetic series) and of three seeds (air pressure, 48 hours).}
+\label{tab:normalization}
+\begin{center}
+\begin{small}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+lag-aligned leaders at & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & \multicolumn{2}{c}{air pressure} \\
+ & norm. & raw & norm. & raw & norm. & raw \\
+\midrule
+no lag information & 0.937 & 0.857 & 0.974 & 0.884 & 0.515 & 0.444 \\
+identity embedding & 0.819 & 0.800 & 0.916 & 0.864 & 0.504 & 0.434 \\
+input, window part & 0.764 & 0.788 & 0.801 & 0.811 & 0.505 & 0.425 \\
+input, both parts & 0.618 & 0.552 & 0.693 & 0.625 & 0.516 & 0.426 \\
+scan, both parts & 0.709 & 0.644 & 0.744 & 0.687 & 0.509 & 0.453 \\
+output, both parts & 0.601 & 0.543 & 0.683 & 0.626 & 0.506 & 0.444 \\
+input, \emph{true} delays & 0.609 & 0.550 & 0.597 & 0.536 &  &  \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

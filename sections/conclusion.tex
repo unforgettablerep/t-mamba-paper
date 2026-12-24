@@ -1,15 +1,15 @@
 \section{Limitations and Conclusion}
 \label{sec:conclusion}
 
-\paragraph{Limitations.} (i) All runs were made on four CPU cores. The large sets were trained with one seed and few
+\paragraph{Limitations.} (i) All runs were made on four CPU cores; the large sets were trained with one seed and few
 updates, and PEMS03 and PEMS07 are missing. (ii) The baselines in \cref{tab:main} are quoted, not rerun, except for the
 controls. (iii) Settings were chosen on the validation split, but the test errors were visible while the
 architecture was developed. (iv) \model{} uses time stamps. On series without a calendar pattern, such as exchange rates, this part
 is switched off and only linear parts remain. (v) Lead--lag exchange pays where something travels. On ETT, ECL and
-PEMS the variables move together, and pairwise transfer functions change the error by less than 1\%. Selected delays pay
-only where delays drift, which we could show on synthetic series only. (vi) The pairwise
-and the selected exchange grow with the square of the number of variables; for hundreds of variables only the shared form
-was used.
+PEMS the variables move together, and pairwise transfer functions change the error by less than 1\%. With fixed delays and
+few variables, a vector autoregression is nearly as good. Selected delays pay only where delays drift, which we could
+show on synthetic series only. (vi) The pairwise and the selected exchange grow with the square of the number of
+variables; for hundreds of them only the shared form was used.
 
 \paragraph{Conclusion.} A lead--lag relation concerns the part of a leader's past that its follower has not reached yet.
 In a state-space model this part has a natural place, the state at the forecast origin, where a delay is a rotation.

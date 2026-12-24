@@ -15,13 +15,14 @@ OLinear does not. Everything we trained ran on four CPU cores.
 \cref{sec:placement}, with the calendar state and the selected responses switched off. The number of updates is that of
 the host. With fixed delays, the pairwise transfer functions recover \val{syn.pair.fixed}\% of the attainable gain. When
 the delays drift, their fixed weights must average over them and recover \val{syn.pair.drift}\%. Selected delays reach
-\val{syn.sel.fixed}\% and \val{syn.sel.drift}\%, more than the host that is told the true delays. A control with the same
-parameters, but with learned delays that ignore the window, reaches \val{syn.static.fixed}\% and
-\val{syn.static.drift}\%: selection is worth its cost exactly when delays drift.
+\val{syn.sel.fixed}\% and \val{syn.sel.drift}\%, more than the host that is told the true delays. Two controls cannot select: the same
+model with learned delays that ignore the window (\val{syn.static.fixed}\% and \val{syn.static.drift}\%), and a vector autoregression,
+that is, ridge regression of the horizon on the windows of all variables (\val{syn.var.fixed}\% and \val{syn.var.drift}\%). Selection
+is worth its cost exactly when delays drift.
 
 \paragraph{The evidence for a delay is a state, too.} In the row marked with a dagger, the correlation in
 \cref{eq:evidence} is not reset between the windows. The recovered gain rises to \val{syn.carry.drift}\% when the delays
-drift and to \val{syn.carry.fixed}\% when they are fixed. The step is small, because 96 observations are mostly enough: the
+drift and stays at \val{syn.carry.fixed}\% when they are fixed. The step is small, because 96 observations are mostly enough: the
 delay with the largest weight lies within three steps of the true one in \val{track.within.selected}\% of the test
 windows with a reset and in \val{track.within.carried}\% without, against \val{track.within.fixed}\% for the learned prior
 alone (\cref{fig:tracking}).
@@ -30,8 +31,8 @@ alone (\cref{fig:tracking}).
 the leaders across the origin. We trained LightMTS, its stand-alone form, with the official code and the same number of
 updates. The exact estimator of this code reads up to 96 steps before the window. The model then recovers
 \val{syn.lift.fixed}\% and \val{syn.lift.drift}\% of the gain, less than selected delays that see only the window. With the
-faster estimator of the same code, which stays inside the window, \val{syn.liftw.fixed}\% and \val{syn.liftw.drift}\% are
-left. Its circular correlation takes followers for leaders: the leader ranked first is the right one, with the right
+faster estimator of the same code, which stays inside the window, it is no better than the host without lag information.
+The circular correlation of this estimator takes followers for leaders: the leader ranked first is the right one, with the right
 delay, in \val{lift.right.window}\% of the windows, against \val{lift.right.older}\% for the exact estimator.
 
 \begin{figure}[t]
@@ -49,12 +50,14 @@ delay, in \val{lift.right.window}\% of the windows, against \val{lift.right.olde
 \paragraph{Air pressure.} \Cref{tab:noaa} shows the forecasts of sea-level pressure at ten airports. The pairwise
 exchange lowers the MSE of the same model by \val{noaa.gain.24}\%, \val{noaa.gain.48}\% and \val{noaa.gain.96}\% at
 24, 48 and 96 hours, and it is \val{noaa.ol.24}\%, \val{noaa.ol.48}\% and \val{noaa.ol.96}\% lower than that of OLinear,
-which we trained with its official code and the same number of windows. One response shared by all pairs gets most but not all of
+which we trained with its official code and the same number of windows. The strongest baseline is the oldest one: a vector
+autoregression with a weight for every pair of stations, every lag and every hour ahead. The exchange has
+\val{noaa.params} parameters at 48 hours instead of \val{noaa.varparams}, and its MSE is \val{noaa.var.24}, \val{noaa.var.48} and \val{noaa.var.96}
+than that of the autoregression. One response shared by all pairs gets most but not all of
 the gain, since every pair of stations has its own distance. Selected delays do not improve on the pairwise
 functions here: the stations do not move, and what changes in the speed of the systems is too little to be read from
-the data. LIFT stays behind OLinear. One reason may be that it scales the window of every station to unit variance before
-it combines them, which loses the size of an approaching low. A Mamba-3 trunk that exchanges tokens instead of states helps as well, but at every horizon less than
-the shared exchange.
+the data. LIFT, which scales the window of every station to unit variance before it combines them, stays behind OLinear.
+A Mamba-3 trunk that exchanges tokens instead of states helps as well, but at every horizon less than the shared exchange.
 
 \begin{figure}[t]
   \centering
@@ -82,21 +85,20 @@ told where the stations are.
 \Cref{tab:main} compares the averages over the four horizons with published results. Relative to OLinear, \model{} has
 a lower MSE on \val{main.mse.better} of the \val{main.count} sets and a lower MAE on \val{main.mae.better}; the geometric mean of the
 ratios is \val{main.mse.ratio} for the MSE and \val{main.mae.ratio} for the MAE. The largest gains are on the road
-sensors (\val{main.pems}) and on Weather and Exchange, the largest losses on ETTh1, ETTh2 and Solar. No other model has a lower average error
+sensors (\val{main.pems}) and on Weather and Exchange, the largest losses on ETTh1, ETTh2 and Solar. Against TimeFilter, the MSE is
+\val{main.tf.mse}\% higher and the MAE \val{main.tf.mae}\% lower on the \val{main.tf.count} sets that it reports. No other model has a lower average error
 in both measures (last row). Against S-Mamba, the MSE is
 lower on \val{main.smamba.better} of \val{main.smamba.count} sets, by \val{main.smamba.gain}\% on average. On ETTh2, Exchange and Solar the
-validation split prefers \model{} without the Mamba-3 selector, that is, the carried state (where there is a calendar), the linear free
-response and the exchange. The models are small: at the shortest horizon, up to \val{size.ett} parameters on the ETT sets and \val{size.max} on
-Traffic. Training takes \val{cost.min} seconds for the smallest and \val{cost.max} minutes for the largest setting, on one core
-per run (\cref{app:cost}).
+validation split prefers \model{} without the Mamba-3 selector, that is, the linear free response together with the carried state and the
+exchange where they are used (\cref{tab:config}). The models are small, with up to \val{size.ett} parameters on the ETT sets and \val{size.max} on Traffic at the shortest
+horizon, and train in \val{cost.min} seconds to \val{cost.max} minutes on one core (\cref{app:cost}).
 
 \subsection{A State That Is Never Reset}
 \label{sec:stateful}
 
 \input{tables/stateful}
 
-\Cref{tab:stateful} compares the two protocols. With the never-reset seasonal state, the MSE falls on \val{state.fall.count} of
-\val{state.count} sets by \val{state.gain.min}\% to \val{state.gain.max}\%, and by \val{state.gain.mean}\% on average over all of
+\Cref{tab:stateful} compares the two protocols. With the never-reset seasonal state, the MSE falls on \val{state.falls} by \val{state.gain.min}\% to \val{state.gain.max}\%, and by \val{state.gain.mean}\% on average over all of
 them.\val{state.rise} The state reads observations from before the window, so these numbers must not be
 compared with \cref{tab:main}. What they show is how much a forecaster loses by starting from zero every time, although the
 history is available in operation and the update costs a few additions. A longer window is not a substitute: with 288 and
@@ -120,8 +122,6 @@ rotating modes, and a choice among input matrices. Which network makes this choi
 We also carried the Mamba-3 states themselves from day to day over the last two to four weeks. The result
 was within 1\% on most sets and \val{abl.history} worse on ETTm1, at up to twice the training time, so that the closed-form
 seasonal state remained the better memory.
-
-\input{tables/control}
 
 \paragraph{Same budget, same information.} \Cref{tab:control} trains OLinear in our loop, and once more with the carried
 state and its observer in front of it, so that it forecasts the innovation. This separates the information from the

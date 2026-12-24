@@ -1,0 +1,22 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{MSE on air pressure of regressions in closed form: the own window of a station and different numbers from every other station.}
+\label{tab:leaderstates}
+\begin{center}
+\begin{small}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+from every other station & numbers & 24 hours & 48 hours & 96 hours \\
+\midrule
+own window only & 0 & 0.238 & 0.479 & 0.646 \\
+all 96 values & 96 & \best{0.149} & 0.369 & 0.595 \\
+last value and four changes & 5 & 0.153 & \best{0.367} & \best{0.570} \\
+\quad with four responses shared by all pairs & 5 & 0.153 & 0.368 & 0.572 \\
+\quad last value relative to the window mean & 5 & 0.159 & 0.384 & 0.598 \\
+last value only & 1 & 0.186 & 0.411 & 0.597 \\
+four changes only & 4 & 0.170 & 0.402 & 0.606 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

@@ -71,7 +71,8 @@ def say(key, value, digits=0):
 
 
 # ------------------------------------------------------------------------------------------------ placement and exchange
-place = index(load("placement"), "variant", "data")
+place = index([run for run in load("placement") if not run["window_normalization"]], "variant", "data")
+placed = index(load("placement"), "variant", "window_normalization", "data")
 synth = index(load("synthetic"), "variant", "data")
 air = index(load("pressure"), "variant", "pred_len")
 SEEDS, AIR_SEEDS = range(5), range(3)
@@ -92,7 +93,8 @@ OURS = [("no exchange", "no exchange", "no exchange"), ("shared exchange", "shar
         ("selected delays", "selected delays", "selected delays"),
         ("pairwise + selected", "pairwise + selected delays", "pairwise + selected delays")]
 OLDER = [("selected, carried$^{\\dagger}$", "selected delays, carried", "selected delays, carried")]
-LIFT = [("LIFT, inside the window", "LightMTS, window"), ("LIFT, older history$^{\\dagger}$", "LightMTS")]
+LIFT = [("LIFT, inside the window", "LightMTS, window"), ("LIFT, older history$^{\\dagger}$", "LightMTS"),
+        ("vector autoregression", "vector autoregression")]
 values, lines = {}, []
 for label, key in HOST:
     v = {d: mean(place[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
@@ -101,7 +103,7 @@ for label, key in HOST:
 for kind, group in (("ours", OURS), ("carried", OLDER), ("lift", [(a, b, b) for a, b in LIFT])):
     for label, key, pressure in group:
         v = {d: mean(synth[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
-        v["air"] = mean(air[(pressure, 48)], seeds=AIR_SEEDS) if pressure else None
+        v["air"] = mean(air[(pressure, 48)], seeds=(0,) if "vector" in key else AIR_SEEDS) if pressure else None
         values[kind, key] = v
 
 
@@ -145,9 +147,12 @@ for short, kind, key in (("pos.id", "host", "identity"), ("pos.lb", "host", "inp
                          ("syn.shared", "ours", "shared exchange"), ("syn.pair", "ours", "pairwise transfer functions"),
                          ("syn.static", "ours", "learned delays, not selected"), ("syn.sel", "ours", "selected delays"),
                          ("syn.best", "ours", "pairwise + selected delays"), ("syn.lift", "lift", "LightMTS"),
-                         ("syn.liftw", "lift", "LightMTS, window"), ("syn.carry", "carried", "selected delays, carried")):
+                         ("syn.liftw", "lift", "LightMTS, window"), ("syn.var", "lift", "vector autoregression"),
+                         ("syn.carry", "carried", "selected delays, carried")):
     for d in ("fixed", "drift"):
         say(f"{short}.{d}", gain(values[kind, key][d], d))
+inside = [gain(values["host", "input, window only"][d], d) for d in ("fixed", "drift")]
+say("pos.lb.max", None if None in inside else max(inside))
 with open(os.path.join(ROOT, "results", "liftleaders.json")) as f:        # first leader and its delay (3 steps) are right
     right = json.load(f)
 for short, key in (("older", "LightMTS"), ("window", "LightMTS, window")):
@@ -166,6 +171,8 @@ four = [change[k] for k in ("input, window only", "inside the scan", "input", "o
 say("pos.noaa.min", None if None in four else min(four), 1)
 say("pos.noaa.max", None if None in four else max(four), 1)
 say("pos.noaa.id", change["identity"], 1)
+pair = values["ours", "pairwise transfer functions"]["air"]
+say("pos.noaa.ours", None if None in (base, pair) else 100 * (1 - pair / base))
 
 # ------------------------------------------------------------------------------------------------ does the window find the delay?
 with open(os.path.join(ROOT, "results", "delaytrack.json")) as f:
@@ -194,10 +201,11 @@ with open(os.path.join(ROOT, "figures", "src", "tracking.tex"), "w") as f:
             "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(plot) + "\n\\end{tikzpicture}\n\\end{document}\n")
 
 # ------------------------------------------------------------------------------------------------ air pressure
-ROWS = [("OLinear", "OLinear"), ("LIFT$^{\\dagger}$", "LightMTS"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
+ROWS = [("OLinear", "OLinear"), ("\\quad raw windows", "OLinear, no window normalization"), ("LIFT$^{\\dagger}$", "LightMTS"),
+        ("vector autoregression", "vector autoregression"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
         ("selected delays", "selected delays"), ("pairwise + selected", "pairwise + selected delays"),
         ("Mamba-3 trunk only", "trunk, no exchange"), ("trunk + pairwise", "trunk, pairwise")]
-cell = {(k, h, m): mean(air[(k, h)], m, AIR_SEEDS) for _, k in ROWS for h in (24, 48, 96) for m in ("mse", "mae")}
+cell = {(k, h, m): mean(air[(k, h)], m, (0,) if "vector" in k else AIR_SEEDS) for _, k in ROWS for h in (24, 48, 96) for m in ("mse", "mae")}
 
 
 def ranked(value, others, digits=3, second=True):
@@ -213,17 +221,21 @@ def ranked(value, others, digits=3, second=True):
 body = []
 for label, k in ROWS:
     cells = [ranked(cell[k, h, m], [cell[o, h, m] for _, o in ROWS], second=False) for h in (24, 48, 96) for m in ("mse", "mae")]
-    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "LightMTS" else ""))
+    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "vector autoregression" else ""))
 write("tables/noaa.tex", table(
     "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours (mean of three seeds). Below the line: \\model{} with different "
     "forms of exchange, and with a Mamba-3 trunk that mixes tokens.",
     "@{}lcccccc@{}", r" & \multicolumn{2}{c}{24 hours} & \multicolumn{2}{c}{48 hours} & \multicolumn{2}{c}{96 hours} \\" + "\n"
     r" & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), size="small", sep=2.6))
 for h in (24, 48, 96):
-    p, n, o, s = (cell[k, h, "mse"] for k in ("pairwise", "no exchange", "OLinear", "shared"))
+    p, n, o, s, w, v = (cell[k, h, "mse"] for k in ("pairwise", "no exchange", "OLinear", "shared", "OLinear, no window normalization", "vector autoregression"))
+    say(f"noaa.olraw.{h}", None if None in (p, w) else 100 * (1 - p / w))
+    say(f"noaa.var.{h}", None if None in (p, v) else f"{abs(100 * (p / v - 1)):.0f}\\% " + ("higher" if p > v else "lower"))
     say(f"noaa.gain.{h}", None if None in (p, n) else 100 * (1 - p / n))
     say(f"noaa.ol.{h}", None if None in (p, o) else 100 * (1 - p / o))
     say(f"noaa.shared.{h}", None if None in (s, n) else 100 * (1 - s / n))
+for key, variant in (("noaa.params", "pairwise"), ("noaa.varparams", "vector autoregression")):
+    say(key, f"{round(air[variant, 48][0]['params'], -3):,}".replace(",", "\\,") if air[variant, 48] else None)
 
 with open(os.path.join(ROOT, "results", "leadshare.json")) as f:
     lead = json.load(f)
@@ -281,6 +293,46 @@ draw.append(f"\\node[anchor=east, text=soft, inner sep=3pt] at ({right - 4.05:.3
 with open(os.path.join(ROOT, "figures", "src", "leadshare.tex"), "w") as f:
     f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n"
             "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(draw) + "\n\\end{tikzpicture}\n\\end{document}\n")
+
+# what the state of a leader must contain: regressions in closed form
+with open(os.path.join(ROOT, "results", "leaderstates.json")) as f:
+    states = {(r["variant"], r["pred_len"]): r for r in json.load(f)}
+STATES = [("own window only", "own window only"), ("all 96 values", "all 96 values of the others"),
+          ("last value and four changes", "last value and 4 changes"),
+          ("\\quad with four responses shared by all pairs", "last value and 4 changes, 4 responses"),
+          ("\\quad last value relative to the window mean", "last value minus window mean and 4 changes"),
+          ("last value only", "last value only"), ("four changes only", "4 changes only")]
+body = [f"{label} & {states[k, 48]['per_leader']} & " + " & ".join(ranked(states[k, h]["mse"], [states[o, h]["mse"] for _, o in STATES], second=False)
+                                                                 for h in (24, 48, 96)) + r" \\" for label, k in STATES]
+write("tables/leaderstates.tex", table(
+    "tab:leaderstates", "MSE on air pressure of regressions in closed form: the own window of a station and different numbers from every other station.",
+    "@{}lcccc@{}", r"from every other station & numbers & 24 hours & 48 hours & 96 hours \\", "\n".join(body)))
+full, five, centred, four_shapes = (  # MSE by horizon
+    {h: states[k, h]["mse"] for h in (24, 48, 96)} for k in ("all 96 values of the others", "last value and 4 changes",
+                                                            "last value minus window mean and 4 changes", "last value and 4 changes, 4 responses"))
+for h in (24, 48, 96):
+    v = 100 * (five[h] / full[h] - 1)
+    say(f"ls.five.{h}", f"{abs(v):.1f}\\% " + ("lower" if v < 0 else "higher"))
+v = [100 * (centred[h] / five[h] - 1) for h in (24, 48, 96)]
+say("ls.level", f"{min(v):.0f} to {max(v):.0f}")
+say("ls.four", max(100 * (four_shapes[h] / five[h] - 1) for h in (24, 48, 96)), 1)
+
+# the host with and without the normalization of every window
+SETS_NORM = (("fixed", SEEDS), ("drift", SEEDS), ("noaa", AIR_SEEDS))
+both_ways = {(k, w, d): mean(placed[(k, w, d)], seeds=seeds) for _, k in HOST for w in (True, False) for d, seeds in SETS_NORM}
+body = [label + " & " + " & ".join("" if d == "noaa" and "true" in k else num(both_ways[k, w, d]) for d, _ in SETS_NORM for w in (True, False)) + r" \\" for label, k in HOST]
+write("tables/normalization.tex", table(
+    "tab:normalization", "The host of \\cref{tab:placement} with its usual normalization of every window (norm.) and without it (raw). MSE, mean of five "
+    "seeds (synthetic series) and of three seeds (air pressure, 48 hours).",
+    "@{}lcccccc@{}", r"lag-aligned leaders at & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & \multicolumn{2}{c}{air pressure} \\" + "\n"
+    r" & norm. & raw & norm. & raw & norm. & raw \\", "\n".join(body)))
+changes = {d: [100 * (both_ways[k, False, d] / both_ways[k, True, d] - 1) for _, k in HOST if None not in (both_ways[k, False, d], both_ways[k, True, d])] for d, _ in SETS_NORM}
+say("norm.lower", None if not all(changes.values()) else str(sum(v < 0 for c in changes.values() for v in c)))
+say("norm.count", None if not all(changes.values()) else str(sum(map(len, changes.values()))))
+for d, _ in SETS_NORM:
+    say(f"norm.{d}", statistics.mean(-v for v in changes[d]) if changes[d] else None)
+normalized = {k: both_ways[k, True, "noaa"] for _, k in HOST if "true" not in k}
+say("norm.noaa.max", None if None in normalized.values() else 100 * (1 - min(v for k, v in normalized.items() if k not in ("none", "identity")) / normalized["none"]))
 
 # where and when the exchange helps: gain by station, error by hours ahead, one example
 with open(os.path.join(ROOT, "results", "airgain.json")) as f:
@@ -370,7 +422,7 @@ body[-1] += r"\midrule"
 body.append("ratio & 1 & 1 & " + " & ".join(ratios) + r" \\")
 write("tables/main.tex", table(
     "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
-    "The results of the other models are quoted from their papers and from \\citet{yue2025olinear}; a dash means not reported. Last row: "
+    "The results of the other models are quoted from their papers and from \\citet{yue2025olinear}; a dash means not reported for these horizons. Last row: "
     "error divided by that of \\model{}, geometric mean over the sets that both report.",
     "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
 
@@ -395,6 +447,10 @@ sm = compare("S-Mamba", "mse")
 say("main.smamba.better", WORDS[sm[0]])
 say("main.smamba.count", WORDS[sm[1]])
 say("main.smamba.gain", 100 * (1 - sm[2]))
+tf = [compare("TimeFilter", m) for m in ("mse", "mae")]
+say("main.tf.count", WORDS[tf[0][1]])
+say("main.tf.mse", 100 * (tf[0][2] - 1), 1)
+say("main.tf.mae", 100 * (1 - tf[1][2]), 1)
 size = {d: reset[(d, horizons(d)[0])][0]["params"] for d in NAMES if 0 in reset[(d, horizons(d)[0])]}
 say("size.ett", f"{max(size[d] for d in NAMES if d.startswith('ETT')) / 1000:.0f}\\,000")
 say("size.max", f"{max(size.values()) / 1e6:.1f} million")
@@ -430,7 +486,7 @@ say("state.gain.min", min(falls.values()) if falls else None)
 say("state.gain.max", max(falls.values()) if falls else None)
 say("state.gain.mean", 100 * (1 - math.exp(statistics.mean(math.log(1 - v / 100) for v in gains.values()))) if gains else None)
 say("state.count", WORDS[len(gains)])
-say("state.fall.count", WORDS[len(falls)])
+say("state.falls", f"all {WORDS[len(gains)]} sets" if len(falls) == len(gains) else f"{WORDS[len(falls)]} of {WORDS[len(gains)]} sets")
 say("state.rise", "".join(f" On {d} it rises by {-gains[d]:.1f}\\%, while the MAE {'falls' if gains_mae[d] > 0 else 'rises'} by {abs(gains_mae[d]):.1f}\\%."
                            for d in gains if d not in falls))
 
@@ -588,16 +644,26 @@ ours_best, true, window, inside, before, after = ("selected delays", "input, tru
                                                   "input", "output")
 order = sorted(done, key=lambda d: own[d, "mse"] / quoted["OLinear", d, "mse"])
 CLAIMS = [
-    ("the horizon part helps nearly twice as much as the window part", lambda: all(1.6 < g[before, d] / g[window, d] < 2.1 for d in both)),
+    ("the MSE is higher and the MAE lower than that of TimeFilter", lambda: tf[0][2] > 1 > tf[1][2]),
+    ("aligning inside the window recovers little, across the origin most of what the host can reach",
+     lambda: all(g[window, d] < 20 and g[before, d] > 3 * g[window, d] for d in both)),
     ("before or after the scan makes little difference", lambda: all(abs(g[before, d] - g[after, d]) < 7 for d in both)),
     ("inside the scan is less effective", lambda: all(g[inside, d] < min(g[before, d], g[after, d]) for d in both)),
     ("selected delays recover clearly more than the best place in the host", lambda: all(g[ours_best, d] > g[best_host[d], d] + 15 for d in both)),
-    ("air pressure: no place beats the identity embedding", lambda: change["identity"] >= max(four)),
+    ("air pressure: even the best place in the host helps much less than the exchange", lambda: float(V["pos.noaa.max"]) < 0.4 * float(V["pos.noaa.ours"])),
+    ("the host is better without window normalization in most cases", lambda: sum(v < 0 for c in changes.values() for v in c) >= 0.8 * sum(map(len, changes.values()))),
+    ("with window normalization the horizon part counts as well", lambda: all(both_ways["input", True, d] < 0.9 * both_ways["input, window only", True, d] for d in both)),
+    ("the exceptions are the rows whose alignment ends with the window",
+     lambda: {k for _, k in HOST for d, _ in SETS_NORM if None not in (both_ways[k, True, d], both_ways[k, False, d]) and both_ways[k, False, d] > both_ways[k, True, d]} == {"input, window only"}),
     ("selected delays beat the host with the true delays", lambda: all(g[ours_best, d] > g[true, d] for d in both)),
     ("selected delays are at least as good as in combination with the pairwise functions",
      lambda: all(g[ours_best, d] > g["pairwise + selected delays", d] - 1 for d in both)),
-    ("a carried evidence helps a little", lambda: all(0 < g["selected delays, carried", d] - g[ours_best, d] < 7 for d in both)),
-    ("LIFT keeps little of its gain inside the window", lambda: all(g["LightMTS, window", d] < 0.35 * g["LightMTS", d] for d in both)),
+    ("a carried evidence helps a little when delays drift, and does not matter when they are fixed",
+     lambda: 0 < g["selected delays, carried", "drift"] - g[ours_best, "drift"] < 7 and abs(g["selected delays, carried", "fixed"] - g[ours_best, "fixed"]) < 1),
+    ("inside the window LIFT is no better than the host without lag information", lambda: all(g["LightMTS, window", d] < 1 for d in both)),
+    ("a vector autoregression is the strongest baseline on air pressure, and within 3 % of the exchange",
+     lambda: all(cell["vector autoregression", h, "mse"] < min(cell[k, h, "mse"] for k in ("OLinear", "OLinear, no window normalization", "LightMTS"))
+                 and abs(cell["pairwise", h, "mse"] / cell["vector autoregression", h, "mse"] - 1) < 0.03 for h in (24, 48, 96))),
     ("selected delays are better than LIFT with older history, also with a reset", lambda: all(g[ours_best, d] > g["LightMTS", d] for d in both)),
     ("air pressure: LIFT stays behind OLinear", lambda: all(cell["LightMTS", h, "mse"] > cell["OLinear", h, "mse"] for h in (24, 48, 96))),
     ("abstract: first value of each range is the smaller one", lambda: g[ours_best, "drift"] <= g[ours_best, "fixed"] and g[best_host["drift"], "drift"] <= g[best_host["fixed"], "fixed"]),

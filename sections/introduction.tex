@@ -29,10 +29,10 @@ the state seriously?
 
 We answer the first question with a controlled experiment (\cref{sec:placement}). One Mamba forecaster receives the same
 lag-aligned signal at different places, on synthetic series whose delays, and hence the best attainable error, are known.
-Extending the aligned leader across the forecast origin helps nearly twice as much as aligning it inside the window, and
-then it hardly matters whether it enters before or after the scan. On measured air pressure, no place
-does better than a plain embedding of the variable's identity: the forecaster has compressed the window into one token
-per variable, and the time axis on which a delay could act is gone.
+Extending the aligned leader across the forecast origin recovers \val{pos.pre.drift}\% to \val{pos.pre.fixed}\% of the
+attainable gain, aligning it inside the window at most \val{pos.lb.max}\%, and it hardly matters whether the extended signal
+enters before or after the scan. On measured air pressure, even the best place lowers the error by only \val{pos.noaa.max}\%:
+the forecaster has compressed the window into one token per variable, and the time axis on which a delay could act is gone.
 
 The second question leads to \model{} (\cref{sec:method}). Every part follows from a property of the state-space
 recursion:
@@ -55,7 +55,8 @@ Our contributions are the following.
     predictor of the generating process.
   \item The state exchange. On synthetic series it recovers \val{syn.sel.fixed}\% (fixed delays) and
     \val{syn.sel.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
-    delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
+    delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead. What a leader
+    passes on must include its level, which the usual normalization of every window removes.
   \item A forecaster that is on a par with the strongest baselines on average over \val{main.count} benchmarks with a
     look-back of 96 steps, trained on four CPU cores, and a second protocol in which the state is never reset.
   \item An ablation that includes the negative results: most of the gain comes from the carried state, the observer and

@@ -45,8 +45,8 @@ is a Kalman update,
   \label{eq:observer}
 \end{equation}
 The start value of $\kappa_n$ follows in closed form from how well the amplitude in a window predicts the amplitude in the
-horizon after it (\cref{app:gain}). The carried state contributes $\bar x_n+\hat g_n\tilde m_n(L+h)$ to the forecast; the
-\emph{innovation} $r$ is all that the rest of the model sees.
+horizon after it (\cref{app:gain}). The carried state contributes $\bar x_n+\hat g_n\tilde m_n(L+h)$ to the forecast. The rest of the model works with
+what it does not explain: the \emph{innovation} $r$ and the level $\ell_n=\bar x_n-\bar m_n$.
 
 \paragraph{Never-reset state.} The calendar is fixed after training. With $d=x-m$ and a period of $P$ steps, a seasonal
 state
@@ -112,11 +112,16 @@ shows that undamped modes with $\omega_k=2\pi k/(L+H)$ satisfy the assumption fo
 relation of a pair is a set of output weights, which gradient descent finds without rounding a delay to whole steps. The
 state has to rotate: with a budget of 16 real state numbers, decaying modes capture \val{mem.decay.16}\% of the impulse
 response of a delay of 16 steps and \val{mem.decay.48}\% for 48 steps, rotating modes \val{mem.rot.16}\% and
-\val{mem.rot.48}\% (\cref{app:delay}). And the exchange belongs to the forecast origin, where $s(L)$ is available. We use
-three forms of it.
+\val{mem.rot.48}\% (\cref{app:delay}). And the exchange belongs to the forecast origin, where $s(L)$ is available.
+
+\paragraph{The level is part of the state.} Forecasters usually subtract the mean of every window from every variable, so that a
+drifting level does no harm. For the followers this mean is lost, although a deep low over Chicago shows in the level of its window as much as in the
+shape. Leaders can therefore pass on their level as well, $z_j(t)=\ell_j+r_j(t)$, which we use on air pressure and on the synthetic series;
+elsewhere $z_j=r_j$ (\cref{app:model}). The own level of a variable dies out like $e^{-\delta_nh/L}$ with a learned $\delta_n$.
+We use three forms of the exchange.
 
 \paragraph{Shared exchange.} One response $g\in\R^{H\times L}$ for all pairs and a row-normalized matrix $A$,
-$\hat y_n(h)\mathrel{+}=\sigma_n\sum_jA_{nj}\sum_l g_{hl}\,r_j(l)$. It scales to hundreds of variables, but all pairs
+$\hat y_n(h)\mathrel{+}=\sigma_n\sum_jA_{nj}\sum_l g_{hl}\,z_j(l)$. It scales to hundreds of variables, but all pairs
 share one delay profile.
 
 \paragraph{Pairwise transfer functions.} For up to a few dozen variables, every pair has its own output weights,
@@ -124,8 +129,8 @@ share one delay profile.
   \hat y_n(h)\mathrel{+}=\sum_{q=1}^{4}G_q(h)\sum_{j}\sum_{k=1}^{5}C_{qknj}\,s_{jk}(L).
   \label{eq:pair}
 \end{equation}
-The state $s_j(L)$ consists of the last value of the leader's innovation and its changes over 1, 3, 6 and 12 steps, which
-is enough for smooth series and delays that are not much longer. Every pair thus has its own delay, sign and width.
+The state $s_j(L)$ consists of the last value of $z_j$ and its changes over 1, 3, 6 and 12 steps, which
+is enough for smooth series and delays that are not much longer (\cref{app:states}). Every pair thus has its own delay, sign and width.
 
 \paragraph{Selected delays.} When delays drift, fixed weights can only average over them. In Mamba-3 the rotation angle is
 selected by the input. The counterpart is a distribution over the delays of every pair,
@@ -133,12 +138,12 @@ selected by the input. The counterpart is a distribution over the delays of ever
   u_n(t)&=\sum_ja_{nj}\sum_{\tau}w_{nj}(\tau)\,z_j(t-\tau),\label{eq:delay}\\
   w_{nj}(\tau)&=\softmax_{\tau}\bigl(\pi_{nj}(\tau)+\beta_{nj}\,\rho_{nj}(\tau)\bigr).\nonumber
 \end{align}
-Here $z_j$ is the leader's innovation, continued after the origin by its own free response $W r_j$. What the leaders
+After the origin, $z_j$ is continued by its own free response. What the leaders
 explain in the horizon is added to the forecast, $\hat y_n(h)\mathrel{+}=u_n(L+h)$. What they explain in the window is
-subtracted from $r_n$, so that the follower's own responses continue only the rest. The evidence $\rho$ for a delay is
+subtracted from $z_n$, so that the follower's own responses continue only the rest. The evidence $\rho$ for a delay is
 the normalized value of one more state,
 \begin{equation}
-  c_{nj}(\tau;t)=e^{-1/T}\,c_{nj}(\tau;t-1)+r_n(t)\,r_j(t-\tau),
+  c_{nj}(\tau;t)=e^{-1/T}\,c_{nj}(\tau;t-1)+z_n(t)\,z_j(t-\tau),
   \label{eq:evidence}
 \end{equation}
 with a forgetting time of $T=48$ steps. For Gaussian noise, $w$ is the posterior of the delay, with

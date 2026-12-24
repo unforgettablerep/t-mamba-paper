@@ -56,9 +56,10 @@ are overstated by at most \val{syn.over}\% of their value.
 \section{Details of the Model}
 \label{app:model}
 
-\paragraph{Parts not mentioned in the text.} (i) \emph{Level.} Let $\ell_n$ be the difference between the window mean and the mean of the carried
-state in the window. The forecast of the level is $\bar x_n+\ell_n(e^{-\delta_nh/L}-1)$ with a learned rate $\delta_n$, so that an innovation of the level can die out. This is switched off for
-the ETT sets and Exchange, whose levels drift. (ii) \emph{Input gate.} On Traffic, additional responses see the innovation cut at 0.5 and 1.5
+\paragraph{Parts not mentioned in the text.} (i) \emph{Level.} The forecast of the level is $\bar x_n+\ell_n(e^{-\delta_nh/L}-1)$ with a learned rate
+$\delta_n$, so that an innovation of the level can die out. This is switched off for the ETT sets and Exchange, whose levels drift. The level is
+exchanged between the variables on air pressure and on the synthetic series only. There $\delta_n$ starts from the value for which $e^{-\delta_nh/L}$ is closest to
+the regression of $x_n(L+h)$, relative to the carried state, on $\ell_n$; elsewhere it starts at zero. (ii) \emph{Input gate.} On Traffic, additional responses see the innovation cut at 0.5 and 1.5
 times its mean size, which limits the influence of a single jam. (iii) \emph{Scale.} Windows on Traffic whose root mean square exceeds two training standard deviations
 are divided by it before the model and multiplied after it. (iv) \emph{Censoring.} Solar plants rest at zero at night. The forecast is the maximum of the state
 and the resting level, with a small slope below it during training. (v) \emph{Low rank.} On Weather, whose variables are of different kinds, every variable has a deviation of rank 4 from the shared response $W$. (vi) \emph{Clock.} On Solar in the reset protocol, the
@@ -70,7 +71,7 @@ are computed in closed form from the training part. The responses $W$ and the ou
 starts from the forecast of the carried state.
 
 \paragraph{Selected delays.} The forgetting time $T=48$ in \cref{eq:evidence} was chosen among 24, 48, 96 and 192 steps by the validation error on
-the first two synthetic sets of each regime, with the never-reset state. The other values are up to 6\% worse on drifting delays and within 1\% on
+the first two synthetic sets of each regime, with the never-reset state. The other values are up to 4\% worse on drifting delays and within 1\% on
 fixed ones. During training the recursion is not run step by step: $c$ is evaluated in closed form with a fast Fourier transform, over the window or, if it is never
 reset, over the last $5T$ steps. In operation, one observation costs one multiplication for every pair and delay.
 
@@ -87,7 +88,8 @@ and the setting follows the other ETT sets, for which it does not.
 
 \begin{table}[t]
 \caption{Settings by data set. Selector: whether the Mamba-3 layer and what it selects are used in the reset protocol. In the never-reset
-protocol the calendar state is always used, and ETTh2 and Solar use the selector as well.}
+protocol the calendar state is always used, and ETTh2 and Solar use the selector as well. Level: whether an innovation of the level dies out over the horizon,
+and whether the leaders pass it on (exchanged).}
 \label{tab:config}
 \begin{center}
 \begin{small}
@@ -105,8 +107,8 @@ ECL & yes & yes & shared & yes & yes & $2\cdot10^{-3}$ & 8 & 5 & 1000 \\
 Traffic & yes & yes & shared & yes & yes & $2\cdot10^{-3}$ & 4 & 5 & 1000 \\
 Solar & yes & no & shared & yes & no & $2\cdot10^{-3}$ & 8 & 5 & 1000 \\
 PEMS & yes & yes & shared & yes & no & $2\cdot10^{-3}$ & 8 & 5 & 1000 \\
-Air pressure & no & no & pairwise & yes & no & $2\cdot10^{-3}$ & 32 & 8 & 400 \\
-Synthetic & no & no & varies & no & no & $2\cdot10^{-3}$ & 32 & 6 & 150 \\
+Air pressure & no & no & pairwise & exchanged & no & $2\cdot10^{-3}$ & 32 & 8 & 400 \\
+Synthetic & no & no & varies & exchanged & no & $2\cdot10^{-3}$ & 32 & 6 & 150 \\
 \bottomrule
 \end{tabular}
 \end{small}
@@ -185,8 +187,33 @@ the quality of the forecast: it is the largest fall at Boston in the test part. 
 falling at the origin. With the exchange, the forecast for Boston falls earlier and further than without it, with an MSE of \val{air.example.pairwise} instead of
 \val{air.example.none} for this window, but it misses the depth of the low.
 
+\subsection{What Must the State of a Leader Contain?}
+\label{app:states}
+
+\input{tables/leaderstates}
+
+On air pressure this question has an answer that needs no gradient descent. We regress the horizon of every station on its own window and on a few numbers of
+every other station, in closed form, with the penalty of the ridge regression chosen on the validation part (\cref{tab:leaderstates}). Five
+numbers at the forecast origin, the last value and four changes, give an MSE that is \val{ls.five.48} than that of all 96 values at 48 hours and
+\val{ls.five.96} at 96 hours, where the many weights of the full regression overfit; at 24 hours it is \val{ls.five.24}. Four responses shared by all pairs are enough:
+restricting the regression to them costs at most \val{ls.four}\%. The level matters. If the last value is
+taken relative to the mean of the window, the error rises by \val{ls.level}\%. This is what a normalization of every window does.
+
+\subsection{The Host With and Without Window Normalization}
+\label{app:norm}
+
+\input{tables/normalization}
+
+S-Mamba normalizes every window to zero mean and unit variance. In \cref{tab:placement} this is switched off, because the levels of the three data sets are
+stationary. \Cref{tab:normalization} compares both. Without normalization the MSE is lower in \val{norm.lower} of \val{norm.count} cases, on average by \val{norm.fixed}\% with
+fixed delays, \val{norm.drift}\% with drifting delays and \val{norm.noaa}\% on air pressure. The exceptions are the two rows of the synthetic series whose
+alignment ends with the window. The conclusions of \cref{sec:placement} do not depend on this choice. With normalization it is also the horizon part that counts, and
+on air pressure the best place lowers the MSE of the host by only \val{norm.noaa.max}\%.
+
 \subsection{Controls}
 \label{app:control}
+
+\input{tables/control}
 
 For \cref{tab:control}, OLinear is trained in our loop with the architecture of its official code (width 512, two layers), 10 epochs of 400 steps, our data loader and
 early stopping on the validation MAE. In the second row, the calendar state, the observer and the never-reset seasonal state of \model{} are placed in
@@ -207,6 +234,10 @@ We list the variants that we tried and dropped, because they mark the limits of 
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
   \item \emph{Lead--lag on the usual benchmarks.} Pairwise transfer functions change the error on ETT, ECL and PEMS by less than 1\%, selected delays on ETTh1,
     ETTm1 and Weather by at most \val{lag.small}\%, with a reset and without. \val{lag.large} Most variables of these sets move at the same time.
+  \item \emph{Exchanging the level everywhere.} When leaders pass on their level (\cref{sec:exchange}), the validation MAE at the shortest horizon rises by 0.7\% on Weather, 1.5\% on ETTm1
+    and 8\% on PEMS08, and does not change on Solar.
+  \item \emph{Sharper evidence.} If \cref{eq:evidence} correlates one-step prediction errors instead of $z$, the peak at the true delay is narrower, but the MSE of the
+    selected delays changes by between $-$7\% and $+$5\% over three synthetic sets, without a consistent sign.
   \item \emph{A larger selector.} 64 channels or two to three layers overfit on the small sets. On ECL and Traffic they lower the validation error by at most 0.4\%.
   \item \emph{Longer training.} Twice the number of epochs changes the MAE by less than 1\% on ETTm1, Weather, PEMS08 and ECL. Three times as many steps lower the
     MAE on Traffic by 1.6\%.

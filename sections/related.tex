@@ -5,10 +5,10 @@
 state-space models whose state is filtered along the whole series \citep{harvey1990,taylor2003double,delivera2011tbats}.
 Deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. The recent line
 of S4 \citep{gu2022s4}, Mamba \citep{gu2023mamba}, Mamba-2 \citep{dao2024mamba2} and Mamba-3 \citep{lahoti2026mamba3} was
-developed for long sequences, above all for language. Mamba selects the parameters of the recursion by the input; Mamba-3
+developed for long sequences. Mamba selects the parameters of the recursion by the input; Mamba-3
 adds a complex state, which rotates, a more accurate discretization and a variant with several inputs and outputs.
 Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
-\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba,jiang2026adamamba,li2026asgmamba}. Closer to our reading are
+\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba}. Closer to our reading are
 SpaceTime \citep{zhang2023spacetime}, which runs its states in closed loop over the horizon, and FlowState
 \citep{graf2025flowstate}, whose state-space encoder produces the coefficients of continuous basis functions. KOSS
 \citep{wang2025koss} and Chameleon \citep{wu2026chameleon} learn a Kalman gain from an innovation, the former for the
@@ -24,8 +24,8 @@ separate module and an auxiliary loss, MillGNN \citep{wu2025millgnn} passes lead
 grouping scales, and LagLLM \citep{wu2026lagllm} builds the graph with the help of a language model. Among the models based on Mamba, TimePro
 \citep{ma2025timepro} selects time points per variable to adjust the hidden state, and DeMa \citep{an2026dema} adds a
 delay-aware linear attention between variables. These methods attach the relation to one place of one architecture. We
-compare the places first and then let every pair of variables have its own transfer function, as in distributed-lag models
-\citep{almon1965}, but acting on states that continue into the horizon.
+compare the places first and then give every pair of variables its own transfer function, as in distributed-lag models
+\citep{almon1965}, but on states that continue into the horizon.
 
 \paragraph{Linear and periodic forecasters.} Linear maps from window to horizon are strong baselines
 \citep{zeng2023dlinear,toner2024linear}. OLinear \citep{yue2025olinear} applies them in a decorrelated basis and mixes the
