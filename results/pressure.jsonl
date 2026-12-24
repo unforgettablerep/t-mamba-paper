@@ -19,6 +19,15 @@
 {"variant": "OLinear", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.7426, "mae": 0.6229, "val_mae": 0.8981, "epoch": 3, "params": 1737420, "seconds": 301}
 {"variant": "OLinear", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.737, "mae": 0.622, "val_mae": 0.8903, "epoch": 3, "params": 1737420, "seconds": 324}
 {"variant": "OLinear", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.7421, "mae": 0.6201, "val_mae": 0.8942, "epoch": 7, "params": 1737420, "seconds": 434}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1619, "mae": 0.2722, "val_mae": 0.4005, "epoch": 6, "params": 1127200, "seconds": 366}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1679, "mae": 0.2778, "val_mae": 0.4166, "epoch": 4, "params": 1127200, "seconds": 336}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1683, "mae": 0.2789, "val_mae": 0.405, "epoch": 3, "params": 1127200, "seconds": 271}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.3978, "mae": 0.4461, "val_mae": 0.6599, "epoch": 2, "params": 1330600, "seconds": 289}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.4182, "mae": 0.4566, "val_mae": 0.67, "epoch": 1, "params": 1330600, "seconds": 230}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.3959, "mae": 0.4481, "val_mae": 0.6557, "epoch": 2, "params": 1330600, "seconds": 272}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.6093, "mae": 0.582, "val_mae": 0.8553, "epoch": 2, "params": 1737400, "seconds": 330}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.6105, "mae": 0.5757, "val_mae": 0.853, "epoch": 2, "params": 1737400, "seconds": 299}
+{"variant": "OLinear, no window normalization", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.5962, "mae": 0.5671, "val_mae": 0.8338, "epoch": 2, "params": 1737400, "seconds": 268}
 {"variant": "no exchange", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.2523, "mae": 0.3429, "val_mae": 0.508, "epoch": 7, "params": 2314, "seconds": 5}
 {"variant": "no exchange", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.2528, "mae": 0.3424, "val_mae": 0.5083, "epoch": 8, "params": 2314, "seconds": 6}
 {"variant": "no exchange", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.2519, "mae": 0.3418, "val_mae": 0.5077, "epoch": 8, "params": 2314, "seconds": 5}

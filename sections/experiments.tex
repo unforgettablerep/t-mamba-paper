@@ -32,8 +32,8 @@ the leaders across the origin. We trained LightMTS, its stand-alone form, with t
 updates. The exact estimator of this code reads up to 96 steps before the window. The model then recovers
 \val{syn.lift.fixed}\% and \val{syn.lift.drift}\% of the gain, less than selected delays that see only the window. With the
 faster estimator of the same code, which stays inside the window, it is no better than the host without lag information.
-The circular correlation of this estimator takes followers for leaders: the leader ranked first is the right one, with the right
-delay, in \val{lift.right.window}\% of the windows, against \val{lift.right.older}\% for the exact estimator.
+Its circular correlation takes followers for leaders: the first leader and its delay are right in \val{lift.right.window}\% of the
+windows, against \val{lift.right.older}\% for the exact estimator.
 
 \begin{figure}[t]
   \centering
@@ -49,14 +49,13 @@ delay, in \val{lift.right.window}\% of the windows, against \val{lift.right.olde
 
 \paragraph{Air pressure.} \Cref{tab:noaa} shows the forecasts of sea-level pressure at ten airports. The pairwise
 exchange lowers the MSE of the same model by \val{noaa.gain.24}\%, \val{noaa.gain.48}\% and \val{noaa.gain.96}\% at
-24, 48 and 96 hours, and it is \val{noaa.ol.24}\%, \val{noaa.ol.48}\% and \val{noaa.ol.96}\% lower than that of OLinear,
-which we trained with its official code and the same number of windows. The strongest baseline is the oldest one: a vector
+24, 48 and 96 hours. It is \val{noaa.ol.24}\%, \val{noaa.ol.48}\% and \val{noaa.ol.96}\% lower than that of OLinear,
+which we trained with its official code and the same number of windows. Most of this difference is the level: if OLinear
+is trained without its window normalization (raw windows), \val{noaa.olraw.24}\%, \val{noaa.olraw.48}\% and \val{noaa.olraw.96}\% remain. The strongest baseline is the oldest one: a vector
 autoregression with a weight for every pair of stations, every lag and every hour ahead. The exchange has
 \val{noaa.params} parameters at 48 hours instead of \val{noaa.varparams}, and its MSE is \val{noaa.var.24}, \val{noaa.var.48} and \val{noaa.var.96}
 than that of the autoregression. One response shared by all pairs gets most but not all of
-the gain, since every pair of stations has its own distance. Selected delays do not improve on the pairwise
-functions here: the stations do not move, and what changes in the speed of the systems is too little to be read from
-the data. LIFT, which scales the window of every station to unit variance before it combines them, stays behind OLinear.
+the gain, since every pair of stations has its own distance. Selected delays do not improve on the pairwise functions here, because the stations do not move. LIFT, which scales the window of every station to unit variance before it combines them, stays behind OLinear.
 A Mamba-3 trunk that exchanges tokens instead of states helps as well, but at every horizon less than the shared exchange.
 
 \begin{figure}[t]
@@ -89,8 +88,7 @@ sensors (\val{main.pems}) and on Weather and Exchange, the largest losses on ETT
 \val{main.tf.mse}\% higher and the MAE \val{main.tf.mae}\% lower on the \val{main.tf.count} sets that it reports. No other model has a lower average error
 in both measures (last row). Against S-Mamba, the MSE is
 lower on \val{main.smamba.better} of \val{main.smamba.count} sets, by \val{main.smamba.gain}\% on average. On ETTh2, Exchange and Solar the
-validation split prefers \model{} without the Mamba-3 selector, that is, the linear free response together with the carried state and the
-exchange where they are used (\cref{tab:config}). The models are small, with up to \val{size.ett} parameters on the ETT sets and \val{size.max} on Traffic at the shortest
+validation split prefers \model{} without the Mamba-3 selector (\cref{tab:config}). The models are small, with up to \val{size.ett} parameters on the ETT sets and \val{size.max} on Traffic at the shortest
 horizon, and train in \val{cost.min} seconds to \val{cost.max} minutes on one core (\cref{app:cost}).
 
 \subsection{A State That Is Never Reset}

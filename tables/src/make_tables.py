@@ -223,8 +223,8 @@ for label, k in ROWS:
     cells = [ranked(cell[k, h, m], [cell[o, h, m] for _, o in ROWS], second=False) for h in (24, 48, 96) for m in ("mse", "mae")]
     body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "vector autoregression" else ""))
 write("tables/noaa.tex", table(
-    "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours (mean of three seeds). Below the line: \\model{} with different "
-    "forms of exchange, and with a Mamba-3 trunk that mixes tokens.",
+    "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours, mean of three seeds. Below the line: \\model{} with different "
+    "forms of exchange or with a Mamba-3 trunk that mixes tokens.",
     "@{}lcccccc@{}", r" & \multicolumn{2}{c}{24 hours} & \multicolumn{2}{c}{48 hours} & \multicolumn{2}{c}{96 hours} \\" + "\n"
     r" & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), size="small", sep=2.6))
 for h in (24, 48, 96):
@@ -665,6 +665,8 @@ CLAIMS = [
      lambda: all(cell["vector autoregression", h, "mse"] < min(cell[k, h, "mse"] for k in ("OLinear", "OLinear, no window normalization", "LightMTS"))
                  and abs(cell["pairwise", h, "mse"] / cell["vector autoregression", h, "mse"] - 1) < 0.03 for h in (24, 48, 96))),
     ("selected delays are better than LIFT with older history, also with a reset", lambda: all(g[ours_best, d] > g["LightMTS", d] for d in both)),
+    ("air pressure: more than half of the difference to OLinear is its window normalization",
+     lambda: all(1 - cell["pairwise", h, "mse"] / cell["OLinear, no window normalization", h, "mse"] < 0.5 * (1 - cell["pairwise", h, "mse"] / cell["OLinear", h, "mse"]) for h in (24, 48, 96))),
     ("air pressure: LIFT stays behind OLinear", lambda: all(cell["LightMTS", h, "mse"] > cell["OLinear", h, "mse"] for h in (24, 48, 96))),
     ("abstract: first value of each range is the smaller one", lambda: g[ours_best, "drift"] <= g[ours_best, "fixed"] and g[best_host["drift"], "drift"] <= g[best_host["fixed"], "fixed"]),
     ("selection pays only when delays drift", lambda: abs(g["learned delays, not selected", "fixed"] - g["selected delays", "fixed"]) < 4
