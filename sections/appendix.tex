@@ -171,7 +171,8 @@ while four to five runs shared the four cores of the machine, one thread per run
 
 For \cref{tab:control}, OLinear is trained in our loop with the architecture of its official code (width 512, two layers), 10 epochs of 400 steps, our data loader and
 early stopping on the validation MAE. In the second row, the calendar state, the observer and the never-reset seasonal state of \model{} are placed in
-front of it, and it forecasts the innovation. The longer windows in the last rows use the reset protocol.
+front of it, and it forecasts the innovation, in orthogonal bases that are computed from the innovation as well. With the bases of the raw series
+this row would read \val{ctl.raw.ETTm1} on ETTm1 and \val{ctl.raw.Weather} on Weather. The longer windows in the last rows use the reset protocol.
 
 \paragraph{LIFT.} We trained LightMTS from the official repository in our loop: on the synthetic series with the squared error, the number of updates and the choice of
 the best of six validations that all other rows use, on air pressure with 10 epochs of 400 steps like OLinear. Settings were chosen by the validation error on the first

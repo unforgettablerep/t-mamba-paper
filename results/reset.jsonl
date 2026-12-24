@@ -24,6 +24,7 @@
 {"data": "Exchange", "pred_len": 96, "seed": 0, "mse": 0.0813, "mae": 0.1972, "val_mae": 0.2491, "epoch": 7, "params": 9216, "seconds": 2}
 {"data": "PEMS04", "pred_len": 12, "seed": 0, "mse": 0.0661, "mae": 0.1622, "val_mae": 0.1602, "epoch": 5, "params": 277598, "seconds": 734}
 {"data": "PEMS04", "pred_len": 24, "seed": 0, "mse": 0.0741, "mae": 0.1713, "val_mae": 0.1673, "epoch": 5, "params": 289604, "seconds": 848}
+{"data": "PEMS04", "pred_len": 48, "seed": 0, "mse": 0.0862, "mae": 0.1832, "val_mae": 0.1757, "epoch": 5, "params": 292768, "seconds": 812}
 {"data": "PEMS04", "pred_len": 96, "seed": 0, "mse": 0.0983, "mae": 0.1936, "val_mae": 0.1826, "epoch": 5, "params": 302764, "seconds": 1289}
 {"data": "PEMS08", "pred_len": 12, "seed": 0, "mse": 0.0667, "mae": 0.1587, "val_mae": 0.1624, "epoch": 5, "params": 118952, "seconds": 416}
 {"data": "PEMS08", "pred_len": 24, "seed": 0, "mse": 0.0865, "mae": 0.1729, "val_mae": 0.1757, "epoch": 5, "params": 130958, "seconds": 433}

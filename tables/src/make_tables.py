@@ -358,7 +358,7 @@ say("cost.min", min(seconds))
 say("cost.max", max(seconds) / 60)
 
 # ------------------------------------------------------------------------------------------------ never reset
-body, gains = [], []
+body, gains, gains_mae = [], {}, {}
 for d in NAMES:
     if d == "Exchange":                                                  # no calendar pattern, no carried state
         continue
@@ -371,8 +371,8 @@ for d in NAMES:
     for m in ("mse", "mae"):
         old, new = a[m]
         cells += [num(old), num(new), PEND if old is None else f"$-${100 * (1 - new / old):.1f}" if new <= old else f"$+${100 * (new / old - 1):.1f}"]
-        if m == "mse" and old is not None:
-            gains.append(100 * (1 - new / old))
+        if old is not None:
+            (gains if m == "mse" else gains_mae)[d] = 100 * (1 - new / old)
     body.append(f"{label} & " + " & ".join(cells) + r" \\")
 short = any(r"\dagger" in b for b in body)
 write("tables/stateful.tex", table(
@@ -380,8 +380,14 @@ write("tables/stateful.tex", table(
     "Mean over the four horizons" + ("; $^{\\dagger}$ shortest horizon only." if short else "."),
     "@{}lcccccc@{}", r" & \multicolumn{3}{c}{MSE} & \multicolumn{3}{c}{MAE} \\ \cmidrule(lr){2-4}\cmidrule(l){5-7}" + "\n"
     r" & reset & carried & \% & reset & carried & \% \\", "\n".join(body), size="small", sep=3))
-say("state.gain.min", min(gains) if gains else None)
-say("state.gain.max", max(gains) if gains else None)
+falls = {d: v for d, v in gains.items() if v > 0}
+say("state.gain.min", min(falls.values()) if falls else None)
+say("state.gain.max", max(falls.values()) if falls else None)
+say("state.gain.mean", 100 * (1 - math.exp(statistics.mean(math.log(1 - v / 100) for v in gains.values()))) if gains else None)
+say("state.count", WORDS[len(gains)])
+say("state.fall.count", WORDS[len(falls)])
+say("state.rise", "".join(f" On {d} it rises by {-gains[d]:.1f}\\%, while the MAE {'falls' if gains_mae[d] > 0 else 'rises'} by {abs(gains_mae[d]):.1f}\\%."
+                           for d in gains if d not in falls))
 
 # ------------------------------------------------------------------------------------------------ ablation
 abl = index(load("ablation"), "variant", "data")
@@ -432,7 +438,7 @@ control = index(load("control"), "variant", "data")
 for key, name, d in (("w288", "window 288", "ETTm1"), ("w672", "window 672", "ETTm1"), ("w720", "window 720", "Weather")):
     say("ctl." + key, mean(control[(name, d)]), 3)
 body = []
-for label, name, source in (("OLinear", "OLinear", control), ("OLinear + carried state", "OLinear+carried", control),
+for label, name, source in (("OLinear", "OLinear", control), ("OLinear + carried state", "OLinear+carried, own basis", control),
                             (None, None, None), (METHOD + ", reset", None, reset), (METHOD + ", carried", None, stateful), (None, None, None),
                             ("\\quad reset, window 288", "window 288", control), ("\\quad reset, window 672", "window 672", control),
                             ("\\quad reset, window 720", "window 720", control)):
@@ -450,23 +456,41 @@ for label, name, source in (("OLinear", "OLinear", control), ("OLinear + carried
 write("tables/control.tex", table(
     "tab:control", "Controls at a horizon of 96 steps: test errors and training time in seconds on one core.", "@{}lcccccc@{}",
     r" & \multicolumn{3}{c}{ETTm1} & \multicolumn{3}{c}{Weather} \\" + "\n" + r" & MSE & MAE & time & MSE & MAE & time \\", "\n".join(body), size="small", sep=3))
-say("ctl.text", "")                                                      # filled in when the runs are complete
+for d in ("ETTm1", "Weather"):
+    say(f"ctl.raw.{d}", None if not control[("OLinear+carried", d)] else
+        "/".join(f"{mean(control[('OLinear+carried', d)], m):.3f}" for m in ("mse", "mae")))
+    say(f"ctl.reset.{d}", 100 * (1 - reset[(d, 96)][0]["mse"] / control[("OLinear", d)][0]["mse"]) if 0 in control[("OLinear", d)] else None)
+
+
+def both_sets(new, old):
+    """what the never-reset state does to the MSE on ETTm1 and Weather, in words"""
+    x = [100 * (new(d)[0]["mse"] / old(d)[0]["mse"] - 1) if 0 in new(d) and 0 in old(d) else None for d in ("ETTm1", "Weather")]
+    if None in x:
+        return None
+    verb = ["raises" if v > 0 else "lowers" for v in x]
+    a, b = (f"{abs(v):.0f}\\%" for v in x)
+    return f"{verb[0]} the MSE by {a} on ETTm1 and " + (f"by {b} on Weather" if verb[0] == verb[1] else f"{verb[1]} it by {b} on Weather")
+
+
+say("ctl.ol", both_sets(lambda d: control[("OLinear+carried, own basis", d)], lambda d: control[("OLinear", d)]))
+say("ctl.own", both_sets(lambda d: stateful[(d, 96)], lambda d: reset[(d, 96)]))
 history = index(load("history"), "variant", "data")
 v = [mean(history[(k, "ETTm1")]) for k in ("history 14", "history 28")]
 say("abl.history", None if None in v else f"{100 * (min(v) / stateful[('ETTm1', 96)][0]['mse'] - 1):.0f}\\%")
 
 # ------------------------------------------------------------------------------------------------ selected delays on the benchmarks
-effect = {}
+effect, validation = {}, {}
 for r in load("lag"):
     base = (stateful if r["stateful"] else reset)[(r["data"], r["pred_len"])]
     if r["seed"] in base:
-        effect[r["data"], "carried" if r["stateful"] else "reset"] = 100 * (r["mse"] / base[r["seed"]]["mse"] - 1)
+        key = r["data"], "carried" if r["stateful"] else "reset"
+        effect[key], validation[key] = (100 * (r[m] / base[r["seed"]][m] - 1) for m in ("mse", "val_mae"))
 small = [abs(v) for (d, _), v in effect.items() if d in ("ETTh1", "ETTm1", "Weather")]
 say("lag.small", max(small) if len(small) == 6 else None, 1)
 large = {d: effect.get((d, "reset")) for d in ("Solar", "PEMS08")}
-say("lag.large", None if None in large.values() else "With the eight strongest leaders of every follower, they "
-    + " and ".join(f"{'raise' if v > 0 else 'lower'} the MSE by {abs(v):.1f}\\% on {name}"
-                   for name, v in (("Solar (96 steps)", large["Solar"]), ("PEMS08 (12 steps)", large["PEMS08"]))) + ".")
+say("lag.large", None if None in large.values() else "With the eight strongest leaders of every follower, the MSE "
+    + " and ".join(f"{'rises' if large[d] > 0 else 'falls'} by {abs(large[d]):.1f}\\% on {d} ({h} steps)" for d, h in (("Solar", 96), ("PEMS08", 12)))
+    + (", both times against the sign of the validation error" if all(large[d] * validation[d, "reset"] < 0 for d in large) else "") + ".")
 
 # ------------------------------------------------------------------------------------------------ memory of a delay
 with open(os.path.join(ROOT, "results", "memory.json")) as f:
@@ -541,7 +565,6 @@ CLAIMS = [
     ("largest gains: PEMS, Weather, Exchange", lambda: {"PEMS04", "PEMS08", "Weather", "Exchange"} == set(order[:4])),
     ("largest losses: ETTh1, ETTh2, Solar", lambda: {"ETTh1", "ETTh2", "Solar"} == set(order[-3:])),
     ("no other model is better in both measures", lambda: all(min(compare(b[0], "mse")[2], compare(b[0], "mae")[2]) < 1 for b in BASELINES)),
-    ("the MSE falls on every set when the state is not reset", lambda: min(gains) > 0),
     ("a longer window is no substitute", lambda: all(mean(control[(k, d)]) > stateful[(d, 96)][0]["mse"] for k, d in
                                                    (("window 288", "ETTm1"), ("window 672", "ETTm1"), ("window 720", "Weather")))),
 ]

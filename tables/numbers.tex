@@ -59,21 +59,25 @@
 \expandafter\def\csname val@lead.cleveland.near\endcsname{Chicago}
 \expandafter\def\csname val@lead.cleveland.far\endcsname{Des Moines}
 \expandafter\def\csname val@main.count\endcsname{eleven}
-\expandafter\def\csname val@main.mse.better\endcsname{five}
-\expandafter\def\csname val@main.mae.better\endcsname{two}
-\expandafter\def\csname val@main.mse.ratio\endcsname{0.990}
-\expandafter\def\csname val@main.mae.ratio\endcsname{1.003}
-\expandafter\def\csname val@main.wins\endcsname{MSE $-$1.0\%, MAE $+$0.3\% on average}
-\expandafter\def\csname val@main.pems\endcsname{\pend}
-\expandafter\def\csname val@main.smamba.better\endcsname{nine}
-\expandafter\def\csname val@main.smamba.count\endcsname{ten}
-\expandafter\def\csname val@main.smamba.gain\endcsname{8}
+\expandafter\def\csname val@main.mse.better\endcsname{six}
+\expandafter\def\csname val@main.mae.better\endcsname{three}
+\expandafter\def\csname val@main.mse.ratio\endcsname{0.981}
+\expandafter\def\csname val@main.mae.ratio\endcsname{0.996}
+\expandafter\def\csname val@main.wins\endcsname{MSE $-$1.9\%, MAE $-$0.4\% on average}
+\expandafter\def\csname val@main.pems\endcsname{$-$10.8\% and $-$11.7\%}
+\expandafter\def\csname val@main.smamba.better\endcsname{ten}
+\expandafter\def\csname val@main.smamba.count\endcsname{eleven}
+\expandafter\def\csname val@main.smamba.gain\endcsname{9}
 \expandafter\def\csname val@size.ett\endcsname{53\,000}
 \expandafter\def\csname val@size.max\endcsname{1.8 million}
 \expandafter\def\csname val@cost.min\endcsname{2}
 \expandafter\def\csname val@cost.max\endcsname{116}
-\expandafter\def\csname val@state.gain.min\endcsname{3}
+\expandafter\def\csname val@state.gain.min\endcsname{2}
 \expandafter\def\csname val@state.gain.max\endcsname{11}
+\expandafter\def\csname val@state.gain.mean\endcsname{6}
+\expandafter\def\csname val@state.count\endcsname{seven}
+\expandafter\def\csname val@state.fall.count\endcsname{seven}
+\expandafter\def\csname val@state.rise\endcsname{}
 \expandafter\def\csname val@abl.linear\endcsname{6 to 14\% in MSE}
 \expandafter\def\csname val@abl.calendar\endcsname{1 to 3\%}
 \expandafter\def\csname val@abl.select\endcsname{1 to 6\%}
@@ -87,13 +91,18 @@
 \expandafter\def\csname val@ctl.w288\endcsname{0.284}
 \expandafter\def\csname val@ctl.w672\endcsname{0.295}
 \expandafter\def\csname val@ctl.w720\endcsname{0.147}
-\expandafter\def\csname val@ctl.text\endcsname{}
+\expandafter\def\csname val@ctl.raw.ETTm1\endcsname{0.316/0.345}
+\expandafter\def\csname val@ctl.reset.ETTm1\endcsname{6}
+\expandafter\def\csname val@ctl.raw.Weather\endcsname{0.153/0.192}
+\expandafter\def\csname val@ctl.reset.Weather\endcsname{3}
+\expandafter\def\csname val@ctl.ol\endcsname{lowers the MSE by 3\% on ETTm1 and raises it by 2\% on Weather}
+\expandafter\def\csname val@ctl.own\endcsname{lowers the MSE by 6\% on ETTm1 and by 4\% on Weather}
 \expandafter\def\csname val@abl.history\endcsname{5\%}
 \expandafter\def\csname val@lag.small\endcsname{0.5}
-\expandafter\def\csname val@lag.large\endcsname{\pend}
+\expandafter\def\csname val@lag.large\endcsname{With the eight strongest leaders of every follower, the MSE falls by 3.4\% on Solar (96 steps) and rises by 2.5\% on PEMS08 (12 steps), both times against the sign of the validation error.}
 \expandafter\def\csname val@mem.decay.16\endcsname{72}
 \expandafter\def\csname val@mem.decay.48\endcsname{34}
 \expandafter\def\csname val@mem.rot.16\endcsname{100}
 \expandafter\def\csname val@mem.rot.48\endcsname{95}
-\expandafter\def\csname val@three.PEMS04\endcsname{\pend}
+\expandafter\def\csname val@three.PEMS04\endcsname{0.075 and 0.172}
 \expandafter\def\csname val@three.PEMS08\endcsname{0.088 and 0.174}

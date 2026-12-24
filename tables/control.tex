@@ -10,8 +10,8 @@
  & \multicolumn{3}{c}{ETTm1} & \multicolumn{3}{c}{Weather} \\
  & MSE & MAE & time & MSE & MAE & time \\
 \midrule
-OLinear & \pend & \pend &  & \pend & \pend &  \\
-OLinear + carried state & \pend & \pend &  & \pend & \pend &  \\\midrule
+OLinear & 0.314 & 0.343 & 428 & 0.150 & 0.187 & 682 \\
+OLinear + carried state & 0.303 & 0.343 & 458 & 0.153 & 0.192 & 706 \\\midrule
 \model{}, reset & 0.296 & 0.335 & 97 & 0.146 & 0.187 & 160 \\
 \model{}, carried & 0.278 & 0.326 & 93 & 0.141 & 0.182 & 168 \\\midrule
 \quad reset, window 288 & 0.284 & 0.332 & 169 &  &  &  \\

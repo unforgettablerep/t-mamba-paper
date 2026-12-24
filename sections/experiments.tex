@@ -93,8 +93,9 @@ per run (\cref{app:cost}).
 
 \input{tables/stateful}
 
-\Cref{tab:stateful} compares the two protocols. With the never-reset seasonal state, the MSE falls on every set, by \val{state.gain.min}\% to
-\val{state.gain.max}\%. The state reads observations from before the window, so these numbers must not be
+\Cref{tab:stateful} compares the two protocols. With the never-reset seasonal state, the MSE falls on \val{state.fall.count} of
+\val{state.count} sets by \val{state.gain.min}\% to \val{state.gain.max}\%, and by \val{state.gain.mean}\% on average over all of
+them.\val{state.rise} The state reads observations from before the window, so these numbers must not be
 compared with \cref{tab:main}. What they show is how much a forecaster loses by starting from zero every time, although the
 history is available in operation and the update costs a few additions. A longer window is not a substitute: with 288 and
 672 steps on ETTm1 the MSE is \val{ctl.w288} and \val{ctl.w672}, with 720 steps on Weather \val{ctl.w720}, while the
@@ -122,4 +123,6 @@ seasonal state remained the better memory.
 
 \paragraph{Same budget, same information.} \Cref{tab:control} trains OLinear in our loop, and once more with the carried
 state and its observer in front of it, so that it forecasts the innovation. This separates the information from the
-architecture. \val{ctl.text}
+architecture. With a reset, the MSE of \model{} is \val{ctl.reset.ETTm1}\% (ETTm1) and \val{ctl.reset.Weather}\% (Weather) below that
+of OLinear under this budget, which is smaller than in the OLinear paper. Given to OLinear, the carried state \val{ctl.ol}; in
+\model{} it \val{ctl.own}. Older observations help, but more where the model is built around the state that holds them.
