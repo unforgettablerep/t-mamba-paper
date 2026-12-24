@@ -1,3 +1,15 @@
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.24760405176180642, "mae": 0.33102317959611754, "val_mae": 0.47433771192713936, "epoch": 7, "params": 8385, "seconds": 19}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.24547199051500806, "mae": 0.3280508612212793, "val_mae": 0.47551869783260103, "epoch": 10, "params": 8385, "seconds": 18}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.2456439507435722, "mae": 0.3282327842375817, "val_mae": 0.47302069731046, "epoch": 9, "params": 8385, "seconds": 22}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.5414047986806708, "mae": 0.5127951192205447, "val_mae": 0.7348610799459321, "epoch": 7, "params": 16413, "seconds": 24}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.538781805392172, "mae": 0.510985071347016, "val_mae": 0.734411933749762, "epoch": 8, "params": 16413, "seconds": 26}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.5372977351297971, "mae": 0.5094313461548348, "val_mae": 0.7351718088065706, "epoch": 10, "params": 16413, "seconds": 27}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.785286624738035, "mae": 0.6428265721463254, "val_mae": 0.922387271482086, "epoch": 7, "params": 35061, "seconds": 38}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.7834661331092195, "mae": 0.6422479133262191, "val_mae": 0.9240265980469131, "epoch": 5, "params": 35061, "seconds": 38}
+{"variant": "LightMTS", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.7791263887137828, "mae": 0.6417931865217669, "val_mae": 0.9200987613088207, "epoch": 3, "params": 35061, "seconds": 33}
+{"variant": "LightMTS, window", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.556706180832665, "mae": 0.5181638980453794, "val_mae": 0.744654816505618, "epoch": 7, "params": 38013, "seconds": 50}
+{"variant": "LightMTS, window", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.5514319597633582, "mae": 0.5158897951614004, "val_mae": 0.7481745519585707, "epoch": 7, "params": 38013, "seconds": 53}
+{"variant": "LightMTS, window", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.5561804231715334, "mae": 0.5200943576642045, "val_mae": 0.753254412548466, "epoch": 3, "params": 38013, "seconds": 43}
 {"variant": "OLinear", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1842, "mae": 0.2898, "val_mae": 0.4116, "epoch": 7, "params": 1127220, "seconds": 278}
 {"variant": "OLinear", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1932, "mae": 0.2963, "val_mae": 0.4242, "epoch": 7, "params": 1127220, "seconds": 300}
 {"variant": "OLinear", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1846, "mae": 0.2899, "val_mae": 0.4106, "epoch": 5, "params": 1127220, "seconds": 298}
@@ -25,18 +37,42 @@
 {"variant": "pairwise", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.5913, "mae": 0.5585, "val_mae": 0.8174, "epoch": 7, "params": 20560, "seconds": 10}
 {"variant": "pairwise", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.5906, "mae": 0.5576, "val_mae": 0.8202, "epoch": 8, "params": 20560, "seconds": 12}
 {"variant": "pairwise", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.6021, "mae": 0.5658, "val_mae": 0.8176, "epoch": 5, "params": 20560, "seconds": 15}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1569, "mae": 0.2632, "val_mae": 0.3726, "epoch": 7, "params": 11836, "seconds": 42}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1575, "mae": 0.2628, "val_mae": 0.3737, "epoch": 8, "params": 11836, "seconds": 42}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1575, "mae": 0.2627, "val_mae": 0.3732, "epoch": 8, "params": 11836, "seconds": 34}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.3868, "mae": 0.4293, "val_mae": 0.6234, "epoch": 7, "params": 16444, "seconds": 59}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.3834, "mae": 0.4288, "val_mae": 0.6208, "epoch": 6, "params": 16444, "seconds": 56}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.5966, "mae": 0.5605, "val_mae": 0.8214, "epoch": 7, "params": 25660, "seconds": 117}
-{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.5993, "mae": 0.5629, "val_mae": 0.8196, "epoch": 4, "params": 25660, "seconds": 101}
-{"variant": "selected delays", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1974, "mae": 0.2992, "val_mae": 0.4308, "epoch": 7, "params": 7414, "seconds": 32}
-{"variant": "selected delays", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1994, "mae": 0.299, "val_mae": 0.4333, "epoch": 8, "params": 7414, "seconds": 30}
-{"variant": "selected delays", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.4421, "mae": 0.468, "val_mae": 0.6803, "epoch": 7, "params": 9718, "seconds": 47}
-{"variant": "selected delays", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.4384, "mae": 0.4652, "val_mae": 0.6821, "epoch": 8, "params": 9718, "seconds": 44}
-{"variant": "selected delays", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.6232, "mae": 0.5804, "val_mae": 0.849, "epoch": 7, "params": 14326, "seconds": 101}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1565, "mae": 0.263, "val_mae": 0.3706, "epoch": 7, "params": 11836, "seconds": 97}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1576, "mae": 0.2644, "val_mae": 0.3707, "epoch": 6, "params": 11836, "seconds": 98}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1573, "mae": 0.2623, "val_mae": 0.3719, "epoch": 8, "params": 11836, "seconds": 122}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.3826, "mae": 0.4279, "val_mae": 0.6193, "epoch": 7, "params": 16444, "seconds": 121}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.3793, "mae": 0.4264, "val_mae": 0.6174, "epoch": 7, "params": 16444, "seconds": 116}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.3814, "mae": 0.4265, "val_mae": 0.621, "epoch": 8, "params": 16444, "seconds": 147}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.5891, "mae": 0.5572, "val_mae": 0.8154, "epoch": 7, "params": 25660, "seconds": 153}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.5888, "mae": 0.5567, "val_mae": 0.8176, "epoch": 8, "params": 25660, "seconds": 140}
+{"variant": "pairwise + selected delays", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.6072, "mae": 0.5678, "val_mae": 0.8155, "epoch": 5, "params": 25660, "seconds": 159}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1557, "mae": 0.2615, "val_mae": 0.37, "epoch": 8, "params": 11836, "seconds": 109}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1575, "mae": 0.2641, "val_mae": 0.3714, "epoch": 6, "params": 11836, "seconds": 120}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1568, "mae": 0.2619, "val_mae": 0.3716, "epoch": 8, "params": 11836, "seconds": 119}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.3862, "mae": 0.4296, "val_mae": 0.62, "epoch": 7, "params": 16444, "seconds": 127}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.3817, "mae": 0.4273, "val_mae": 0.6195, "epoch": 7, "params": 16444, "seconds": 139}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.3882, "mae": 0.4317, "val_mae": 0.6217, "epoch": 4, "params": 16444, "seconds": 147}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.5959, "mae": 0.5608, "val_mae": 0.8182, "epoch": 7, "params": 25660, "seconds": 167}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.598, "mae": 0.561, "val_mae": 0.82, "epoch": 8, "params": 25660, "seconds": 179}
+{"variant": "pairwise + selected delays, carried", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.6137, "mae": 0.5711, "val_mae": 0.8176, "epoch": 5, "params": 25660, "seconds": 169}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1693, "mae": 0.275, "val_mae": 0.3859, "epoch": 7, "params": 7414, "seconds": 85}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1694, "mae": 0.2752, "val_mae": 0.3886, "epoch": 6, "params": 7414, "seconds": 95}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1686, "mae": 0.2739, "val_mae": 0.3885, "epoch": 7, "params": 7414, "seconds": 89}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.4082, "mae": 0.4443, "val_mae": 0.6405, "epoch": 7, "params": 9718, "seconds": 107}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.4028, "mae": 0.4411, "val_mae": 0.6414, "epoch": 8, "params": 9718, "seconds": 117}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.411, "mae": 0.4463, "val_mae": 0.6443, "epoch": 4, "params": 9718, "seconds": 135}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.6051, "mae": 0.5671, "val_mae": 0.8294, "epoch": 7, "params": 14326, "seconds": 126}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.6029, "mae": 0.5656, "val_mae": 0.8305, "epoch": 8, "params": 14326, "seconds": 137}
+{"variant": "selected delays", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.6206, "mae": 0.5752, "val_mae": 0.8272, "epoch": 5, "params": 14326, "seconds": 155}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1686, "mae": 0.2747, "val_mae": 0.386, "epoch": 7, "params": 7414, "seconds": 102}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1685, "mae": 0.2747, "val_mae": 0.3883, "epoch": 6, "params": 7414, "seconds": 93}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1679, "mae": 0.2735, "val_mae": 0.3888, "epoch": 7, "params": 7414, "seconds": 134}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 48, "seed": 0, "mse": 0.4097, "mae": 0.4452, "val_mae": 0.6396, "epoch": 7, "params": 9718, "seconds": 118}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 48, "seed": 1, "mse": 0.4042, "mae": 0.4419, "val_mae": 0.641, "epoch": 8, "params": 9718, "seconds": 127}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 48, "seed": 2, "mse": 0.4098, "mae": 0.4459, "val_mae": 0.642, "epoch": 4, "params": 9718, "seconds": 146}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 96, "seed": 0, "mse": 0.6066, "mae": 0.5681, "val_mae": 0.8264, "epoch": 7, "params": 14326, "seconds": 160}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 96, "seed": 1, "mse": 0.6049, "mae": 0.5668, "val_mae": 0.829, "epoch": 8, "params": 14326, "seconds": 146}
+{"variant": "selected delays, carried", "data": "NOAA", "pred_len": 96, "seed": 2, "mse": 0.619, "mae": 0.5749, "val_mae": 0.825, "epoch": 5, "params": 14326, "seconds": 188}
 {"variant": "shared", "data": "NOAA", "pred_len": 24, "seed": 0, "mse": 0.1761, "mae": 0.2809, "val_mae": 0.4006, "epoch": 7, "params": 4728, "seconds": 7}
 {"variant": "shared", "data": "NOAA", "pred_len": 24, "seed": 1, "mse": 0.1777, "mae": 0.281, "val_mae": 0.4024, "epoch": 8, "params": 4728, "seconds": 5}
 {"variant": "shared", "data": "NOAA", "pred_len": 24, "seed": 2, "mse": 0.1779, "mae": 0.281, "val_mae": 0.4028, "epoch": 8, "params": 4728, "seconds": 9}

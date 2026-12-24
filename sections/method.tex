@@ -128,14 +128,23 @@ The state $s_j(L)$ consists of the last value of the leader's innovation and its
 is enough for smooth series and delays that are not much longer. Every pair thus has its own delay, sign and width.
 
 \paragraph{Selected delays.} When delays drift, fixed weights can only average over them. In Mamba-3 the rotation angle is
-selected by the input. The counterpart is
+selected by the input. The counterpart is a distribution over the delays of every pair,
 \begin{align}
-  \hat y_n(h)&\mathrel{+}=\sum_ja_{nj}\sum_{\tau}w_{nj}(\tau)\,z_j(L+h-\tau),\label{eq:delay}\\
+  u_n(t)&=\sum_ja_{nj}\sum_{\tau}w_{nj}(\tau)\,z_j(t-\tau),\label{eq:delay}\\
   w_{nj}(\tau)&=\softmax_{\tau}\bigl(\pi_{nj}(\tau)+\beta_{nj}\,\rho_{nj}(\tau)\bigr).\nonumber
 \end{align}
-Here $z_j$ is the leader's innovation, continued after the origin by its own free response $W r_j$, $\rho_{nj}(\tau)$ is
-the correlation between the follower and the delayed leader inside the window, and the prior $\pi$, the sharpness $\beta$
-and the gains $a$ are learned from start values that the training part provides.
+Here $z_j$ is the leader's innovation, continued after the origin by its own free response $W r_j$. What the leaders
+explain in the horizon is added to the forecast, $\hat y_n(h)\mathrel{+}=u_n(L+h)$. What they explain in the window is
+subtracted from $r_n$, so that the follower's own responses continue only the rest. The evidence $\rho$ for a delay is
+the normalized value of one more state,
+\begin{equation}
+  c_{nj}(\tau;t)=e^{-1/T}\,c_{nj}(\tau;t-1)+r_n(t)\,r_j(t-\tau),
+  \label{eq:evidence}
+\end{equation}
+with a forgetting time of $T=48$ steps. For Gaussian noise, $w$ is the posterior of the delay, with
+evidence that fades because the delay may change. Like the seasonal state, $c$ can start from zero in every window or
+never be reset. The prior $\pi$, the sharpness $\beta$ and the
+gains $a$ are trained, starting from values that the training part provides.
 
 \subsection{Training}
 \label{sec:training}

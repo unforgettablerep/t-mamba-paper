@@ -17,7 +17,8 @@ Mamba-3, and no Mamba forecaster that carries its state from window to window. \
 filter along the whole series with an innovation and an observer gain in closed form, and keeps selection from Mamba.
 
 \paragraph{Lead--lag relations.} LIFT \citep{zhao2024lift} estimates leading indicators in every window by
-cross-correlation, shifts them and refines the forecast of a backbone in the frequency domain. VCformer
+cross-correlation, shifts them and refines the forecast of a backbone in the frequency domain; it is the closest to our
+selected delays, and we compare with it in \cref{sec:exp-lag}. VCformer
 \citep{yang2024vcformer} builds lagged correlation into attention, LagTS \citep{liu2025lagts} learns the lags with a
 separate module and an auxiliary loss, MillGNN \citep{wu2025millgnn} passes lead--lag messages in a graph at several
 grouping scales, and LagLLM \citep{wu2026lagllm} builds the graph with the help of a language model. Among the models based on Mamba, TimePro

@@ -11,12 +11,12 @@
  & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
 OLinear & 0.187 & 0.292 & 0.470 & 0.476 & 0.741 & 0.622 \\
-LightMTS (LIFT) & \pend & \pend & \pend & \pend & \pend & \pend \\\midrule
+LIFT$^{\dagger}$ & 0.246 & 0.329 & 0.539 & 0.511 & 0.783 & 0.642 \\\midrule
 no exchange & 0.247 & 0.334 & 0.491 & 0.495 & 0.657 & 0.597 \\
 shared & 0.177 & 0.281 & 0.409 & 0.447 & 0.609 & 0.570 \\
-pairwise & \best{0.157} & \best{0.263} & \best{0.384} & \best{0.428} & \best{0.595} & \best{0.561} \\
-selected delays & \pend & \pend & \pend & \pend & \pend & \pend \\
-pairwise + selected & \best{0.157} & \best{0.263} & \pend & \pend & \pend & \pend \\
+pairwise & \best{0.157} & \best{0.263} & 0.384 & 0.428 & \best{0.595} & \best{0.561} \\
+selected delays & 0.169 & 0.275 & 0.407 & 0.444 & 0.610 & 0.569 \\
+pairwise + selected & \best{0.157} & \best{0.263} & \best{0.381} & \best{0.427} & \best{0.595} & \best{0.561} \\
 Mamba-3 trunk only & 0.191 & 0.291 & 0.441 & 0.463 & 0.644 & 0.588 \\
 trunk + pairwise & 0.162 & 0.267 & 0.407 & 0.442 & 0.618 & 0.571 \\
 \bottomrule

@@ -13,8 +13,6 @@
    状态会旋转而时滞就是旋转（变量之间在预测起点交换状态）、参数由输入选择（输入矩阵、重置、时滞）。
 3. **实验**（第 5 节）：合成时滞、气压、11 个公开数据集（L = 96）、不清零协议、消融、同等训练量下的 OLinear 对照。
 
-## 当前状态
-
 部分实验还在运行，表里用灰色横线占位；跑完后会更新。
 
 ## 改名
@@ -45,7 +43,7 @@ latexmk -pdf main.tex
 - **CarryMamba、S-Mamba 放置实验、气压数据上的 OLinear、表 6 的 OLinear**：自己跑的，全部在 4 核 CPU 上，原始记录在 `results/`。
 - **表 3 的其他模型**：引用论文，没有重跑。
   - OLinear、TimeMixer++：对照过 OLinear 论文的表；TimePro：对照过其官方仓库的结果图；S-Mamba、iTransformer：对照过 S-Mamba 论文的表。
-  - **GTR、TimeFilter**：抄自同伴仓库 `Mamba-DLT-paper` 的 `tables/src/reported.py`，这里只做了部分核对，**投稿前请对照原文**。
+  - **GTR、TimeFilter**：抄自同伴仓库 `Mamba-DLT-paper` 的 `tables/src/reported.py`，**投稿前请对照原文**。GTR 的 ECL 和 PEMS04 两项已经和它官方仓库里的海报核对一致，其余没有核对。
 - 模板文件（`icml2026.sty`、`icml2026.bst` 等）和大部分参考文献条目取自 `Mamba-DLT-paper`；新加的条目（Mamba-3、TimePro、AdaMamba、ASGMamba、LagLLM、
   Harvey、DeepState、TAFAS）由检索结果整理，页码等信息请再核对。
 

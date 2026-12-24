@@ -91,19 +91,18 @@ OURS = [("no exchange", "no exchange", "no exchange"), ("shared exchange", "shar
         ("learned, fixed delays", "learned delays, not selected", None),
         ("selected delays", "selected delays", "selected delays"),
         ("pairwise + selected", "pairwise + selected delays", "pairwise + selected delays")]
+OLDER = [("selected, carried$^{\\dagger}$", "selected delays, carried", "selected delays, carried")]
+LIFT = [("LIFT, inside the window", "LightMTS, window"), ("LIFT, older history$^{\\dagger}$", "LightMTS")]
 values, lines = {}, []
 for label, key in HOST:
     v = {d: mean(place[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
     v["air"] = None if "true" in key else mean(place[(key, "noaa")], seeds=AIR_SEEDS)
     values["host", key] = v
-for label, key, pressure in OURS:
-    v = {d: mean(synth[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
-    v["air"] = mean(air[(pressure, 48)], seeds=AIR_SEEDS) if pressure else None
-    values["ours", key] = v
-
-
-values["lift", "LightMTS"] = {**{d: mean(synth[("LightMTS", d)], seeds=SEEDS) for d in ("fixed", "drift")},
-                              "air": mean(air[("LightMTS", 48)], seeds=AIR_SEEDS)}
+for kind, group in (("ours", OURS), ("carried", OLDER), ("lift", [(a, b, b) for a, b in LIFT])):
+    for label, key, pressure in group:
+        v = {d: mean(synth[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
+        v["air"] = mean(air[(pressure, 48)], seeds=AIR_SEEDS) if pressure else None
+        values[kind, key] = v
 
 
 def placement_row(label, v, no_air=False, bold=()):
@@ -124,16 +123,19 @@ def lowest(kind, key, skip=()):
 lines.append(r"\multicolumn{6}{@{}l}{\emph{S-Mamba, lag-aligned leaders at:}} \\")
 for label, key in HOST:
     lines.append(placement_row("\\quad " + label, values["host", key], "true" in key))
-lines.append(r"\midrule" + "\n" + placement_row("LightMTS (LIFT)", values["lift", "LightMTS"]))
+lines.append(r"\midrule")
+lines += [placement_row(label, values["lift", key]) for label, key in LIFT]
 lines.append(r"\midrule" + "\n" + r"\multicolumn{6}{@{}l}{\emph{" + METHOD + r", states exchanged at the origin:}} \\")
 for label, key, pressure in OURS:
     bold = [k for k, d in ((0, "fixed"), (1, "fixed"), (2, "drift"), (3, "drift"), (4, "air")) if lowest("ours", d) == key]
     lines.append(placement_row("\\quad " + label, values["ours", key], pressure is None, bold))
+lines += [placement_row("\\quad " + label, values["carried", key]) for label, key, _ in OLDER]
 lines.append(r"\midrule" + f"\nbest possible forecast & {num(best['fixed'])} & 100 & {num(best['drift'])} & 100 & " + r"\\")
 write("tables/placement.tex", table(
     "tab:placement", "Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the "
     "attainable gain that is recovered, in \\%; all rows are measured from the host without lag information. Synthetic "
-    "series: mean of five seeds; air pressure: 48 hours, mean of three seeds.",
+    "series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\\dagger}$~Delays are estimated with "
+    "observations from before the window; best of the other rows of \\model{} in bold.",
     "@{}lccccc@{}",
     r" & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & air" + "\n" + r"\\ & MSE & gain & MSE & gain & pressure \\",
     "\n".join(lines), size="small", sep=2.6))
@@ -142,9 +144,15 @@ for short, kind, key in (("pos.id", "host", "identity"), ("pos.lb", "host", "inp
                          ("pos.pre", "host", "input"), ("pos.post", "host", "output"), ("pos.true", "host", "input, true delays"),
                          ("syn.shared", "ours", "shared exchange"), ("syn.pair", "ours", "pairwise transfer functions"),
                          ("syn.static", "ours", "learned delays, not selected"), ("syn.sel", "ours", "selected delays"),
-                         ("syn.best", "ours", "pairwise + selected delays"), ("syn.lift", "lift", "LightMTS")):
+                         ("syn.best", "ours", "pairwise + selected delays"), ("syn.lift", "lift", "LightMTS"),
+                         ("syn.liftw", "lift", "LightMTS, window"), ("syn.carry", "carried", "selected delays, carried")):
     for d in ("fixed", "drift"):
         say(f"{short}.{d}", gain(values[kind, key][d], d))
+with open(os.path.join(ROOT, "results", "liftleaders.json")) as f:        # first leader and its delay (3 steps) are right
+    right = json.load(f)
+for short, key in (("older", "LightMTS"), ("window", "LightMTS, window")):
+    v = sorted(100 * right[f"{key}|{d}"] for d in ("fixed", "drift"))
+    say(f"lift.right.{short}", f"{v[0]:.0f}" if round(v[0]) == round(v[1]) else f"{v[0]:.0f} to {v[1]:.0f}")
 known = mean(synth[("best possible, delays of the horizon known", "drift")], seeds=SEEDS)
 say("syn.optimum", best["drift"], 3)
 say("syn.known", known, 3)
@@ -161,37 +169,32 @@ say("pos.noaa.id", change["identity"], 1)
 
 # ------------------------------------------------------------------------------------------------ does the window find the delay?
 with open(os.path.join(ROOT, "results", "delaytrack.json")) as f:
-    track = json.load(f)
-chosen, fixed = [], []
-for run in track.values():
-    for one in run["followers"]:
-        chosen += [abs(a - b) for a, b in zip(one["true"], one["selected"])]
-        fixed += [abs(a - one["fixed"]) for a in one["true"]]
-say("track.selected", statistics.median(chosen))
-say("track.fixed", statistics.median(fixed))
-say("track.within", 100 * sum(e <= 3 for e in chosen) / len(chosen))
-say("track.within.fixed", 100 * sum(e <= 3 for e in fixed) / len(fixed))
-plot = [r"\begin{groupplot}[group style={group size=2 by 1, horizontal sep=13pt, y descriptions at=edge left}, width=4.2cm, height=4.2cm, scale only axis=false,",
-        r"  xmin=0, xmax=49, ymin=0, ymax=49, xtick={0,10,...,40}, ytick={0,10,...,40}, xticklabel style={text=soft}, yticklabel style={text=soft},",
+    track = json.load(f)                                                 # {variant: {seed: origins and delays}}
+PANELS = [("learned, fixed", "selected delays", "fixed"), ("selected, reset", "selected delays", "selected"),
+          ("selected, carried", "selected delays, carried", "selected")]
+plot = [r"\begin{groupplot}[group style={group size=3 by 1, horizontal sep=7pt, y descriptions at=edge left}, width=2.27cm, height=2.27cm, scale only axis,",
+        r"  xmin=0, xmax=49, ymin=0, ymax=49, xtick={0,20,40}, ytick={0,20,40}, xticklabel style={text=soft}, yticklabel style={text=soft},",
         r"  axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, grid=major, grid style={hair, line width=0.3pt},",
-        r"  xlabel={true delay (steps)}, x label style={text=ink, yshift=3pt}, title style={text=ink, yshift=-4pt}, clip mode=individual]"]
-for title, key in (("learned, fixed delay", "fixed"), ("selected by the window", "selected")):
-    label = "ylabel={delay in the model}, y label style={text=ink, yshift=-4pt}, " if key == "fixed" else ""
-    points = []
-    for run in track.values():
-        for one in run["followers"]:
-            used = one["selected"] if key == "selected" else [one["fixed"]] * len(one["true"])
-            points += [f"({x},{y})" for x, y in list(zip(one["true"], used))[::5]]
+        r"  title style={text=ink, yshift=-4pt}, clip mode=individual]"]
+for short, (title, variant, key) in zip(("fixed", "selected", "carried"), PANELS):
+    pairs = [(a, b) for run in track[variant].values() for one in run["followers"]
+             for a, b in zip(one["true"], one[key] if key == "selected" else [one[key]] * len(one["true"]))]
+    errors = [abs(a - b) for a, b in pairs]
+    say(f"track.{short}", statistics.median(errors))
+    say(f"track.within.{short}", 100 * sum(e <= 3 for e in errors) / len(errors))
+    label = "ylabel={delay in the model}, y label style={text=ink, yshift=-4pt}, " if short == "fixed" else ""
+    label += "xlabel={true delay (steps)}, x label style={text=ink, yshift=3pt}, " if short == "selected" else ""
     plot.append(f"\\nextgroupplot[{label}title={{{title}}}]")
     plot.append(r"\addplot[ink, line width=0.5pt] coordinates {(0,0) (48,48)};")
-    plot.append(r"\addplot[orange, only marks, mark=*, mark size=0.8pt, mark options={line width=0pt}, opacity=0.35] coordinates {" + " ".join(points) + "};")
+    plot.append(r"\addplot[orange, only marks, mark=*, mark size=0.7pt, mark options={line width=0pt}, opacity=0.35] coordinates {"
+                + " ".join(f"({x},{y})" for x, y in pairs[::5]) + "};")
 plot.append(r"\end{groupplot}")
 with open(os.path.join(ROOT, "figures", "src", "tracking.tex"), "w") as f:
     f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n\\usepgfplotslibrary{groupplots}\n"
             "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(plot) + "\n\\end{tikzpicture}\n\\end{document}\n")
 
 # ------------------------------------------------------------------------------------------------ air pressure
-ROWS = [("OLinear", "OLinear"), ("LightMTS (LIFT)", "LightMTS"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
+ROWS = [("OLinear", "OLinear"), ("LIFT$^{\\dagger}$", "LightMTS"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
         ("selected delays", "selected delays"), ("pairwise + selected", "pairwise + selected delays"),
         ("Mamba-3 trunk only", "trunk, no exchange"), ("trunk + pairwise", "trunk, pairwise")]
 cell = {(k, h, m): mean(air[(k, h)], m, AIR_SEEDS) for _, k in ROWS for h in (24, 48, 96) for m in ("mse", "mae")}
@@ -452,6 +455,19 @@ history = index(load("history"), "variant", "data")
 v = [mean(history[(k, "ETTm1")]) for k in ("history 14", "history 28")]
 say("abl.history", None if None in v else f"{100 * (min(v) / stateful[('ETTm1', 96)][0]['mse'] - 1):.0f}\\%")
 
+# ------------------------------------------------------------------------------------------------ selected delays on the benchmarks
+effect = {}
+for r in load("lag"):
+    base = (stateful if r["stateful"] else reset)[(r["data"], r["pred_len"])]
+    if r["seed"] in base:
+        effect[r["data"], "carried" if r["stateful"] else "reset"] = 100 * (r["mse"] / base[r["seed"]]["mse"] - 1)
+small = [abs(v) for (d, _), v in effect.items() if d in ("ETTh1", "ETTm1", "Weather")]
+say("lag.small", max(small) if len(small) == 6 else None, 1)
+large = {d: effect.get((d, "reset")) for d in ("Solar", "PEMS08")}
+say("lag.large", None if None in large.values() else "With the eight strongest leaders of every follower, they "
+    + " and ".join(f"{'raise' if v > 0 else 'lower'} the MSE by {abs(v):.1f}\\% on {name}"
+                   for name, v in (("Solar (96 steps)", large["Solar"]), ("PEMS08 (12 steps)", large["PEMS08"]))) + ".")
+
 # ------------------------------------------------------------------------------------------------ memory of a delay
 with open(os.path.join(ROOT, "results", "memory.json")) as f:
     memory = json.load(f)
@@ -496,16 +512,22 @@ print("\nmissing:", *(sorted(set(missing)) or ["nothing"]), sep="\n  ")
 g = {(k, d): gain(values[kind, k][d], d) for kind, k in values for d in ("fixed", "drift") if kind == "host" or k != "no exchange"}
 best_host = {d: lowest("host", d, ("input, true delays",)) for d in ("fixed", "drift")}
 both = ("fixed", "drift")
-ours_best, true, window, inside, before, after = ("pairwise + selected delays", "input, true delays", "input, window only", "inside the scan",
+ours_best, true, window, inside, before, after = ("selected delays", "input, true delays", "input, window only", "inside the scan",
                                                   "input", "output")
 order = sorted(done, key=lambda d: own[d, "mse"] / quoted["OLinear", d, "mse"])
 CLAIMS = [
     ("the horizon part helps about twice as much as the window part", lambda: all(1.6 < g[before, d] / g[window, d] < 2.6 for d in both)),
     ("before or after the scan makes little difference", lambda: all(abs(g[before, d] - g[after, d]) < 7 for d in both)),
     ("inside the scan is less effective", lambda: all(g[inside, d] < min(g[before, d], g[after, d]) for d in both)),
-    ("the best place in the host recovers about a third", lambda: all(28 < g[best_host[d], d] < 40 for d in both)),
+    ("selected delays recover clearly more than the best place in the host", lambda: all(g[ours_best, d] > g[best_host[d], d] + 15 for d in both)),
     ("air pressure: no place beats the identity embedding", lambda: change["identity"] >= max(four)),
-    ("the exchange beats the host with the true delays", lambda: all(g[ours_best, d] > g[true, d] for d in both)),
+    ("selected delays beat the host with the true delays", lambda: all(g[ours_best, d] > g[true, d] for d in both)),
+    ("selected delays are at least as good as in combination with the pairwise functions",
+     lambda: all(g[ours_best, d] > g["pairwise + selected delays", d] - 1 for d in both)),
+    ("a carried evidence helps a little", lambda: all(0 < g["selected delays, carried", d] - g[ours_best, d] < 7 for d in both)),
+    ("LIFT keeps little of its gain inside the window", lambda: all(g["LightMTS, window", d] < 0.35 * g["LightMTS", d] for d in both)),
+    ("selected delays are better than LIFT with older history, also with a reset", lambda: all(g[ours_best, d] > g["LightMTS", d] for d in both)),
+    ("air pressure: LIFT stays behind OLinear", lambda: all(cell["LightMTS", h, "mse"] > cell["OLinear", h, "mse"] for h in (24, 48, 96))),
     ("abstract: first value of each range is the smaller one", lambda: g[ours_best, "drift"] <= g[ours_best, "fixed"] and g[best_host["drift"], "drift"] <= g[best_host["fixed"], "fixed"]),
     ("selection pays only when delays drift", lambda: abs(g["learned delays, not selected", "fixed"] - g["selected delays", "fixed"]) < 4
      and g["selected delays", "drift"] - g["learned delays, not selected", "drift"] > 15),

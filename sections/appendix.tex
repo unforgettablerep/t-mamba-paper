@@ -69,6 +69,11 @@ instead of modes, because there are fewer steps than modes to learn. (viii) \emp
 are computed in closed form from the training part. The responses $W$ and the output weights $C$ of the exchange start at zero, so that training
 starts from the forecast of the carried state.
 
+\paragraph{Selected delays.} The forgetting time $T=48$ in \cref{eq:evidence} was chosen among 24, 48, 96 and 192 steps by the validation error on
+the first two synthetic sets of each regime, with the never-reset state. The other values are up to 6\% worse on drifting delays and within 1\% on
+fixed ones. During training the recursion is not run step by step: $c$ is evaluated in closed form with a fast Fourier transform, over the window or, if it is never
+reset, over the last $5T$ steps. In operation, one observation costs one multiplication for every pair and delay.
+
 \paragraph{Mamba-3.} We implemented the layer after the paper and its official code \citep{lahoti2026mamba3}, in the variant with one input and one output per
 channel: exponential-trapezoidal discretization and complex states, with step size, decay, rotation, $B$ and $C$ computed from the token. A small C++ kernel performs the scan and its gradient on the CPU. An equivalent closed form in PyTorch serves as reference,
 and both agree to four decimals in the forecast.
@@ -166,6 +171,12 @@ For \cref{tab:control}, OLinear is trained in our loop with the architecture of 
 early stopping on the validation MAE. In the second row, the calendar state, the observer and the never-reset seasonal state of \model{} are placed in
 front of it, and it forecasts the innovation. The longer windows in the last rows use the reset protocol.
 
+\paragraph{LIFT.} We trained LightMTS from the official repository in our loop: on the synthetic series with the squared error, the number of updates and the choice of
+the best of six validations that all other rows use, on air pressure with 10 epochs of 400 steps like OLinear. Settings were chosen by the validation error on the first
+data set of each regime and on the 48-hour horizon: 36 combinations of learning rate, number of leaders, number of states and temperature with the exact estimator and 8 with the
+estimator inside the window, on air pressure 12 and 4. Three times as many updates did not lower the test error on the first two synthetic sets of each regime. The exact estimator compares the window of the follower with segments of the other variables that start up to 96
+steps earlier. The estimator inside the window uses a circular correlation, in which a follower also looks like a leader with a long delay.
+
 \subsection{What Did Not Help}
 \label{app:negative}
 
@@ -173,7 +184,7 @@ We list the variants that we tried and dropped, because they mark the limits of 
 \begin{itemize}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
   \item \emph{Lead--lag on the usual benchmarks.} Pairwise transfer functions change the error on ETT, ECL and PEMS by less than 1\%, selected delays on ETTh1,
-    ETTm1 and Weather by less than 0.5\%. They raise the MSE by 0.9\% on Solar and by 5\% on PEMS08 (12 steps). Most variables of these sets move at the same time.
+    ETTm1 and Weather by at most \val{lag.small}\%, with a reset and without. \val{lag.large} Most variables of these sets move at the same time.
   \item \emph{A larger selector.} 64 channels or two to three layers overfit on the small sets. On ECL and Traffic they lower the validation error by at most 0.4\%.
   \item \emph{Longer training.} Twice the number of epochs changes the MAE by less than 1\% on ETTm1, Weather, PEMS08 and ECL. Three times as many steps lower the
     MAE on Traffic by 1.6\%.

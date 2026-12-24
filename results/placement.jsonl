@@ -1,0 +1,52 @@
+{"variant": "identity", "data": "drift", "seed": 0, "mse": 1.0248}
+{"variant": "identity", "data": "drift", "seed": 1, "mse": 0.8921}
+{"variant": "identity", "data": "drift", "seed": 2, "mse": 0.8748}
+{"variant": "identity", "data": "fixed", "seed": 0, "mse": 0.9121}
+{"variant": "identity", "data": "fixed", "seed": 1, "mse": 0.7347}
+{"variant": "identity", "data": "fixed", "seed": 2, "mse": 0.9041}
+{"variant": "identity", "data": "noaa", "seed": 0, "mse": 0.501}
+{"variant": "identity", "data": "noaa", "seed": 1, "mse": 0.5013}
+{"variant": "input", "data": "drift", "seed": 0, "mse": 0.7248}
+{"variant": "input", "data": "drift", "seed": 1, "mse": 0.7246}
+{"variant": "input", "data": "drift", "seed": 2, "mse": 0.5856}
+{"variant": "input", "data": "fixed", "seed": 0, "mse": 0.6897}
+{"variant": "input", "data": "fixed", "seed": 1, "mse": 0.5956}
+{"variant": "input", "data": "noaa", "seed": 0, "mse": 0.5481}
+{"variant": "input", "data": "noaa", "seed": 1, "mse": 0.4986}
+{"variant": "input, true delays", "data": "drift", "seed": 0, "mse": 0.5473}
+{"variant": "input, true delays", "data": "drift", "seed": 1, "mse": 0.6759}
+{"variant": "input, true delays", "data": "drift", "seed": 2, "mse": 0.5067}
+{"variant": "input, true delays", "data": "fixed", "seed": 0, "mse": 0.6833}
+{"variant": "input, true delays", "data": "fixed", "seed": 1, "mse": 0.5876}
+{"variant": "input, window only", "data": "drift", "seed": 0, "mse": 0.8256}
+{"variant": "input, window only", "data": "drift", "seed": 1, "mse": 0.7973}
+{"variant": "input, window only", "data": "drift", "seed": 2, "mse": 0.7629}
+{"variant": "input, window only", "data": "fixed", "seed": 0, "mse": 0.8428}
+{"variant": "input, window only", "data": "fixed", "seed": 1, "mse": 0.7177}
+{"variant": "input, window only", "data": "fixed", "seed": 2, "mse": 0.8178}
+{"variant": "input, window only", "data": "noaa", "seed": 0, "mse": 0.5037}
+{"variant": "input, window only", "data": "noaa", "seed": 1, "mse": 0.5013}
+{"variant": "inside the scan", "data": "drift", "seed": 0, "mse": 0.7786}
+{"variant": "inside the scan", "data": "drift", "seed": 1, "mse": 0.7368}
+{"variant": "inside the scan", "data": "drift", "seed": 2, "mse": 0.6705}
+{"variant": "inside the scan", "data": "fixed", "seed": 0, "mse": 0.7577}
+{"variant": "inside the scan", "data": "fixed", "seed": 1, "mse": 0.6591}
+{"variant": "inside the scan", "data": "fixed", "seed": 2, "mse": 0.7295}
+{"variant": "inside the scan", "data": "noaa", "seed": 0, "mse": 0.5166}
+{"variant": "inside the scan", "data": "noaa", "seed": 1, "mse": 0.5023}
+{"variant": "none", "data": "drift", "seed": 0, "mse": 1.0543}
+{"variant": "none", "data": "drift", "seed": 1, "mse": 0.8908}
+{"variant": "none", "data": "drift", "seed": 2, "mse": 1.0169}
+{"variant": "none", "data": "fixed", "seed": 0, "mse": 0.9751}
+{"variant": "none", "data": "fixed", "seed": 1, "mse": 0.8343}
+{"variant": "none", "data": "fixed", "seed": 2, "mse": 1.0465}
+{"variant": "none", "data": "noaa", "seed": 0, "mse": 0.5168}
+{"variant": "none", "data": "noaa", "seed": 1, "mse": 0.5074}
+{"variant": "output", "data": "drift", "seed": 0, "mse": 0.6929}
+{"variant": "output", "data": "drift", "seed": 1, "mse": 0.6855}
+{"variant": "output", "data": "drift", "seed": 2, "mse": 0.5887}
+{"variant": "output", "data": "fixed", "seed": 0, "mse": 0.6642}
+{"variant": "output", "data": "fixed", "seed": 1, "mse": 0.5836}
+{"variant": "output", "data": "fixed", "seed": 2, "mse": 0.6313}
+{"variant": "output", "data": "noaa", "seed": 0, "mse": 0.5188}
+{"variant": "output", "data": "noaa", "seed": 1, "mse": 0.4994}

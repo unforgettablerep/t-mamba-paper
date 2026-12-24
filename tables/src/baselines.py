@@ -16,6 +16,7 @@ BASELINES = [
     ("OLinear", "yue2025olinear", "NeurIPS'25", "OLinear (arXiv 2505.08550), Tables 1 and 15", "table", rows(
         (0.424, 0.424), (0.367, 0.388), (0.374, 0.377), (0.270, 0.313), (0.237, 0.260), (0.355, 0.399), (0.159, 0.248),
         (0.451, 0.247), (0.215, 0.217), (0.091, 0.190), (0.113, 0.194))),
+    # ECL and PEMS04 also agree with the poster in the official repository (macovaseas/GTR, assets/poster.png)
     ("GTR", "cao2026gtr", "ICLR'26", "GTR (arXiv 2602.10847), Tables 1 and 2", "companion", rows(
         (0.439, 0.434), (0.372, 0.400), (0.367, 0.389), (0.268, 0.315), (0.239, 0.268), None, (0.166, 0.260),
         (0.470, 0.280), (0.194, 0.245), (0.087, 0.189), (0.142, 0.222))),

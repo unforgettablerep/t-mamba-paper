@@ -29,8 +29,8 @@ the state seriously?
 
 We answer the first question with a controlled experiment (\cref{sec:placement}). One Mamba forecaster receives the same
 lag-aligned signal at different places, on synthetic series whose delays, and hence the best attainable error, are known.
-Aligning the leader inside the window helps little. Extending the aligned leader across the forecast origin helps about
-twice as much, and then it hardly matters whether it enters before or after the scan. On measured air pressure, no place
+Extending the aligned leader across the forecast origin helps about twice as much as aligning it inside the window, and
+then it hardly matters whether it enters before or after the scan. On measured air pressure, no place
 does better than a plain embedding of the variable's identity: the forecaster has compressed the window into one token
 per variable, and the time axis on which a delay could act is gone.
 
@@ -53,8 +53,8 @@ Our contributions are the following.
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
   \item A controlled study of where lead--lag information should enter a Mamba forecaster, measured against the optimal
     predictor of the generating process.
-  \item The state exchange. On synthetic series it recovers \val{syn.best.fixed}\% (fixed delays) and
-    \val{syn.best.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
+  \item The state exchange. On synthetic series it recovers \val{syn.sel.fixed}\% (fixed delays) and
+    \val{syn.sel.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
     delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
   \item A forecaster that is on a par with the strongest baselines on average over \val{main.count} benchmarks with a
     look-back of 96 steps, trained on four CPU cores, and a second protocol in which the state is never reset.

@@ -35,6 +35,7 @@
 {"data": "Solar", "pred_len": 96, "seed": 0, "mse": 0.1758, "mae": 0.1982, "val_mae": 0.1759, "epoch": 5, "params": 210013, "seconds": 92}
 {"data": "Traffic", "pred_len": 192, "seed": 0, "mse": 0.4305, "mae": 0.2529, "val_mae": 0.2132, "epoch": 5, "params": 1805533, "seconds": 2640}
 {"data": "Traffic", "pred_len": 336, "seed": 0, "mse": 0.4462, "mae": 0.2603, "val_mae": 0.2162, "epoch": 5, "params": 1863169, "seconds": 3863}
+{"data": "Traffic", "pred_len": 720, "seed": 0, "mse": 0.4762, "mae": 0.2779, "val_mae": 0.2296, "epoch": 5, "params": 2016865, "seconds": 6956}
 {"data": "Traffic", "pred_len": 96, "seed": 0, "mse": 0.4145, "mae": 0.2451, "val_mae": 0.215, "epoch": 5, "params": 1767109, "seconds": 1784}
 {"data": "Weather", "pred_len": 192, "seed": 0, "mse": 0.1935, "mae": 0.2351, "val_mae": 0.2969, "epoch": 8, "params": 159068, "seconds": 172}
 {"data": "Weather", "pred_len": 336, "seed": 0, "mse": 0.2481, "mae": 0.2794, "val_mae": 0.3527, "epoch": 8, "params": 244352, "seconds": 241}

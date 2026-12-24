@@ -23,18 +23,26 @@
 \expandafter\def\csname val@syn.best.drift\endcsname{\pend}
 \expandafter\def\csname val@syn.lift.fixed\endcsname{\pend}
 \expandafter\def\csname val@syn.lift.drift\endcsname{\pend}
-\expandafter\def\csname val@syn.optimum\endcsname{\pend}
-\expandafter\def\csname val@syn.known\endcsname{\pend}
+\expandafter\def\csname val@syn.liftw.fixed\endcsname{\pend}
+\expandafter\def\csname val@syn.liftw.drift\endcsname{\pend}
+\expandafter\def\csname val@syn.carry.fixed\endcsname{\pend}
+\expandafter\def\csname val@syn.carry.drift\endcsname{\pend}
+\expandafter\def\csname val@lift.right.older\endcsname{92}
+\expandafter\def\csname val@lift.right.window\endcsname{21 to 25}
+\expandafter\def\csname val@syn.optimum\endcsname{0.385}
+\expandafter\def\csname val@syn.known\endcsname{0.376}
 \expandafter\def\csname val@syn.over\endcsname{\pend}
 \expandafter\def\csname val@syn.smamba.fixed\endcsname{\pend}
 \expandafter\def\csname val@syn.smamba.drift\endcsname{\pend}
 \expandafter\def\csname val@pos.noaa.min\endcsname{\pend}
 \expandafter\def\csname val@pos.noaa.max\endcsname{\pend}
 \expandafter\def\csname val@pos.noaa.id\endcsname{\pend}
+\expandafter\def\csname val@track.fixed\endcsname{5}
+\expandafter\def\csname val@track.within.fixed\endcsname{39}
 \expandafter\def\csname val@track.selected\endcsname{1}
-\expandafter\def\csname val@track.fixed\endcsname{7}
-\expandafter\def\csname val@track.within\endcsname{92}
-\expandafter\def\csname val@track.within.fixed\endcsname{37}
+\expandafter\def\csname val@track.within.selected\endcsname{91}
+\expandafter\def\csname val@track.carried\endcsname{1}
+\expandafter\def\csname val@track.within.carried\endcsname{94}
 \expandafter\def\csname val@noaa.gain.24\endcsname{36}
 \expandafter\def\csname val@noaa.ol.24\endcsname{16}
 \expandafter\def\csname val@noaa.shared.24\endcsname{28}
@@ -51,19 +59,19 @@
 \expandafter\def\csname val@lead.cleveland.near\endcsname{Chicago}
 \expandafter\def\csname val@lead.cleveland.far\endcsname{Des Moines}
 \expandafter\def\csname val@main.count\endcsname{eleven}
-\expandafter\def\csname val@main.mse.better\endcsname{four}
+\expandafter\def\csname val@main.mse.better\endcsname{five}
 \expandafter\def\csname val@main.mae.better\endcsname{two}
-\expandafter\def\csname val@main.mse.ratio\endcsname{0.991}
-\expandafter\def\csname val@main.mae.ratio\endcsname{0.998}
-\expandafter\def\csname val@main.wins\endcsname{MSE $-$0.9\%, MAE $-$0.2\% on average}
+\expandafter\def\csname val@main.mse.ratio\endcsname{0.990}
+\expandafter\def\csname val@main.mae.ratio\endcsname{1.003}
+\expandafter\def\csname val@main.wins\endcsname{MSE $-$1.0\%, MAE $+$0.3\% on average}
 \expandafter\def\csname val@main.pems\endcsname{\pend}
 \expandafter\def\csname val@main.smamba.better\endcsname{nine}
-\expandafter\def\csname val@main.smamba.count\endcsname{nine}
-\expandafter\def\csname val@main.smamba.gain\endcsname{9}
+\expandafter\def\csname val@main.smamba.count\endcsname{ten}
+\expandafter\def\csname val@main.smamba.gain\endcsname{8}
 \expandafter\def\csname val@size.ett\endcsname{53\,000}
 \expandafter\def\csname val@size.max\endcsname{1.8 million}
 \expandafter\def\csname val@cost.min\endcsname{2}
-\expandafter\def\csname val@cost.max\endcsname{66}
+\expandafter\def\csname val@cost.max\endcsname{116}
 \expandafter\def\csname val@state.gain.min\endcsname{3}
 \expandafter\def\csname val@state.gain.max\endcsname{11}
 \expandafter\def\csname val@abl.linear\endcsname{6 to 14\% in MSE}
@@ -81,6 +89,8 @@
 \expandafter\def\csname val@ctl.w720\endcsname{0.147}
 \expandafter\def\csname val@ctl.text\endcsname{}
 \expandafter\def\csname val@abl.history\endcsname{5\%}
+\expandafter\def\csname val@lag.small\endcsname{0.5}
+\expandafter\def\csname val@lag.large\endcsname{\pend}
 \expandafter\def\csname val@mem.decay.16\endcsname{72}
 \expandafter\def\csname val@mem.decay.48\endcsname{34}
 \expandafter\def\csname val@mem.rot.16\endcsname{100}
