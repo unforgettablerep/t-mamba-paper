@@ -1,0 +1,145 @@
+\section{A Forecaster from the State-Space Recursion}
+\label{sec:method}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/architecture}
+  \caption{\model{}. The carried state $m$ is already running when the window starts. An observer corrects its amplitude,
+  a selective reset replaces it if the window contradicts it. What it does not explain, the innovation $r$, drives three
+  terms that all run freely over the horizon: a linear response, a response whose input matrix is selected by a small
+  Mamba-3, and the states that leaders write into their followers.}
+  \label{fig:arch}
+\end{figure*}
+
+A linear state-space model with state $s$, input $u$ and output $y$ reads
+\begin{equation}
+  s(t)=\Lambda\,s(t-1)+B\,u(t),\qquad y(t)=\re\,C\,s(t),
+  \label{eq:ssm}
+\end{equation}
+with diagonal $\Lambda=\mathrm{diag}(\lambda_k)$, $\lambda_k=e^{-1/\tau_k+i\omega_k}$: mode $k$ decays with time constant
+$\tau_k$ and rotates with frequency $\omega_k$. In Mamba, $\Lambda$, $B$ and $C$ depend on the input
+\citep{gu2023mamba}; in Mamba-3 the state is complex, so that $\omega_k\neq0$ \citep{lahoti2026mamba3}. After the last
+observation there is no input and the model runs freely,
+\begin{equation}
+  y(L+h)=\re\,C\,\Lambda^{h}s(L),\qquad h=1,\dots,H .
+  \label{eq:free}
+\end{equation}
+We read a forecast as this free run. \Cref{fig:arch} shows the resulting model. It takes a window
+$x\in\R^{L\times N}$ of $N$ variables, standardized with the training part, and the position of the window in the week.
+Below, $\bar{x}_n$ is the window mean and $\inner{a}{b}$ the average of $a(t)\,b(t)$ over the window.
+
+\subsection{The State Need Not Be Reset}
+\label{sec:carried}
+
+\paragraph{Calendar state.} The first group of modes does not decay ($\tau_k=\infty$) and is locked to the calendar,
+$\omega_k=2\pi k/T_{\text{week}}$ for $k\le84$. Its output is the carried state
+$m_n(t)=\re\sum_k c_{kn}e^{i\omega_k t}$. Ridge regression on the training part gives the start values of $c$. These
+modes are running when a window starts; the window only has to say how strong they are at present.
+
+\paragraph{Observer gain.} Let $\tilde m_n(t)=m_n(t)-\bar m_n$, where $\bar m_n$ is its mean over the window. The window
+is modelled as $x_n(t)=\bar x_n+g_n\tilde m_n(t)+r_n(t)$ with a Gaussian prior on the amplitude $g_n$. Its posterior mean
+is a Kalman update,
+\begin{equation}
+  \hat g_n=\frac{\inner{x_n-\bar x_n}{\tilde m_n}+\kappa_n g^0_n}{\inner{\tilde m_n}{\tilde m_n}+\kappa_n},\quad
+  r_n=x_n-\bar x_n-\hat g_n\tilde m_n .
+  \label{eq:observer}
+\end{equation}
+The start value of $\kappa_n$ follows in closed form from how well the amplitude in a window predicts the amplitude in the
+horizon after it (\cref{app:gain}). The carried state contributes $\bar x_n+\hat g_n\tilde m_n(L+h)$ to the forecast; the
+\emph{innovation} $r$ is all that the rest of the model sees.
+
+\paragraph{Never-reset state.} The calendar is fixed after training. With $d=x-m$ and a period of $P$ steps, a seasonal
+state
+\begin{equation}
+  e(t)=e(t-P)+\tfrac1\tau\,\bigl(d(t)-e(t-P)\bigr)
+  \label{eq:seasonal}
+\end{equation}
+follows the series with the constant observer gain $1/\tau$. We run three of them, with $(P,\tau)$ equal to (1 day, 3),
+(1 day, 10) and (1 week, 3), and add them to $m$ with weights from a ridge regression. The update costs a few additions
+per observation and variable. A window reads the state as it was at its first step, and the horizon as it is at the
+forecast origin, so no future value is used. Since this state contains observations from before the window, we report it
+as a protocol of its own (\cref{sec:stateful}).
+
+\paragraph{Selective reset.} In Mamba, a large step $\Delta$ lets a token erase the state. The carried state needs the
+same option, for example for a road sensor whose pattern has changed since training. If the window covers at least two
+days, the daily profile can be estimated from the window alone. Let $q_b$ be the innovation on day $b$ of the window, and
+$w_{ab}\in(0,1]$ the similarity of the days $a$ and $b$ in the carried state of all variables, so that working days match
+working days. The state on day $a$ is changed by
+\begin{equation}
+  \frac{c_aP_n}{c_aP_n+R_n}\;\frac{1}{c_a}\sum_b w_{ab}\,q_{b,n},\qquad c_a=\sum_b w_{ab},
+  \label{eq:reset}
+\end{equation}
+where $R_n$ is the variance between similar days and $P_n=\max(0,\inner{q_n}{q_n}-R_n)$. The first factor is again a Kalman
+gain, but its prior variance $P_n$ is read off the innovation: close to 0 if the innovation is noise, close to 1 if the
+carried state is wrong.
+
+\subsection{The State Keeps Running, and Its Input Matrix Is Selected}
+\label{sec:response}
+
+The innovation excites a second group of modes that decay. The simplest free response is linear and shared by all
+variables, $\hat y_n(h)\mathrel{+}=\sum_l W_{hl}\,r_n(l)$. The second one is selective. The modes
+$G_k(h)=e^{-h/\tau_k}\cos(\omega_k h-\phi_k)$ have learned time constants and frequencies, start as six pure decays and
+sixteen harmonics of the day, and are shared by all variables and windows. What the data select is the input matrix,
+\begin{equation}
+  \hat y_n(h)\mathrel{+}=\sum_{p=1}^{8} a_{np}(h)\sum_k G_k(h)\,\bigl(B_p\,r_n\bigr)_k .
+  \label{eq:select}
+\end{equation}
+This is the selection of Mamba on another time scale: there every token has its own $B$, here every variable and every
+part of the horizon has its own mixture of eight matrices $B_p$, after which the state runs freely.
+
+The choice $a_{np}$ is made by one Mamba-3 layer with 32 channels. Its tokens are the patches of the window followed by
+two or four segments of the horizon, which start from the carried state on that segment, a linear summary of the window
+and the time of day and week. A row-normalized matrix mixes the variables, then the layer scans along time. Only the
+states at the future segments are used: a linear map turns them into $a_{np}$ and another one into an additive
+correction.
+
+\subsection{Leaders Write into the States of Their Followers}
+\label{sec:exchange}
+
+\begin{proposition}[A delay is a rotation]
+\label{prop:delay}
+Let the state $s$ of a leader reproduce its window backwards from the origin, $r_j(L-u)=\re\sum_k c_k\lambda_k^{-u}s_k$ for
+$0\le u<L$, and let a follower repeat the leader with gain $a$ and delay $d\le L$, $r_n(t)=a\,r_j(t-d)$. Then
+\begin{equation}
+  r_n(L+h)=\re\sum_k\bigl(a\,\lambda_k^{-d}c_k\bigr)\lambda_k^{h}s_k,\qquad 1\le h\le d .
+\end{equation}
+The follower's horizon is the free run of the leader's state with output weights $a\lambda_k^{-d}c_k$. For undamped modes
+$\lambda_k^{-d}=e^{-i\omega_kd}$ is a rotation and preserves the norm of the weights. For modes that do not rotate it is
+the factor $e^{d/\tau_k}$, which grows exponentially with the delay.
+\end{proposition}
+The proof is one substitution (\cref{app:delay}), which also shows that undamped modes with $\omega_k=2\pi k/(L+H)$
+satisfy the assumption for every window. The proposition says three things. No alignment step is needed: the lead--lag
+relation of a pair is a set of output weights, which gradient descent finds without rounding a delay to whole steps. The
+state has to rotate: with a budget of 16 real state numbers, decaying modes capture \val{mem.decay.16}\% of the impulse
+response of a delay of 16 steps and \val{mem.decay.48}\% for 48 steps, rotating modes \val{mem.rot.16}\% and
+\val{mem.rot.48}\% (\cref{app:delay}). And the exchange belongs to the forecast origin, where $s(L)$ is available. We use
+three forms of it.
+
+\paragraph{Shared exchange.} One response $g\in\R^{H\times L}$ for all pairs and a row-normalized matrix $A$,
+$\hat y_n(h)\mathrel{+}=\sigma_n\sum_jA_{nj}\sum_l g_{hl}\,r_j(l)$. It scales to hundreds of variables, but all pairs
+share one delay profile.
+
+\paragraph{Pairwise transfer functions.} For up to a few dozen variables, every pair has its own output weights,
+\begin{equation}
+  \hat y_n(h)\mathrel{+}=\sum_{q=1}^{4}G_q(h)\sum_{j}\sum_{k=1}^{5}C_{qknj}\,s_{jk}(L).
+  \label{eq:pair}
+\end{equation}
+The state $s_j(L)$ consists of the last value of the leader's innovation and its changes over 1, 3, 6 and 12 steps. Every
+pair thus has its own delay, sign and width.
+
+\paragraph{Selected delays.} When delays drift, fixed weights can only average over them. In Mamba-3 the rotation angle is
+selected by the input. The counterpart is
+\begin{align}
+  \hat y_n(h)&\mathrel{+}=\sum_ja_{nj}\sum_{\tau}w_{nj}(\tau)\,z_j(L+h-\tau),\label{eq:delay}\\
+  w_{nj}(\tau)&=\softmax_{\tau}\bigl(\pi_{nj}(\tau)+\beta_{nj}\,\rho_{nj}(\tau)\bigr).\nonumber
+\end{align}
+Here $z_j$ is the leader's innovation, continued after the origin by its own free response $W r_j$, $\rho_{nj}(\tau)$ is
+the correlation between the follower and the delayed leader inside the window, and the prior $\pi$, the sharpness $\beta$
+and the gains $a$ are learned from start values that the training part provides.
+
+\subsection{Training}
+\label{sec:training}
+
+As in OLinear, the loss is the absolute error weighted with $h^{-1/2}$. We use Adam with a cosine schedule for 5 to 8
+epochs and keep the epoch with the lowest validation MAE. Settings differ between data sets in a few switches that were
+chosen on the validation split, for example whether the calendar state is used at all; \cref{app:config} lists them.

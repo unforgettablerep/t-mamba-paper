@@ -1,0 +1,62 @@
+\section{Introduction}
+\label{sec:intro}
+
+Many multivariate time series are records of something that travels. A pressure system reaches Buffalo half a day before
+Boston, a queue grows from one loop detector to the next one upstream, and a cloud darkens one solar plant after another.
+For a forecaster, such a lead--lag relation is the most valuable kind of information that one variable can hold about
+another. If variable $j$ leads variable $n$ by $d$ steps, then the next $d$ steps of $n$ have already happened at $j$ when
+the forecast is made (\cref{fig:idea}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/idea}
+  \caption{Why lead--lag information belongs to the forecast origin. The follower repeats the leader $d$ steps later. The
+  last $d$ steps of the leader (orange) are what the follower will do next. Aligning the two series \emph{inside} the
+  window discards exactly this part; a state that keeps running after the last observation carries it into the horizon.}
+  \label{fig:idea}
+\end{figure}
+
+Selective state-space models \citep{gu2023mamba,dao2024mamba2,lahoti2026mamba3} look like the natural host for such
+relations, because a state-space model describes how the past acts on the future. In current forecasters, however, Mamba
+mostly serves as a faster replacement for attention. S-Mamba \citep{wang2025smamba} turns the window of every variable into
+one token and scans over the variables; others scan over patches or over decomposed and frequency-gated components
+\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba,jiang2026adamamba,li2026asgmamba}. In all of them the state
+starts from zero in every window, and a linear head turns the last hidden vectors into the forecast. Models that address
+delays add lag-dependent offsets or attention weights to the scan \citep{ma2025timepro,an2026dema}. This leaves two
+questions open. Where in such a model should a lead--lag relation enter? And what does a forecaster look like that takes
+the state seriously?
+
+We answer the first question with a controlled experiment (\cref{sec:placement}). One Mamba forecaster receives the same
+lag-aligned signal at different places, on synthetic series whose delays, and hence the best attainable error, are known.
+Aligning the leader inside the window helps little. Extending the aligned leader across the forecast origin helps about
+twice as much, and then it hardly matters whether it enters before or after the scan. On measured air pressure, no place
+does better than a plain embedding of the variable's identity: the forecaster has compressed the window into one token
+per variable, and the time axis on which a delay could act is gone.
+
+The second question leads to \model{} (\cref{sec:method}). Every part follows from a property of the state-space
+recursion:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+  \item \emph{The state need not be reset.} Undamped modes that follow the calendar are already running when a window
+    starts. The window only corrects them, with an observer gain in closed form.
+  \item \emph{The state keeps running.} After the last observation it evolves freely, which gives all steps of the horizon
+    at once.
+  \item \emph{The state rotates, and a delay is a rotation} (\cref{prop:delay}). Lead--lag is therefore an exchange of
+    states at the forecast origin: leaders write their states into the running states of their followers.
+  \item \emph{The parameters are selected by the input.} The data select the input matrix, whether the carried state is
+    kept or replaced, and, where delays drift, the delay.
+\end{itemize}
+
+Our contributions are the following.
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+  \item A controlled study of where lead--lag information should enter a Mamba forecaster, measured against the optimal
+    predictor of the generating process.
+  \item The state exchange. On synthetic series it recovers \val{syn.best.fixed}\% (fixed delays) and
+    \val{syn.best.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
+    delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
+  \item A forecaster that is on a par with the strongest published results with a look-back of 96 steps on
+    \val{main.count} benchmarks, trained on four CPU cores, and a second protocol in which the state is never reset.
+  \item An ablation that includes the negative results: most of the gain comes from the carried state, the observer and
+    the selection of the input matrix, and at most \val{abl.scan.max}\% from the Mamba-3 scan that makes this selection.
+\end{enumerate}

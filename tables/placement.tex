@@ -1,0 +1,35 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; both blocks are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds.}
+\label{tab:placement}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & air
+\\ & MSE & gain & MSE & gain & pressure \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{S-Mamba, lag-aligned leaders at:}} \\
+\quad no lag information & \pend & \pend & \pend & \pend & \pend \\
+\quad identity embedding & \pend & \pend & \pend & \pend & \pend \\
+\quad input, window part & \pend & \pend & \pend & \pend & \pend \\
+\quad inside the scan & \pend & \pend & \pend & \pend & \pend \\
+\quad input, window + horizon & \pend & \pend & \pend & \pend & \pend \\
+\quad output, window + horizon & \pend & \pend & \pend & \pend & \pend \\
+\quad input, \emph{true} delays & \pend & \pend & \pend & \pend &  \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{\model{}, states exchanged at the origin:}} \\
+\quad no exchange & \pend & \pend & \pend & \pend & 0.491 \\
+\quad shared exchange & \pend & \pend & \pend & \pend & 0.409 \\
+\quad pairwise functions & \pend & \pend & \pend & \pend & \best{0.384} \\
+\quad learned, fixed delays & \pend & \pend & \pend & \pend &  \\
+\quad selected delays & \pend & \pend & \pend & \pend & \pend \\
+\quad pairwise + selected & \pend & \pend & \pend & \pend & \pend \\
+\midrule
+best possible forecast & \pend & 100 & \pend & 100 & \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

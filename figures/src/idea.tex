@@ -1,0 +1,36 @@
+\documentclass[border=1pt]{standalone}
+\input{preamble}
+% The follower repeats the leader d = 22 steps later.  One curve g(t) for both: the leader is g(t), the follower g(t - 22).
+\pgfmathdeclarefunction{g}{1}{\pgfmathparse{0.55*sin(#1*7.2)+0.42*sin(#1*13.7+50)+0.3*sin(#1*3.1+200)}}
+\begin{document}
+\footnotesize
+\begin{tikzpicture}
+  \begin{axis}[
+    width=9.45cm, height=5.6cm, scale only axis=false, clip=false,
+    axis lines=none, xmin=-17, xmax=146, ymin=-4.75, ymax=1.75, samples=120, no markers,
+    line cap=round, line join=round,
+  ]
+    % window and horizon
+    \fill[paleblue] (axis cs:0,-4.35) rectangle (axis cs:96,1.45);
+    \draw[ink, line width=0.6pt] (axis cs:96,-4.55) -- (axis cs:96,1.45);
+    \node[anchor=south, text=ink] at (axis cs:96,1.45) {forecast origin};
+    \node[anchor=south west, text=soft, inner xsep=1pt] at (axis cs:0,1.45) {window};
+    \node[anchor=south east, text=soft, inner xsep=1pt] at (axis cs:144,1.45) {horizon};
+    % leader
+    \addplot[soft, line width=1pt, domain=0:74] {g(x)};
+    \addplot[orange, line width=2pt, domain=74:96] {g(x)};
+    \node[anchor=east, align=right, text=ink, inner xsep=2pt] at (axis cs:0,0) {leader\\$j$};
+    % follower
+    \addplot[soft, line width=1pt, domain=0:96] {g(x-22)-3.05};
+    \addplot[orange, line width=2pt, dash pattern=on 3.4pt off 2.6pt, domain=96:118] {g(x-22)-3.05};
+    \addplot[soft, line width=1pt, dash pattern=on 2.6pt off 2.4pt, domain=118:144] {g(x-22)-3.05};
+    \node[anchor=east, align=right, text=ink, inner xsep=2pt] at (axis cs:0,-3.05) {follower\\$n$};
+    % the last d steps of the leader are the next d steps of the follower
+    \draw[ink, line width=0.6pt, -{Latex[length=4pt,width=3.4pt]}] (axis cs:86,-0.95) .. controls (axis cs:89,-1.75) and (axis cs:99,-1.35) .. (axis cs:105,-1.95);
+    \node[anchor=west, align=left, text=ink, inner sep=1pt] at (axis cs:101,-0.55) {carried by the\\[-1pt]running state};
+    % the two spans of length d
+    \draw[ink, line width=0.4pt, {Bar[width=4pt]}-{Bar[width=4pt]}] (axis cs:74,1.2) -- node[above=-1.5pt, fill=paleblue, inner sep=1pt] {$d$} (axis cs:96,1.2);
+    \draw[ink, line width=0.4pt, {Bar[width=4pt]}-{Bar[width=4pt]}] (axis cs:96,-4.2) -- node[below=-0.5pt, inner sep=1pt] {$d$} (axis cs:118,-4.2);
+  \end{axis}
+\end{tikzpicture}
+\end{document}

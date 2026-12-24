@@ -1,0 +1,28 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{Ablation: one part removed at a time (reset protocol, ETTm1 and Weather with 96 steps, PEMS08 with 12). Upper part: the state-space structure; lower part: how the input matrix is parametrized and selected.}
+\label{tab:ablation}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{ETTm1} & \multicolumn{2}{c}{Weather} & \multicolumn{2}{c}{PEMS08} \\
+ & MSE & MAE & MSE & MAE & MSE & MAE \\
+\midrule
+full model & 0.296 & 0.335 & 0.146 & 0.187 & 0.067 & 0.159 \\\midrule
+no calendar state & 0.303 & 0.335 & 0.148 & 0.188 & 0.069 & 0.164 \\
+no state exchange & 0.296 & 0.335 & 0.149 & 0.191 & 0.067 & 0.160 \\
+no selected responses & 0.303 & 0.340 & 0.148 & 0.192 & 0.071 & 0.161 \\
+no correction & 0.296 & 0.336 & 0.146 & 0.187 & 0.068 & 0.159 \\
+neither of the two & 0.337 & 0.356 & 0.155 & 0.202 & 0.073 & 0.167 \\\midrule
+no rotating modes & 0.296 & 0.335 & 0.146 & 0.187 & -- & -- \\
+no window summary & 0.298 & 0.337 & 0.146 & 0.188 & 0.067 & 0.160 \\
+MLP for Mamba-3 & 0.299 & 0.337 & 0.147 & 0.189 & 0.066 & 0.159 \\
+scan not selective & 0.295 & 0.335 & 0.146 & 0.187 & 0.067 & 0.160 \\
+scan without rotation & 0.296 & 0.336 & 0.145 & 0.186 & 0.066 & 0.159 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

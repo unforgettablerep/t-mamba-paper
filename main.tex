@@ -1,0 +1,85 @@
+%% CarryMamba: draft in the ICML format (icml2026.sty; replace it with the next year's style file when it is published).
+%% Build: latexmk -pdf main.tex
+%% Every number in the text (\val{...}) and every table is written by tables/src/make_tables.py from results/*.jsonl.
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% blind submission; [preprint] for arXiv, [accepted] for the camera-ready version
+\usepackage{icml2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+
+% ------------------------------------------------------------------------------------------------ names and notation
+\newcommand{\model}{CarryMamba}                              % the name of the method; change it here only
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\T}{^{\top}}
+\newcommand{\inner}[2]{\langle #1, #2\rangle}
+\DeclareMathOperator{\re}{Re}
+\DeclareMathOperator{\softmax}{softmax}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\second}[1]{\underline{#1}}
+\newcommand{\pend}{\textcolor{black!30}{--}}                 % a run that is still missing
+\newcommand{\val}[1]{\ifcsname val@#1\endcsname\csname val@#1\endcsname\else\textbf{??#1??}\fi}
+\input{tables/numbers}
+\hyphenation{Carry-Mamba O-Linear}
+
+\icmltitlerunning{Exchange States, Not Tokens: Lead--Lag Forecasting with a Carried Mamba State}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Exchange States, Not Tokens:\\Lead--Lag Forecasting with a Carried Mamba State}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Author(s)}{anon}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author(s)}{anonymous@example.com}
+
+  \icmlkeywords{time series forecasting, state-space models, Mamba, lead-lag relations}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/placement}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of machine learning, here the forecasting of multivariate
+time series such as electricity load, road traffic and weather. All data are public measurements of physical systems and
+contain no personal information. Forecasts that guide the operation of such systems should be monitored: a state that is
+carried for a long time can be wrong when a system changes, which is why the model contains a mechanism that resets it.
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+\newpage
+\appendix
+\onecolumn
+\input{sections/appendix}
+
+\end{document}

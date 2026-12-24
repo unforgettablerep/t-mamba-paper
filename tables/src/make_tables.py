@@ -1,0 +1,477 @@
+"""Writes every table (tables/*.tex), every number of the text (tables/numbers.tex) and the sources of Figures 3 and 4
+(figures/src/tracking.tex, leadshare.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
+
+Standard library only.  A run that is missing appears as a grey dash; the script lists what is missing.
+"""
+import collections
+import json
+import math
+import os
+import statistics
+
+from baselines import BASELINES, NAMES
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+METHOD, PEND = r"\model{}", r"\pend"
+missing = []
+
+
+def load(name):
+    with open(os.path.join(ROOT, "results", name + ".jsonl")) as f:
+        return [json.loads(line) for line in f]
+
+
+def horizons(data):
+    return (12, 24, 48, 96) if data.startswith("PEMS") else (96, 192, 336, 720)
+
+
+def index(items, *keys):
+    """-> {(value of every key): {seed: run}}"""
+    table = collections.defaultdict(dict)
+    for run in items:
+        table[tuple(run[k] for k in keys)][run.get("seed", 0)] = run
+    return table
+
+
+def mean(runs, metric="mse", seeds=None):
+    """mean over the seeds, None if there is no run (or not every seed of `seeds`)"""
+    if not runs or (seeds is not None and any(s not in runs for s in seeds)):
+        return None
+    return statistics.mean(run[metric] for s, run in runs.items() if seeds is None or s in seeds)
+
+
+def num(value, digits=3):
+    return PEND if value is None else f"{value:.{digits}f}"
+
+
+def pct(value, digits=0):
+    return PEND if value is None else f"{value:.{digits}f}"
+
+
+def write(path, text):
+    with open(os.path.join(ROOT, path), "w") as f:
+        f.write("% written by tables/src/make_tables.py, do not edit\n" + text.strip() + "\n")
+
+
+def table(label, caption, columns, head, body, wide=False, size="small", sep=None, note=""):
+    star = "*" if wide else ""
+    gap = "" if sep is None else f"\\setlength{{\\tabcolsep}}{{{sep}pt}}\n"
+    return (f"\\begin{{table{star}}}[t]\n\\caption{{{caption}}}\n\\label{{{label}}}\n\\begin{{center}}\n\\begin{{{size}}}\n{gap}"
+            f"\\begin{{tabular}}{{{columns}}}\n\\toprule\n{head}\n\\midrule\n{body}\n\\bottomrule\n\\end{{tabular}}\n"
+            f"\\end{{{size}}}\n\\end{{center}}\n{note}\\end{{table{star}}}")
+
+
+V = {}                                                                   # the numbers of the text
+
+
+def say(key, value, digits=0):
+    if value is None:
+        missing.append("number " + key)
+    V[key] = PEND if value is None else value if isinstance(value, str) else f"{value:.{digits}f}"
+
+
+# ------------------------------------------------------------------------------------------------ placement and exchange
+place = index(load("placement"), "variant", "data")
+synth = index(load("synthetic"), "variant", "data")
+air = index(load("pressure"), "variant", "pred_len")
+SEEDS, AIR_SEEDS = range(5), range(3)
+start = {d: mean(place[("none", d)], seeds=SEEDS) for d in ("fixed", "drift")}
+best = {d: mean(synth[("best possible", d)], seeds=SEEDS) for d in ("fixed", "drift")}
+
+
+def gain(value, d):
+    return None if None in (value, start[d], best[d]) else 100 * (start[d] - value) / (start[d] - best[d])
+
+
+HOST = [("no lag information", "none"), ("identity embedding", "identity"), ("input, window part", "input, window only"),
+        ("inside the scan", "inside the scan"), ("input, window + horizon", "input"),
+        ("output, window + horizon", "output"), ("input, \\emph{true} delays", "input, true delays")]
+OURS = [("no exchange", "no exchange", "no exchange"), ("shared exchange", "shared exchange", "shared"),
+        ("pairwise functions", "pairwise transfer functions", "pairwise"),
+        ("learned, fixed delays", "learned delays, not selected", None),
+        ("selected delays", "selected delays", "selected delays"),
+        ("pairwise + selected", "pairwise + selected delays", "pairwise + selected delays")]
+values, lines = {}, []
+for label, key in HOST:
+    v = {d: mean(place[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
+    v["air"] = None if "true" in key else mean(place[(key, "noaa")], seeds=AIR_SEEDS)
+    values["host", key] = v
+for label, key, pressure in OURS:
+    v = {d: mean(synth[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
+    v["air"] = mean(air[(pressure, 48)], seeds=AIR_SEEDS) if pressure else None
+    values["ours", key] = v
+
+
+def placement_row(label, v, no_air=False, bold=()):
+    cells = []
+    for d in ("fixed", "drift"):
+        g = gain(v[d], d)
+        cells += [num(v[d]), pct(g)]
+    cells.append("" if no_air else num(v["air"]))
+    cells = [f"\\best{{{c}}}" if k in bold and c != PEND else c for k, c in enumerate(cells)]
+    return f"{label} & " + " & ".join(cells) + r" \\"
+
+
+def lowest(kind, key, skip=()):
+    c = {k: v[key] for (which, k), v in values.items() if which == kind and v[key] is not None and k not in skip}
+    return min(c, key=c.get) if c else None
+
+
+lines.append(r"\multicolumn{6}{@{}l}{\emph{S-Mamba, lag-aligned leaders at:}} \\")
+for label, key in HOST:
+    lines.append(placement_row("\\quad " + label, values["host", key], "true" in key))
+lines.append(r"\midrule" + "\n" + r"\multicolumn{6}{@{}l}{\emph{" + METHOD + r", states exchanged at the origin:}} \\")
+for label, key, pressure in OURS:
+    bold = [k for k, d in ((0, "fixed"), (1, "fixed"), (2, "drift"), (3, "drift"), (4, "air")) if lowest("ours", d) == key]
+    lines.append(placement_row("\\quad " + label, values["ours", key], pressure is None, bold))
+lines.append(r"\midrule" + f"\nbest possible forecast & {num(best['fixed'])} & 100 & {num(best['drift'])} & 100 & " + r"\\")
+write("tables/placement.tex", table(
+    "tab:placement", "Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the "
+    "attainable gain that is recovered, in \\%; both blocks are measured from the host without lag information. Synthetic "
+    "series: mean of five seeds; air pressure: 48 hours, mean of three seeds.",
+    "@{}lccccc@{}",
+    r" & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & air" + "\n" + r"\\ & MSE & gain & MSE & gain & pressure \\",
+    "\n".join(lines), size="small", sep=2.6))
+
+for short, kind, key in (("pos.id", "host", "identity"), ("pos.lb", "host", "input, window only"), ("pos.in", "host", "inside the scan"),
+                         ("pos.pre", "host", "input"), ("pos.post", "host", "output"), ("pos.true", "host", "input, true delays"),
+                         ("syn.shared", "ours", "shared exchange"), ("syn.pair", "ours", "pairwise transfer functions"),
+                         ("syn.static", "ours", "learned delays, not selected"), ("syn.sel", "ours", "selected delays"),
+                         ("syn.best", "ours", "pairwise + selected delays")):
+    for d in ("fixed", "drift"):
+        say(f"{short}.{d}", gain(values[kind, key][d], d))
+for d in ("fixed", "drift"):
+    key = lowest("host", d, ("input, true delays",))
+    say(f"syn.smamba.{d}", gain(values["host", key][d], d) if key else None)
+base = values["host", "none"]["air"]
+change = {k: None if None in (base, values["host", k]["air"]) else 100 * (1 - values["host", k]["air"] / base) for _, k in HOST}
+four = [change[k] for k in ("input, window only", "inside the scan", "input", "output")]
+say("pos.noaa.min", None if None in four else min(four), 1)
+say("pos.noaa.max", None if None in four else max(four), 1)
+say("pos.noaa.id", change["identity"], 1)
+
+# ------------------------------------------------------------------------------------------------ does the window find the delay?
+with open(os.path.join(ROOT, "results", "delaytrack.json")) as f:
+    track = json.load(f)
+chosen, fixed = [], []
+for run in track.values():
+    for one in run["followers"]:
+        chosen += [abs(a - b) for a, b in zip(one["true"], one["selected"])]
+        fixed += [abs(a - one["fixed"]) for a in one["true"]]
+say("track.selected", statistics.median(chosen))
+say("track.fixed", statistics.median(fixed))
+say("track.within", 100 * sum(e <= 3 for e in chosen) / len(chosen))
+say("track.within.fixed", 100 * sum(e <= 3 for e in fixed) / len(fixed))
+plot = [r"\begin{groupplot}[group style={group size=2 by 1, horizontal sep=13pt, y descriptions at=edge left}, width=4.2cm, height=4.2cm, scale only axis=false,",
+        r"  xmin=0, xmax=49, ymin=0, ymax=49, xtick={0,10,...,40}, ytick={0,10,...,40}, xticklabel style={text=soft}, yticklabel style={text=soft},",
+        r"  axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, grid=major, grid style={hair, line width=0.3pt},",
+        r"  xlabel={true delay (steps)}, x label style={text=ink, yshift=3pt}, title style={text=ink, yshift=-4pt}, clip mode=individual]"]
+for title, key in (("learned, fixed delay", "fixed"), ("selected by the window", "selected")):
+    label = "ylabel={delay in the model}, y label style={text=ink, yshift=-4pt}, " if key == "fixed" else ""
+    points = []
+    for run in track.values():
+        for one in run["followers"]:
+            used = one["selected"] if key == "selected" else [one["fixed"]] * len(one["true"])
+            points += [f"({x},{y})" for x, y in list(zip(one["true"], used))[::5]]
+    plot.append(f"\\nextgroupplot[{label}title={{{title}}}]")
+    plot.append(r"\addplot[ink, line width=0.5pt] coordinates {(0,0) (48,48)};")
+    plot.append(r"\addplot[orange, only marks, mark=*, mark size=0.8pt, mark options={line width=0pt}, opacity=0.35] coordinates {" + " ".join(points) + "};")
+plot.append(r"\end{groupplot}")
+with open(os.path.join(ROOT, "figures", "src", "tracking.tex"), "w") as f:
+    f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n\\usepgfplotslibrary{groupplots}\n"
+            "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(plot) + "\n\\end{tikzpicture}\n\\end{document}\n")
+
+# ------------------------------------------------------------------------------------------------ air pressure
+ROWS = [("OLinear", "OLinear"), ("no exchange", "no exchange"), ("shared", "shared"), ("pairwise", "pairwise"),
+        ("selected delays", "selected delays"), ("pairwise + selected", "pairwise + selected delays"),
+        ("Mamba-3 trunk only", "trunk, no exchange"), ("trunk + pairwise", "trunk, pairwise")]
+cell = {(k, h, m): mean(air[(k, h)], m, AIR_SEEDS) for _, k in ROWS for h in (24, 48, 96) for m in ("mse", "mae")}
+
+
+def ranked(value, others, digits=3, second=True):
+    """bold: best of the column, underlined: second"""
+    if value is None:
+        return PEND
+    order = sorted({round(o, digits) for o in others if o is not None})
+    text = f"{value:.{digits}f}"
+    return f"\\best{{{text}}}" if round(value, digits) == order[0] else (
+        f"\\second{{{text}}}" if second and len(order) > 1 and round(value, digits) == order[1] else text)
+
+
+body = []
+for label, k in ROWS:
+    cells = [ranked(cell[k, h, m], [cell[o, h, m] for _, o in ROWS], second=False) for h in (24, 48, 96) for m in ("mse", "mae")]
+    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "OLinear" else ""))
+write("tables/noaa.tex", table(
+    "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours (mean of three seeds). Below the line: \\model{} with different "
+    "forms of exchange, and with a Mamba-3 trunk that mixes tokens.",
+    "@{}lcccccc@{}", r" & \multicolumn{2}{c}{24 hours} & \multicolumn{2}{c}{48 hours} & \multicolumn{2}{c}{96 hours} \\" + "\n"
+    r" & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), size="small", sep=2.6))
+for h in (24, 48, 96):
+    p, n, o, s = (cell[k, h, "mse"] for k in ("pairwise", "no exchange", "OLinear", "shared"))
+    say(f"noaa.gain.{h}", None if None in (p, n) else 100 * (1 - p / n))
+    say(f"noaa.ol.{h}", None if None in (p, o) else 100 * (1 - p / o))
+    say(f"noaa.shared.{h}", None if None in (s, n) else 100 * (1 - s / n))
+
+with open(os.path.join(ROOT, "results", "leadshare.json")) as f:
+    lead = json.load(f)
+names = lead["names"]                                                    # the file holds, for every [horizon][follower]
+share = [[[v / sum(row) for v in row] for row in block] for block in lead["share"]]     # [leader], the standard deviation
+nice = {"NorthPlatte": "North Platte", "DesMoines": "Des Moines"}
+FAR = 36
+
+
+def top(station, h):
+    k = names.index(station)
+    row = [(v, j) for j, v in enumerate(share[h - 1][k]) if j != k]
+    return nice.get(names[max(row)[1]], names[max(row)[1]])
+
+
+boston = names.index("Boston")
+say("lead.far", str(FAR))
+say("lead.boston.1", 100 * share[0][boston][boston])
+say("lead.boston.far", 100 * share[FAR - 1][boston][boston])
+say("lead.boston.top", top("Boston", FAR))
+say("lead.cleveland.near", top("Cleveland", 12))
+say("lead.cleveland.far", top("Cleveland", 48))
+
+STOPS = [(0.0, (240, 246, 254)), (0.12, (204, 227, 253)), (0.35, (37, 125, 224)), (0.9, (14, 61, 126))]
+
+
+def colour(v):
+    for (a, p), (b, q) in zip(STOPS, STOPS[1:]):
+        if v <= b:
+            u = (v - a) / (b - a)
+            return ",".join(f"{round(x + u * (y - x))}" for x, y in zip(p, q))
+    return ",".join(map(str, STOPS[-1][1]))
+
+
+W, H, GAP = 0.0625, 0.27, 0.5                                             # cm per hour, cm per station, cm between panels
+draw = []
+for p, station in enumerate(("Boston", "Cleveland")):
+    x0, n = p * (48 * W + GAP), names.index(station)
+    for h in range(48):
+        for j in range(len(names)):
+            draw.append(f"\\definecolor{{c}}{{RGB}}{{{colour(share[h][n][j])}}}\\fill[c] ({x0 + h * W:.3f},{-j * H:.3f}) "
+                        f"rectangle ++({W + 0.012 * (h < 47):.3f},{-H + 0.02:.3f});")
+    draw.append(f"\\node[anchor=south, text=ink, inner sep=3pt] at ({x0 + 24 * W:.3f},0) {{forecast for {station}}};")
+    for h in (1, 12, 24, 36, 48):
+        draw.append(f"\\node[anchor=north, text=soft, inner sep=2pt] at ({x0 + (h - 0.5) * W:.3f},{-10 * H:.3f}) {{{h}}};")
+    draw.append(f"\\node[anchor=north, text=soft, inner sep=0pt] at ({x0 + 24 * W:.3f},{-10 * H - 0.42:.3f}) {{hours ahead}};")
+for j, name in enumerate(names):
+    draw.append(f"\\node[anchor=east, text=ink, inner sep=3pt, text height=1.45ex, text depth=0.25ex] at (0,{-(j + 0.5) * H:.3f}) {{{nice.get(name, name)}}};")
+right = 2 * 48 * W + GAP
+for k in range(90):                                                      # colour scale
+    draw.append(f"\\definecolor{{c}}{{RGB}}{{{colour(k / 100)}}}\\fill[c] ({right - 4.0 + k * 0.03:.3f},{-10 * H - 1.02:.3f}) rectangle ++(0.036,-0.16);")
+for k in (0, 30, 60, 90):
+    draw.append(f"\\node[anchor=north, text=soft, inner sep=2pt] at ({right - 4.0 + k * 0.03:.3f},{-10 * H - 1.18:.3f}) {{{k}\\,\\%}};")
+draw.append(f"\\node[anchor=east, text=soft, inner sep=3pt] at ({right - 4.05:.3f},{-10 * H - 1.1:.3f}) {{share of the forecast}};")
+with open(os.path.join(ROOT, "figures", "src", "leadshare.tex"), "w") as f:
+    f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n"
+            "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(draw) + "\n\\end{tikzpicture}\n\\end{document}\n")
+
+# ------------------------------------------------------------------------------------------------ public benchmarks
+reset, stateful = index(load("reset"), "data", "pred_len"), index(load("stateful"), "data", "pred_len")
+LABEL = {"ECL": "ECL", "PEMS04": "PEMS04", "PEMS08": "PEMS08"}
+
+
+def average(runs, data, metric):
+    v = [mean(runs[(data, h)], metric, (0,)) for h in horizons(data)]
+    if None in v:
+        missing.append(f"{data} {[h for h, x in zip(horizons(data), v) if x is None]}")
+        return None
+    return statistics.mean(v)
+
+
+own = {(d, m): average(reset, d, m) for d in NAMES for m in ("mse", "mae")}
+quoted = {(b[0], d, m): b[5][d][k] for b in BASELINES for d in b[5] for k, m in enumerate(("mse", "mae"))}
+head = " & " + " & ".join([f"\\multicolumn{{2}}{{c}}{{{METHOD}}}"] + [f"\\multicolumn{{2}}{{c}}{{{b[0]}}}" for b in BASELINES]) + r" \\" + "\n"
+head += " & " + " & ".join([r"\multicolumn{2}{c}{(ours)}"] + [f"\\multicolumn{{2}}{{c}}{{\\citeyearpar{{{b[1]}}}}}" for b in BASELINES]) + r" \\" + "\n"
+head += "".join(f"\\cmidrule(lr){{{2 * k + 2}-{2 * k + 3}}}" for k in range(len(BASELINES) + 1)) + "\n"
+head += " & " + " & ".join(["MSE & MAE"] * (len(BASELINES) + 1)) + r" \\"
+body = []
+for d in NAMES:
+    cells = []
+    for name in [None, *(b[0] for b in BASELINES)]:
+        for m in ("mse", "mae"):
+            value = own[d, m] if name is None else quoted.get((name, d, m))
+            pool = [own[d, m], *(quoted.get((b[0], d, m)) for b in BASELINES)]
+            cells.append("--" if value is None and name else ranked(value, pool))
+    body.append(f"{LABEL.get(d, d)} & " + " & ".join(cells) + r" \\")
+write("tables/main.tex", table(
+    "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
+    "The results of the other models are quoted from their papers and from \\citet{yue2025olinear}; a dash means not reported.",
+    "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
+
+done = [d for d in NAMES if own[d, "mse"] is not None]
+
+
+def compare(name, m):
+    """-> number of sets where ours is lower (at three decimals), sets compared, geometric mean of the ratios"""
+    both = [d for d in done if (name, d, m) in quoted]
+    lower = sum(round(own[d, m], 3) < quoted[name, d, m] for d in both)
+    return lower, len(both), math.exp(statistics.mean(math.log(own[d, m] / quoted[name, d, m]) for d in both))
+
+
+WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+say("main.count", WORDS[len(NAMES)])
+mse, mae = compare("OLinear", "mse"), compare("OLinear", "mae")
+say("main.mse.better", WORDS[mse[0]])
+say("main.mae.better", WORDS[mae[0]])
+say("main.mse.ratio", mse[2], 3)
+say("main.mae.ratio", mae[2], 3)
+
+
+def percent(a, b):
+    v = 100 * (a / b - 1)
+    return f"$-$%.1f\\%%" % -v if v < 0 else f"$+$%.1f\\%%" % v
+
+
+say("main.wins", f"MSE {percent(mse[2], 1)}, MAE {percent(mae[2], 1)} on average")
+both = [own[d, "mse"] for d in ("PEMS04", "PEMS08")]
+say("main.pems", None if None in both else " and ".join(percent(own[d, "mse"], quoted["OLinear", d, "mse"]) for d in ("PEMS04", "PEMS08")))
+sm = compare("S-Mamba", "mse")
+say("main.smamba.better", WORDS[sm[0]])
+say("main.smamba.count", WORDS[sm[1]])
+say("main.smamba.gain", 100 * (1 - sm[2]))
+seconds = [r["seconds"] for (d, h), runs in reset.items() for s, r in runs.items() if s == 0]
+say("cost.min", min(seconds))
+say("cost.max", max(seconds) / 60)
+
+# ------------------------------------------------------------------------------------------------ never reset
+body, gains = [], []
+for d in NAMES:
+    if d == "Exchange":                                                  # no calendar pattern, no carried state
+        continue
+    hs = [h for h in horizons(d) if 0 in reset[(d, h)] and 0 in stateful[(d, h)]]
+    a = {m: [statistics.mean(t[(d, h)][0][m] for h in hs) if hs else None for t in (reset, stateful)] for m in ("mse", "mae")}
+    label = LABEL.get(d, d) + ("" if len(hs) == 4 else f"$^{{\\dagger}}$" if hs else "")
+    if len(hs) < 4:
+        missing.append(f"stateful {d} {[h for h in horizons(d) if h not in hs]}")
+    cells = []
+    for m in ("mse", "mae"):
+        old, new = a[m]
+        cells += [num(old), num(new), PEND if old is None else f"$-${100 * (1 - new / old):.0f}" if new <= old else f"$+${100 * (new / old - 1):.0f}"]
+        if m == "mse" and old is not None:
+            gains.append(100 * (1 - new / old))
+    body.append(f"{label} & " + " & ".join(cells) + r" \\")
+short = any(r"\dagger" in b for b in body)
+write("tables/stateful.tex", table(
+    "tab:stateful", "The state is reset in every window (reset, as in \\cref{tab:main}) or follows the series and is never reset (carried). "
+    "Mean over the four horizons" + ("; $^{\\dagger}$ shortest horizon only." if short else "."),
+    "@{}lcccccc@{}", r" & \multicolumn{3}{c}{MSE} & \multicolumn{3}{c}{MAE} \\ \cmidrule(lr){2-4}\cmidrule(l){5-7}" + "\n"
+    r" & reset & carried & \% & reset & carried & \% \\", "\n".join(body), size="small", sep=3))
+say("state.gain.min", min(gains) if gains else None)
+say("state.gain.max", max(gains) if gains else None)
+
+# ------------------------------------------------------------------------------------------------ ablation
+abl = index(load("ablation"), "variant", "data")
+SETS = ("ETTm1", "Weather", "PEMS08")
+ROWS = [("full model", "full"), ("no calendar state", "no calendar state"), ("no state exchange", "no state exchange"),
+        ("no selected responses", "no response selection"), ("no correction", "no additive correction"),
+        ("neither of the two", "no selected response, no correction"), None,
+        ("no rotating modes", "free-form responses"), ("no window summary", "no window summary in the future tokens"),
+        ("MLP for Mamba-3", "MLP instead of Mamba-3"), ("scan not selective", "Mamba-3 not selective"),
+        ("scan without rotation", "Mamba-3 without rotation")]
+got = {(k, d, m): mean(abl[(k, d)], m) for _, k in filter(None, ROWS) for d in SETS for m in ("mse", "mae")}
+body = []
+for row in ROWS:
+    if row is None:
+        body[-1] += r"\midrule"
+        continue
+    label, k = row
+    cells = ["--" if k == "free-form responses" and d == "PEMS08" else num(got[k, d, m]) for d in SETS for m in ("mse", "mae")]
+    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "full" else ""))
+write("tables/ablation.tex", table(
+    "tab:ablation", "Ablation: one part removed at a time (reset protocol, ETTm1 and Weather with 96 steps, PEMS08 with 12). Upper part: the "
+    "state-space structure; lower part: how the input matrix is parametrized and selected.",
+    "@{}lcccccc@{}", " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{d}}}" for d in SETS) + r" \\" + "\n" + r" & MSE & MAE & MSE & MAE & MSE & MAE \\",
+    "\n".join(body), size="small", sep=2.6))
+
+
+def worse(k, d, m="mse"):
+    return 100 * (got[k, d, m] / got["full", d, m] - 1)
+
+
+def span(k, sets=SETS):
+    v = sorted(worse(k, d) for d in sets)
+    return f"{v[0]:.0f} to {v[-1]:.0f}\\%"
+
+
+say("abl.linear", span("no selected response, no correction") + " in MSE")
+say("abl.calendar", span("no calendar state"))
+say("abl.select", span("no response selection"))
+say("abl.exchange.weather", f"{worse('no state exchange', 'Weather'):.0f}\\%")
+say("abl.scan.max", f"{max(abs(worse('MLP instead of Mamba-3', d)) for d in SETS):.1f}")
+say("abl.inner.max", f"{max(abs(worse(k, d)) for k in ('Mamba-3 not selective', 'Mamba-3 without rotation') for d in SETS):.1f}")
+for d in ("Traffic", "ECL"):
+    say(f"abl.reset.{d}.without", mean(abl[("no selective reset", d)]), 3)
+    say(f"abl.reset.{d}.with", mean(abl[("full", d)]), 3)
+
+# ------------------------------------------------------------------------------------------------ controls and history
+control = index(load("control"), "variant", "data")
+for key, name, d in (("w288", "window 288", "ETTm1"), ("w672", "window 672", "ETTm1"), ("w720", "window 720", "Weather")):
+    say("ctl." + key, mean(control[(name, d)]), 3)
+body = []
+for label, name, source in (("OLinear", "OLinear", control), ("OLinear + carried state", "OLinear+carried", control),
+                            (None, None, None), (METHOD + ", reset", None, reset), (METHOD + ", carried", None, stateful), (None, None, None),
+                            ("\\quad reset, window 288", "window 288", control), ("\\quad reset, window 672", "window 672", control),
+                            ("\\quad reset, window 720", "window 720", control)):
+    if label is None:
+        body[-1] += r"\midrule"
+        continue
+    cells = []
+    for d in ("ETTm1", "Weather"):
+        runs = source[(name, d)] if name else {0: source[(d, 96)][0]} if 0 in source[(d, 96)] else {}
+        runs = {s: r for s, r in runs.items() if s == 0}
+        tried = not (name and name.startswith("window")) or runs
+        cells += [num(mean(runs, m)) if tried else "" for m in ("mse", "mae")]
+        cells.append(f"{runs[0]['seconds']}" if runs else "")
+    body.append(f"{label} & " + " & ".join(cells) + r" \\")
+write("tables/control.tex", table(
+    "tab:control", "Controls at a horizon of 96 steps: test errors and training time in seconds on one core.", "@{}lcccccc@{}",
+    r" & \multicolumn{3}{c}{ETTm1} & \multicolumn{3}{c}{Weather} \\" + "\n" + r" & MSE & MAE & time & MSE & MAE & time \\", "\n".join(body), size="small", sep=3))
+say("ctl.text", "")                                                      # filled in when the runs are complete
+history = index(load("history"), "variant", "data")
+v = [mean(history[(k, "ETTm1")]) for k in ("history 14", "history 28")]
+say("abl.history", None if None in v else f"{100 * (min(v) / stateful[('ETTm1', 96)][0]['mse'] - 1):.0f}\\%")
+
+# ------------------------------------------------------------------------------------------------ memory of a delay
+with open(os.path.join(ROOT, "results", "memory.json")) as f:
+    memory = json.load(f)
+delays = memory["delays"]
+body = [f"{label}, {k} numbers & " + " & ".join(f"{v:.2f}" for v in memory[kind][str(k)]) + r" \\"
+        for kind, label in (("decay", "decay only"), ("rotation", "decay and rotation")) for k in (8, 16, 32)]
+write("tables/memory.tex", table(
+    "tab:memory", "Share of the impulse response of a delay that a state of a given size can represent (1: exact).", "@{}l" + "c" * len(delays) + "@{}",
+    "delay in steps & " + " & ".join(map(str, delays)) + r" \\", "\n".join(body), size="small"))
+for kind in ("decay", "rotation"):
+    for d in (16, 48):
+        say(f"mem.{'rot' if kind == 'rotation' else 'decay'}.{d}", 100 * memory[kind]["16"][delays.index(d)])
+
+# ------------------------------------------------------------------------------------------------ all horizons
+body = []
+for d in NAMES:
+    for h in horizons(d):
+        row = []
+        for t in (reset, stateful):
+            runs = t[(d, h)]
+            for m in ("mse", "mae"):
+                row.append(num(runs[0][m]) if 0 in runs else ("" if t is stateful else PEND))
+        runs = reset[(d, h)]
+        for m in ("mse", "mae"):
+            row.append(f"{mean(runs, m, range(3)):.4f} $\\pm$ {statistics.stdev(runs[s][m] for s in range(3)):.4f}" if all(s in runs for s in range(3)) else "")
+        row += [f"{runs[0]['params'] / 1000:.0f}k", f"{runs[0]['seconds'] / 60:.1f}"] if 0 in runs else [PEND, PEND]
+        body.append((f"{LABEL.get(d, d)}" if h == horizons(d)[0] else "") + f" & {h} & " + " & ".join(row) + r" \\")
+    if d != NAMES[-1]:
+        body[-1] += r"\addlinespace[2pt]"
+write("tables/full.tex", table(
+    "tab:full", "All horizons. Reset: look-back of 96 steps. Carried: the seasonal state is never reset. Mean and standard deviation of three "
+    "seeds for the reset protocol where they were run. Time: minutes on one core.", "@{}lr cc cc cc rr@{}",
+    r" & & \multicolumn{2}{c}{reset} & \multicolumn{2}{c}{carried} & \multicolumn{2}{c}{reset, three seeds} & & \\" + "\n"
+    r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & parameters & time \\", "\n".join(body), wide=True, size="footnotesize"))
+
+write("tables/numbers.tex", "\n".join(f"\\expandafter\\def\\csname val@{k}\\endcsname{{{v}}}" for k, v in V.items()))
+for k, v in V.items():
+    print(f"{k:24s} {v}")
+print("\nmissing:", *(sorted(set(missing)) or ["nothing"]), sep="\n  ")

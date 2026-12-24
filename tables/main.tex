@@ -1,0 +1,30 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table*}[t]
+\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). The results of the other models are quoted from their papers and from \citet{yue2025olinear}; a dash means not reported.}
+\label{tab:main}
+\begin{center}
+\begin{footnotesize}
+\setlength{\tabcolsep}{2.9pt}
+\begin{tabular}{@{}lcccccccccccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{OLinear} & \multicolumn{2}{c}{GTR} & \multicolumn{2}{c}{TimeFilter} & \multicolumn{2}{c}{TimeMixer++} & \multicolumn{2}{c}{TimePro} & \multicolumn{2}{c}{S-Mamba} & \multicolumn{2}{c}{iTransformer} \\
+ & \multicolumn{2}{c}{(ours)} & \multicolumn{2}{c}{\citeyearpar{yue2025olinear}} & \multicolumn{2}{c}{\citeyearpar{cao2026gtr}} & \multicolumn{2}{c}{\citeyearpar{hu2025timefilter}} & \multicolumn{2}{c}{\citeyearpar{wang2025timemixerpp}} & \multicolumn{2}{c}{\citeyearpar{ma2025timepro}} & \multicolumn{2}{c}{\citeyearpar{wang2025smamba}} & \multicolumn{2}{c}{\citeyearpar{liu2024itransformer}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}\cmidrule(lr){14-15}\cmidrule(lr){16-17}
+ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
+\midrule
+ETTh1 & 0.439 & \best{0.424} & 0.424 & \best{0.424} & 0.439 & 0.434 & \second{0.420} & \second{0.428} & \best{0.419} & 0.432 & 0.438 & 0.438 & 0.455 & 0.450 & 0.454 & 0.447 \\
+ETTh2 & 0.378 & 0.397 & 0.367 & \second{0.388} & 0.372 & 0.400 & \second{0.364} & 0.397 & \best{0.339} & \best{0.380} & 0.377 & 0.403 & 0.381 & 0.405 & 0.383 & 0.407 \\
+ETTm1 & \second{0.368} & 0.382 & 0.374 & \best{0.377} & \best{0.367} & 0.389 & 0.377 & 0.393 & 0.369 & \second{0.378} & 0.391 & 0.400 & 0.398 & 0.405 & 0.407 & 0.410 \\
+ETTm2 & 0.273 & 0.319 & 0.270 & \best{0.313} & \best{0.268} & \second{0.315} & 0.272 & 0.321 & \second{0.269} & 0.320 & 0.281 & 0.326 & 0.288 & 0.332 & 0.288 & 0.332 \\
+Weather & \second{0.230} & \best{0.260} & 0.237 & \best{0.260} & 0.239 & 0.268 & 0.239 & 0.269 & \best{0.226} & \second{0.262} & 0.251 & 0.276 & 0.251 & 0.276 & 0.258 & 0.278 \\
+Exchange & \best{0.342} & \best{0.391} & 0.355 & \second{0.399} & -- & -- & -- & -- & 0.357 & 0.409 & \second{0.352} & \second{0.399} & 0.367 & 0.408 & 0.360 & 0.403 \\
+ECL & 0.160 & \second{0.250} & \second{0.159} & \best{0.248} & 0.166 & 0.260 & \best{0.158} & 0.256 & 0.165 & 0.253 & 0.169 & 0.262 & 0.170 & 0.265 & 0.178 & 0.270 \\
+Traffic & \pend & \pend & 0.451 & \best{0.247} & 0.470 & 0.280 & \best{0.407} & 0.268 & 0.416 & \second{0.264} & -- & -- & \second{0.414} & 0.276 & 0.428 & 0.282 \\
+Solar & 0.226 & \second{0.219} & 0.215 & \best{0.217} & \best{0.194} & 0.245 & 0.223 & 0.250 & \second{0.203} & 0.258 & 0.232 & 0.266 & 0.240 & 0.273 & 0.233 & 0.262 \\
+PEMS04 & \pend & \pend & \second{0.091} & \second{0.190} & \best{0.087} & \best{0.189} & -- & -- & 0.136 & 0.251 & -- & -- & 0.103 & 0.211 & 0.111 & 0.221 \\
+PEMS08 & \best{0.100} & \best{0.181} & \second{0.113} & \second{0.194} & 0.142 & 0.222 & -- & -- & 0.200 & 0.279 & -- & -- & 0.148 & 0.224 & 0.150 & 0.226 \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\end{center}
+\end{table*}

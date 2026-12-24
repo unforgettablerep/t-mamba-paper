@@ -1,0 +1,21 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{Share of the impulse response of a delay that a state of a given size can represent (1: exact).}
+\label{tab:memory}
+\begin{center}
+\begin{small}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+delay in steps & 0 & 3 & 8 & 16 & 32 & 48 \\
+\midrule
+decay only, 8 numbers & 1.00 & 0.99 & 0.85 & 0.60 & 0.37 & 0.26 \\
+decay only, 16 numbers & 1.00 & 1.00 & 0.92 & 0.72 & 0.44 & 0.34 \\
+decay only, 32 numbers & 1.00 & 1.00 & 0.92 & 0.72 & 0.46 & 0.35 \\
+decay and rotation, 8 numbers & 1.00 & 1.00 & 1.00 & 0.98 & 0.78 & 0.39 \\
+decay and rotation, 16 numbers & 1.00 & 1.00 & 1.00 & 1.00 & 0.99 & 0.95 \\
+decay and rotation, 32 numbers & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

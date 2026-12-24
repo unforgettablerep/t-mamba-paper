@@ -1,0 +1,40 @@
+\section{Where Should a Lead--Lag Relation Enter?}
+\label{sec:placement}
+
+\paragraph{One host, one signal, several places.} The host is S-Mamba \citep{wang2025smamba} with two bidirectional
+layers, windows of $L=96$ steps and a horizon of $H=48$ steps. For a follower $n$ we estimate the delays $\tau_k$ of its
+$K=5$ strongest leaders $j_k$ by cross-correlation, once on the training part and once inside the window, and form the
+lag-aligned signal
+\begin{equation}
+  f_n(t)=\sum_{k} w_k\,\rho_k\,x_{j_k}(t-\tau_k)\,\mathbf{1}[t-\tau_k\le L]
+  \label{eq:aligned}
+\end{equation}
+for $1\le t\le L+H$, where $\rho_k$ is the correlation at the peak and the weights $w_k$ are normalized over the leaders
+that are visible at $t$. For $t>L$ the signal reaches $\tau_k$ steps into the horizon. An embedding of $f_n$ enters the host at one of four
+places: at the input with the window part only ($t\le L$), at the input with both parts, inside the scan, where it
+modulates $\Delta$, $B$ and $C$, or at the output of the last layer. There are two controls: a learned embedding of the
+variable's identity, which carries no lag, and the same input signal built from the \emph{true} leader and delay.
+
+\paragraph{Data with a known optimum.} Two leaders follow autoregressive processes. Each of six followers repeats one
+leader with a random sign and a delay between 4 and 40 steps, plus autoregressive noise with a standard deviation of 0.3.
+The delays are \emph{fixed}, or they \emph{drift} in a random walk. All processes are Gaussian. The conditional mean of the
+horizon given the window and the true delays can therefore be computed, and its error $E^{*}$ is a lower bound. We report
+the \emph{recovered gain} $(E_0-E)/(E_0-E^{*})$, where $E_0$ is the error of the host without lag information. The third
+data set is measured: hourly sea-level pressure at ten airports between Denver and Boston
+(\cref{app:data}), where weather systems travel eastwards.
+
+\input{tables/placement}
+
+\paragraph{What counts is the horizon part.} \Cref{tab:placement} (top) shows the result. An alignment that ends with the
+window recovers \val{pos.lb.fixed}\% and \val{pos.lb.drift}\% of the attainable gain on the two synthetic sets. With the
+part that reaches into the horizon, the same signal at the same place recovers \val{pos.pre.fixed}\% and
+\val{pos.pre.drift}\%. Whether it enters before or after the scan makes little difference
+(\val{pos.post.fixed}\% and \val{pos.post.drift}\% at the output); inside the scan it is less effective
+(\val{pos.in.fixed}\% and \val{pos.in.drift}\%). Even with the true delays, the host stays at \val{pos.true.fixed}\% and
+\val{pos.true.drift}\%.
+
+\paragraph{A token has no time axis.} On air pressure all four places improve the MSE by \val{pos.noaa.min}\% to
+\val{pos.noaa.max}\%, and the identity embedding without any lag by \val{pos.noaa.id}\%. The host reduces the window of
+each variable to one vector before the variables meet. Which part of that vector is still ahead of which follower must
+then be learned by linear maps that are shared by all pairs. Both observations point to the same place: the variables
+should meet where time still exists and where the horizon begins, in the state at the forecast origin.

@@ -1,0 +1,109 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Protocol.} All forecasts use a look-back of $L=96$ steps, the usual splits, and all windows of the test part.
+The public benchmarks are the four ETT sets \citep{zhou2021informer}, Weather and ECL
+\citep{wu2021autoformer}, Traffic, Exchange and Solar \citep{lai2018lstnet}, and the road sensors PEMS04 and PEMS08
+\citep{guo2019astgcn}. The horizons are 96, 192, 336 and 720 steps, for PEMS 12, 24, 48 and 96. Errors are measured on
+standardized series. \model{} reads the time of day and week from the time stamps, as iTransformer and others do, but
+OLinear does not. Everything we trained ran on four CPU cores.
+
+\subsection{Lead--Lag Relations}
+\label{sec:exp-lag}
+
+\paragraph{Known delays.} \Cref{tab:placement} (bottom) applies the exchange to the synthetic series of
+\cref{sec:placement}, with the calendar state and the selected responses switched off. The number of updates is that of
+the host. With fixed delays, the pairwise transfer functions recover \val{syn.pair.fixed}\% of the attainable gain. When
+the delays drift, fixed weights must average over them and recover \val{syn.pair.drift}\%. Selecting the delay by the
+window brings this to \val{syn.sel.drift}\%, and to \val{syn.best.drift}\% in combination with the pairwise functions. A
+control with the same parameters, but with learned delays that ignore the window, reaches \val{syn.static.fixed}\% and
+\val{syn.static.drift}\%: selection is worth its cost exactly when delays drift. \Cref{fig:tracking} shows what it does:
+the most likely delay after seeing the window lies within three steps of the true one in \val{track.within}\% of the test windows,
+the learned prior alone in \val{track.within.fixed}\%. Both values of the best variant exceed those of the host that is told
+the true delays.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/tracking}
+  \caption{The window finds the delay. Synthetic series with drifting delays; one point per follower and test window
+  (every fifth window, five data sets). Left: the delay that the learned prior $\pi$ prefers. Right: the most likely delay
+  after the correlation inside the window has been added, i.e.\ the mode of $w$ in \cref{eq:delay}.}
+  \label{fig:tracking}
+\end{figure}
+
+\input{tables/noaa}
+
+\paragraph{Air pressure.} \Cref{tab:noaa} shows the forecasts of sea-level pressure at ten airports. The pairwise
+exchange lowers the MSE of the same model by \val{noaa.gain.24}\%, \val{noaa.gain.48}\% and \val{noaa.gain.96}\% at
+24, 48 and 96 hours, and it is \val{noaa.ol.24}\%, \val{noaa.ol.48}\% and \val{noaa.ol.96}\% lower than that of OLinear,
+which we trained with its official code and the same number of windows. One response shared by all pairs gets most but not all of
+the gain, since every pair of stations has its own distance. Delays selected by the window do not improve on the pairwise
+functions here: the stations do not move, and what changes in the speed of the systems is too little to be read from
+four days of data. A Mamba-3 trunk that exchanges tokens instead of states helps at 24 hours, but at every horizon less
+than the shared exchange.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/leadshare}
+  \caption{Which stations a pressure forecast comes from. The model is linear in its window here, so every forecast
+  splits exactly into one contribution per station. Colour: share of a station, measured by the standard deviation of its
+  contribution over the test windows (mean of three seeds). Stations are ordered from west (top) to east. The further
+  ahead the forecast, the further west its source.}
+  \label{fig:leadshare}
+\end{figure}
+
+\paragraph{Which station leads.} The model for air pressure is linear in the window, so a forecast splits exactly into
+the contributions of the stations. \Cref{fig:leadshare} shows them for two stations in the east. One hour ahead, Boston
+reads mainly itself (\val{lead.boston.1}\%). At \val{lead.far} hours its own share is \val{lead.boston.far}\%, and
+\val{lead.boston.top}, 630~km to the west, contributes most. For Cleveland the main source moves from
+\val{lead.cleveland.near} to \val{lead.cleveland.far}. The model was not told where the stations are.
+
+\subsection{Public Benchmarks}
+\label{sec:exp-main}
+
+\input{tables/main}
+
+\Cref{tab:main} compares the averages over the four horizons with published results. Relative to OLinear, \model{} has
+a lower MSE on \val{main.mse.better} of the \val{main.count} sets and a lower MAE on \val{main.mae.better}; the geometric mean of the
+ratios is \val{main.mse.ratio} for the MSE and \val{main.mae.ratio} for the MAE. The largest gains are on the road
+sensors (\val{main.pems}) and on Weather and Exchange, the largest losses on ETTh1, ETTh2 and Solar. Against S-Mamba, the MSE is
+lower on \val{main.smamba.better} of \val{main.smamba.count} sets, by \val{main.smamba.gain}\% on average. On ETTh2, Exchange and Solar the
+validation split prefers \model{} without the Mamba-3 selector, that is, the carried state (where there is a calendar), the linear free
+response and the exchange. Training takes \val{cost.min} seconds for the smallest and \val{cost.max} minutes for the
+largest setting, on one core per run (\cref{app:cost}).
+
+\subsection{A State That Is Never Reset}
+\label{sec:stateful}
+
+\input{tables/stateful}
+
+\Cref{tab:stateful} compares the two protocols. With the never-reset seasonal state, the MSE falls on every set, by \val{state.gain.min}\% to
+\val{state.gain.max}\%. The state reads observations from before the window, so these numbers must not be
+compared with \cref{tab:main}. What they show is how much a forecaster loses by starting from zero every time, although the
+history is available in operation and the update costs a few additions. A longer window is not a substitute: with 288 and
+672 steps on ETTm1 the MSE is \val{ctl.w288} and \val{ctl.w672}, with 720 steps on Weather \val{ctl.w720}, while the
+training time grows by a factor of up to three (\cref{tab:control}).
+
+\subsection{Which Parts Matter}
+\label{sec:ablation}
+
+\input{tables/ablation}
+
+\Cref{tab:ablation} removes one part at a time. The free response alone, without selected responses and the correction, loses most
+(\val{abl.linear}). The calendar state is worth \val{abl.calendar}, the selection of the input matrix
+\val{abl.select}. The exchange matters on Weather (\val{abl.exchange.weather}), where wind, radiation and
+temperature precede one another, but not on ETTm1 and PEMS08, whose variables move together.
+
+\paragraph{The scan is not what makes the difference.} Replacing the Mamba-3 layer by an MLP that sees the whole window at once
+changes the MSE by at most \val{abl.scan.max}\%, and switching off its rotation or its selectivity by
+\val{abl.inner.max}\%. The state-space structure carries the forecast: a state that is already running, an observer, free responses of
+rotating modes, and a choice among input matrices. Which network makes this choice hardly matters at $L=96$.
+We also carried the Mamba-3 states themselves from day to day over the last two to four weeks. The result
+was within 1\% on most sets and \val{abl.history} worse on ETTm1, at up to twice the training time, so that the closed-form
+seasonal state remained the better memory.
+
+\input{tables/control}
+
+\paragraph{Same budget, same information.} \Cref{tab:control} trains OLinear in our loop, and once more with the carried
+state and its observer in front of it, so that it forecasts the innovation. This separates the information from the
+architecture. \val{ctl.text}

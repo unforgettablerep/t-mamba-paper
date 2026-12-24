@@ -1,0 +1,27 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{The state is reset in every window (reset, as in \cref{tab:main}) or follows the series and is never reset (carried). Mean over the four horizons.}
+\label{tab:stateful}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{MSE} & \multicolumn{3}{c}{MAE} \\ \cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & reset & carried & \% & reset & carried & \% \\
+\midrule
+ETTh1 & 0.439 & 0.410 & $-$7 & 0.424 & 0.417 & $-$2 \\
+ETTh2 & 0.378 & 0.365 & $-$3 & 0.397 & 0.396 & $-$0 \\
+ETTm1 & 0.368 & 0.338 & $-$8 & 0.382 & 0.367 & $-$4 \\
+ETTm2 & 0.273 & 0.258 & $-$6 & 0.319 & 0.311 & $-$2 \\
+Weather & 0.230 & 0.211 & $-$8 & 0.260 & 0.245 & $-$6 \\
+ECL & \pend & \pend & \pend & \pend & \pend & \pend \\
+Traffic & \pend & \pend & \pend & \pend & \pend & \pend \\
+Solar & \pend & \pend & \pend & \pend & \pend & \pend \\
+PEMS04 & \pend & \pend & \pend & \pend & \pend & \pend \\
+PEMS08 & 0.100 & 0.089 & $-$11 & 0.181 & 0.170 & $-$6 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

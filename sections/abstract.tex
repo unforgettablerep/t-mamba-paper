@@ -1,0 +1,16 @@
+\begin{abstract}
+  The variables of a time series often move one after another: a pressure system or a traffic jam reaches one sensor
+  before the next. We ask where such lead--lag relations should enter a forecaster built on Mamba, and compare the
+  possible places on synthetic series with known delays and on hourly air pressure. What counts is not the layer but the
+  time axis: the part of a leader's past that its follower has not reached yet must be carried across the forecast origin,
+  which is what the state of a state-space model does. We therefore build a forecaster, \model{}, from the state itself.
+  It is not reset between windows but corrected by a closed-form observer; it keeps running after the last observation, so
+  the forecast is its free response; a delay is a rotation of it, so leaders write their states into those of their
+  followers; and the window selects the input matrix, the reset and, where it drifts, the delay. This exchange recovers
+  \val{syn.best.drift}\% to \val{syn.best.fixed}\% of the attainable gain on the synthetic series, against
+  \val{syn.smamba.drift}\% to \val{syn.smamba.fixed}\% for the best place inside S-Mamba, and lowers the MSE on air
+  pressure by \val{noaa.gain.24}\% at 24 hours. On \val{main.count} public benchmarks with a look-back of 96 steps,
+  \model{} is on a par with the strongest recent linear model, OLinear (\val{main.wins}), although it was trained on four
+  CPU cores; a state that is never reset lowers its MSE by another \val{state.gain.min}\% to \val{state.gain.max}\%. An
+  ablation shows that the gain comes from this state-space structure and not from the Mamba scan that controls it.
+\end{abstract}

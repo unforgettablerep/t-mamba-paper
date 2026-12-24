@@ -1,0 +1,61 @@
+\documentclass[border=1pt]{standalone}
+\input{preamble}
+\begin{document}
+\footnotesize
+\begin{tikzpicture}[
+  box/.style={draw=ink, line width=0.5pt, rounded corners=2pt, fill=white, align=center, inner xsep=5pt, inner ysep=4pt, text=ink},
+  state/.style={box, draw=blue, fill=paleblue},
+  lag/.style={box, draw=orange, fill=paleorange},
+  flow/.style={-{Latex[length=4pt,width=3.4pt]}, line width=0.6pt, draw=ink},
+  sel/.style={flow, dashed},
+  note/.style={text=soft, align=center, inner sep=1pt},
+]
+  % ------------------------------------------------------------------------------------------------ the two time zones
+  \fill[black!4] (2.75,-4.95) rectangle (9.35,1.05);
+  \node[note, anchor=south west] at (2.75,1.08) {window, $t\le L$};
+  \node[note, anchor=south east] at (17.0,1.08) {horizon, $t=L+h$};
+  \draw[ink, line width=0.6pt] (9.35,-4.95) -- (9.35,1.05);
+  \node[anchor=south, text=ink, inner sep=1pt] at (9.35,1.08) {forecast origin};
+  % ------------------------------------------------------------------------------------------------ the carried state
+  \node[state, minimum width=13.55cm, minimum height=0.95cm] (carry) at (9.875,0.35)
+    {carried state $m(t)$: undamped calendar modes, already running when the window starts};
+  \node[box] (clock) at (0.95,0.75) {time stamps};
+  \node[box, dashed] (past) at (0.95,-0.05) {earlier observations};
+  \draw[flow] (clock.east) -- (clock.east -| carry.west);
+  \draw[sel] (past.east) -- (past.east -| carry.west);
+  % ------------------------------------------------------------------------------------------------ the window
+  \node[box] (x) at (0.95,-2.3) {window $x$\\$L\times N$};
+  \node[state] (obs) at (4.6,-1.25) {observer gain $\hat g$\\selective reset};
+  \draw[flow] (4.6,-0.125) -- (obs.north);
+  \node[box, circle, inner sep=1.2pt] (minus) at (6.75,-2.3) {$-$};
+  \draw[flow] (x.east) -- (minus.west);
+  \draw[flow] (4.6,-2.3) -- (obs.south);
+  \draw[flow] (obs.east) -| node[pos=0.25, above, text=ink, inner sep=2pt] {$\hat g\,\tilde m$} (minus.north);
+  \node[box] (r) at (8.25,-2.3) {innovation\\$r$};
+  \draw[flow] (minus.east) -- (r.west);
+  % ------------------------------------------------------------------------------------------------ what runs freely
+  \node[state, minimum width=4.9cm] (linear) at (12.75,-1.2) {free response\ \ $W r_n$};
+  \node[lag, minimum width=4.9cm] (exchange) at (12.75,-2.3) {state exchange\\$\sum_j$ state of leader $j$, delayed by rotation};
+  \node[state, minimum width=4.9cm] (select) at (12.75,-3.5) {response with selected input matrix\\$\sum_p a_{np}(h)\,G(h)\,B_p r_n$};
+  \coordinate (split) at (9.8,-2.3);
+  \draw[line width=0.6pt, draw=ink] (r.east) -- (split);
+  \draw[flow] (split) |- (linear.west);
+  \draw[flow] (split) -- (exchange.west);
+  \draw[flow] (split) |- (select.west);
+  \fill[ink] (split) circle (1.1pt);
+  % ------------------------------------------------------------------------------------------------ the selection
+  \node[box] (mamba) at (6.35,-4.45) {Mamba-3 over [\,patches of the window\ $|$\ segments of the horizon\,]};
+  \draw[flow] (x.south) |- (mamba.west);
+  \draw[flow] (mamba.east) -| node[pos=0.75, right, text=ink, inner sep=3pt] {$a$} (select.south);
+  % ------------------------------------------------------------------------------------------------ the sum
+  \node[box, circle, inner sep=1.2pt] (sum) at (16.6,-2.3) {$+$};
+  \draw[flow] (16.6,-0.125) -- node[right, text=ink, inner sep=2pt] {$\bar x+\hat g\,\tilde m$} (sum.north);
+  \coordinate (join) at (15.75,-2.3);
+  \draw[line width=0.6pt, draw=ink] (linear.east) -| (join);
+  \draw[line width=0.6pt, draw=ink] (select.east) -| (join);
+  \draw[flow] (exchange.east) -- (sum.west);
+  \fill[ink] (join) circle (1.1pt);
+  \node[box] (y) at (16.6,-3.5) {forecast $\hat y$};
+  \draw[flow] (sum.south) -- (y.north);
+\end{tikzpicture}
+\end{document}
