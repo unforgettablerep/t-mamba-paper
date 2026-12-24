@@ -1,5 +1,5 @@
-"""Writes every table (tables/*.tex), every number of the text (tables/numbers.tex) and the sources of Figures 3 and 4
-(figures/src/tracking.tex, leadshare.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
+"""Writes every table (tables/*.tex), every number of the text (tables/numbers.tex) and the sources of Figures 3 to 5
+(figures/src/tracking.tex, leadshare.tex, pressure.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
 
 Standard library only.  A run that is missing appears as a grey dash; the script lists what is missing.
 """
@@ -281,6 +281,51 @@ draw.append(f"\\node[anchor=east, text=soft, inner sep=3pt] at ({right - 4.05:.3
 with open(os.path.join(ROOT, "figures", "src", "leadshare.tex"), "w") as f:
     f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n"
             "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(draw) + "\n\\end{tikzpicture}\n\\end{document}\n")
+
+# where and when the exchange helps: gain by station, error by hours ahead, one example
+with open(os.path.join(ROOT, "results", "airgain.json")) as f:
+    air_gain = json.load(f)
+with open(os.path.join(ROOT, "results", "airexample.json")) as f:
+    example = json.load(f)
+each = [100 * (1 - sum(a) / sum(b)) for a, b in zip(air_gain["mse"]["pairwise"], air_gain["mse"]["none"])]
+hourly = {k: [statistics.mean(station[h] for station in v) for h in range(48)] for k, v in air_gain["mse"].items()}
+by_hour = [100 * (1 - a / b) for a, b in zip(hourly["pairwise"], hourly["none"])]
+say("air.west", each[0])
+say("air.east", each[-1])
+say("air.peak", max(by_hour))
+say("air.peak.hour", str(by_hour.index(max(by_hour)) + 1))
+for k in ("pairwise", "none"):
+    say("air.example." + k, example["mse"][k], 1)
+
+
+def curve(points, style):
+    return f"\\addplot[{style}] coordinates {{" + " ".join(f"({x},{y:.4g})" if abs(y) < 100 else f"({x},{y:.1f})" for x, y in points) + "};"
+
+
+AXIS = ("scale only axis, height=3.5cm, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, "
+        "xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, "
+        "legend style={draw=none, fill=none, text=ink, inner sep=1pt, row sep=-2pt}, legend cell align=left, no markers")
+WITH, WITHOUT = "orange, line width=1pt", "blue, line width=1pt, dash pattern=on 3pt off 1.6pt"
+bars = [f"\\fill[orange] (axis cs:0,{j - 0.33:.2f}) rectangle (axis cs:{v:.2f},{j + 0.33:.2f});\n"
+        f"\\node[anchor=west, text=ink, inner sep=2pt] at (axis cs:{v:.2f},{j}) {{{v:.0f}}};" for j, v in enumerate(each)]
+seen = example["observed"]
+panels = [
+    f"\\begin{{axis}}[{AXIS}, width=3.7cm, xmin=0, xmax=41, ymin=-0.6, ymax=9.6, y dir=reverse, xtick={{0,10,20,30,40}}, xmajorgrids, grid style={{hair, line width=0.3pt}}, "
+    "ytick={0,...,9}, yticklabels={" + ",".join(nice.get(n, n) for n in air_gain["names"]) + "}, yticklabel style={text=ink}, "
+    "title={reduction of the MSE by station}, xlabel={\\%}]", *bars, "\\end{axis}",
+    f"\\begin{{axis}}[{AXIS}, at={{(5.25cm,0)}}, width=3.8cm, xmin=1, xmax=48, ymin=0, xtick={{1,12,24,36,48}}, ymajorgrids, grid style={{hair, line width=0.3pt}}, "
+    "title={MSE, mean of the stations}, xlabel={hours ahead}, legend pos=south east]",
+    curve(enumerate(hourly["none"], 1), WITHOUT), curve(enumerate(hourly["pairwise"], 1), WITH), "\\legend{no exchange, pairwise exchange}", "\\end{axis}",
+    f"\\begin{{axis}}[{AXIS}, at={{(10.3cm,0)}}, width=5.1cm, xmin=-36, xmax=48, xtick={{-24,-12,0,12,24,36,48}}, ymajorgrids, grid style={{hair, line width=0.3pt}}, "
+    "title={example: Boston, 15 November 2018 (hPa)}, xlabel={hours after the forecast origin}, legend pos=south west, legend image post style={xscale=0.7}, "
+    "y tick label style={/pgf/number format/1000 sep={}}]",
+    curve(((h, seen["Buffalo"][h + 95]) for h in range(-36, 1)), "soft, line width=0.6pt"), curve(((h, seen["Boston"][h + 95]) for h in range(-36, 49)), "ink, line width=1pt"),
+    curve(((h, v) for h, v in enumerate(example["forecast"]["none"], 1)), WITHOUT), curve(((h, v) for h, v in enumerate(example["forecast"]["pairwise"], 1)), WITH),
+    "\\draw[ink, line width=0.5pt] ({axis cs:0,0}|-{rel axis cs:0,0}) -- ({axis cs:0,0}|-{rel axis cs:0,1});",
+    "\\legend{Buffalo, Boston, no exchange, exchange}", "\\end{axis}"]
+with open(os.path.join(ROOT, "figures", "src", "pressure.tex"), "w") as f:
+    f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n"
+            "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(panels) + "\n\\end{tikzpicture}\n\\end{document}\n")
 
 # ------------------------------------------------------------------------------------------------ public benchmarks
 reset, stateful = index(load("reset"), "data", "pred_len"), index(load("stateful"), "data", "pred_len")

@@ -166,6 +166,25 @@ while four to five runs shared the four cores of the machine, one thread per run
 48 steps only, with an MSE of 0.083 and an MAE of 0.186 on both sets. Over the same horizons, \model{} has \val{three.PEMS04} on PEMS04 and
 \val{three.PEMS08} on PEMS08.
 
+\subsection{Where the Exchange Helps on Air Pressure}
+\label{app:air}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics{figures/pressure}
+  \caption{The gain of the pairwise exchange on air pressure, for a horizon of 48 hours. Left: reduction of the MSE at every station, from
+  west (top) to east, all test windows, mean of three seeds. Middle: MSE by hours ahead. Right: the test window with the largest fall at
+  Boston after the origin (first seed); the pressure at Buffalo is shown up to the origin.}
+  \label{fig:pressure}
+\end{figure*}
+
+If the gain comes from systems that travel eastwards, stations with more neighbours upstream should gain more, and most at the lead times that the
+systems need to arrive. \Cref{fig:pressure} shows both. The reduction of the MSE grows from \val{air.west}\% at the western end to \val{air.east}\% at
+the eastern end. Averaged over the stations it is largest \val{air.peak.hour} hours ahead, with \val{air.peak}\%. The example on the right was chosen by the size of the event and not by
+the quality of the forecast: it is the largest fall at Boston in the test part. The pressure at Buffalo is already
+falling at the origin. With the exchange, the forecast for Boston falls earlier and further than without it, with an MSE of \val{air.example.pairwise} instead of
+\val{air.example.none} for this window, but it misses the depth of the low.
+
 \subsection{Controls}
 \label{app:control}
 
