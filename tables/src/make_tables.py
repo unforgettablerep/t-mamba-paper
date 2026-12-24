@@ -45,7 +45,7 @@ def num(value, digits=3):
 
 
 def pct(value, digits=0):
-    return PEND if value is None else f"{value:.{digits}f}"
+    return PEND if value is None else f"{value:.{digits}f}".replace("-", "$-$")
 
 
 def write(path, text):
@@ -482,6 +482,9 @@ for kind in ("decay", "rotation"):
         say(f"mem.{'rot' if kind == 'rotation' else 'decay'}.{d}", 100 * memory[kind]["16"][delays.index(d)])
 
 # ------------------------------------------------------------------------------------------------ all horizons
+for d in ("PEMS04", "PEMS08"):                                           # TimeFilter averages over 12, 24 and 48 steps only
+    three = [mean(reset[(d, h)], m, (0,)) for m in ("mse", "mae") for h in (12, 24, 48)]
+    say(f"three.{d}", None if None in three else f"{sum(three[:3]) / 3:.3f} and {sum(three[3:]) / 3:.3f}")
 body = []
 for d in NAMES:
     for h in horizons(d):
@@ -516,7 +519,7 @@ ours_best, true, window, inside, before, after = ("selected delays", "input, tru
                                                   "input", "output")
 order = sorted(done, key=lambda d: own[d, "mse"] / quoted["OLinear", d, "mse"])
 CLAIMS = [
-    ("the horizon part helps about twice as much as the window part", lambda: all(1.6 < g[before, d] / g[window, d] < 2.6 for d in both)),
+    ("the horizon part helps nearly twice as much as the window part", lambda: all(1.6 < g[before, d] / g[window, d] < 2.1 for d in both)),
     ("before or after the scan makes little difference", lambda: all(abs(g[before, d] - g[after, d]) < 7 for d in both)),
     ("inside the scan is less effective", lambda: all(g[inside, d] < min(g[before, d], g[after, d]) for d in both)),
     ("selected delays recover clearly more than the best place in the host", lambda: all(g[ours_best, d] > g[best_host[d], d] + 15 for d in both)),

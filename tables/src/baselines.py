@@ -1,7 +1,7 @@
 """Published results with a look-back of 96 steps: test MSE and MAE averaged over the four horizons (96 to 720 steps, PEMS
 12 to 96).  None was rerun.  `source` names the table the numbers were copied from.  `checked` says how: "table" = read off
 that table while this draft was written; "companion" = taken over from tables/src/reported.py of the companion paper
-repository, where they were copied from the named table, and only spot-checked here.  Check these again before submission.
+repository, where they were copied from the named table, and only checked in part here.  Check these again before submission.
 """
 
 NAMES = ("ETTh1", "ETTh2", "ETTm1", "ETTm2", "Weather", "Exchange", "ECL", "Traffic", "Solar", "PEMS04", "PEMS08")
@@ -20,7 +20,7 @@ BASELINES = [
     ("GTR", "cao2026gtr", "ICLR'26", "GTR (arXiv 2602.10847), Tables 1 and 2", "companion", rows(
         (0.439, 0.434), (0.372, 0.400), (0.367, 0.389), (0.268, 0.315), (0.239, 0.268), None, (0.166, 0.260),
         (0.470, 0.280), (0.194, 0.245), (0.087, 0.189), (0.142, 0.222))),
-    ("TimeFilter", "hu2025timefilter", "ICML'25", "TimeFilter (arXiv 2501.13041), Table 1", "companion", rows(
+    ("TimeFilter", "hu2025timefilter", "ICML'25", "TimeFilter (PMLR 267, arXiv 2501.13041), Tables 1 and 8", "table", rows(
         (0.420, 0.428), (0.364, 0.397), (0.377, 0.393), (0.272, 0.321), (0.239, 0.269), None, (0.158, 0.256),
         (0.407, 0.268), (0.223, 0.250), None, None)),
     ("TimeMixer++", "wang2025timemixerpp", "ICLR'25", "OLinear (arXiv 2505.08550), Tables 1 and 15", "table", rows(

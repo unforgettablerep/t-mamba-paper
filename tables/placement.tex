@@ -11,25 +11,25 @@
 \\ & MSE & gain & MSE & gain & pressure \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{S-Mamba, lag-aligned leaders at:}} \\
-\quad no lag information & \pend & \pend & \pend & \pend & \pend \\
-\quad identity embedding & \pend & \pend & \pend & \pend & \pend \\
-\quad input, window part & \pend & \pend & \pend & \pend & \pend \\
-\quad input, both parts & \pend & \pend & \pend & \pend & \pend \\
-\quad scan, both parts & \pend & \pend & \pend & \pend & \pend \\
-\quad output, both parts & \pend & \pend & \pend & \pend & \pend \\
-\quad input, \emph{true} delays & \pend & \pend & \pend & \pend &  \\
+\quad no lag information & 0.937 & 0 & 0.974 & 0 & 0.515 \\
+\quad identity embedding & 0.819 & 22 & 0.916 & 10 & 0.504 \\
+\quad input, window part & 0.764 & 33 & 0.801 & 29 & 0.505 \\
+\quad input, both parts & 0.618 & 60 & 0.693 & 48 & 0.516 \\
+\quad scan, both parts & 0.709 & 43 & 0.744 & 39 & 0.509 \\
+\quad output, both parts & 0.601 & 64 & 0.683 & 49 & 0.506 \\
+\quad input, \emph{true} delays & 0.609 & 62 & 0.597 & 64 &  \\
 \midrule
-LIFT, inside the window & 0.888 & \pend & 0.890 & \pend & 0.555 \\
-LIFT, older history$^{\dagger}$ & 0.548 & \pend & 0.548 & \pend & 0.539 \\
+LIFT, inside the window & 0.888 & 9 & 0.890 & 14 & 0.555 \\
+LIFT, older history$^{\dagger}$ & 0.548 & 74 & 0.548 & 72 & 0.539 \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{\model{}, states exchanged at the origin:}} \\
-\quad no exchange & 0.971 & \pend & 0.946 & \pend & 0.491 \\
-\quad shared exchange & 0.667 & \pend & 0.703 & \pend & 0.409 \\
-\quad pairwise functions & 0.552 & \pend & 0.698 & \pend & 0.384 \\
-\quad learned, fixed delays & \best{0.472} & \pend & 0.732 & \pend &  \\
-\quad selected delays & 0.477 & \pend & \best{0.515} & \pend & 0.407 \\
-\quad pairwise + selected & 0.480 & \pend & 0.520 & \pend & \best{0.381} \\
-\quad selected, carried$^{\dagger}$ & 0.470 & \pend & 0.491 & \pend & 0.408 \\
+\quad no exchange & 0.971 & $-$6 & 0.946 & 5 & 0.491 \\
+\quad shared exchange & 0.667 & 51 & 0.703 & 46 & 0.409 \\
+\quad pairwise functions & 0.552 & 73 & 0.698 & 47 & 0.384 \\
+\quad learned, fixed delays & \best{0.472} & \best{88} & 0.732 & 41 &  \\
+\quad selected delays & 0.477 & 87 & \best{0.515} & \best{78} & 0.407 \\
+\quad pairwise + selected & 0.480 & 86 & 0.520 & 77 & \best{0.381} \\
+\quad selected, carried$^{\dagger}$ & 0.470 & 88 & 0.491 & 82 & 0.408 \\
 \midrule
 best possible forecast & 0.408 & 100 & 0.385 & 100 & \\
 \bottomrule

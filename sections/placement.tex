@@ -27,15 +27,16 @@ data set is measured: hourly sea-level pressure at ten airports between Denver a
 \input{tables/placement}
 
 \paragraph{What counts is the horizon part.} \Cref{tab:placement} (top) shows the result. An alignment that ends with the
-window recovers \val{pos.lb.fixed}\% and \val{pos.lb.drift}\% of the attainable gain on the two synthetic sets. With the
+window recovers \val{pos.lb.fixed}\% and \val{pos.lb.drift}\% of the attainable gain on the two synthetic sets, of which
+the identity embedding alone gives \val{pos.id.fixed}\% and \val{pos.id.drift}\%. With the
 part that reaches into the horizon, the same signal at the same place recovers \val{pos.pre.fixed}\% and
 \val{pos.pre.drift}\%. Whether it enters before or after the scan makes little difference
 (\val{pos.post.fixed}\% and \val{pos.post.drift}\% at the output); inside the scan it is less effective
 (\val{pos.in.fixed}\% and \val{pos.in.drift}\%). Even with the true delays, the host stays at \val{pos.true.fixed}\% and
 \val{pos.true.drift}\%.
 
-\paragraph{A token has no time axis.} On air pressure all four places improve the MSE by \val{pos.noaa.min}\% to
-\val{pos.noaa.max}\%, and the identity embedding without any lag by \val{pos.noaa.id}\%. The host reduces the window of
+\paragraph{A token has no time axis.} On air pressure none of the four places improves the MSE by more than
+\val{pos.noaa.max}\%, and the identity embedding without any lag gives \val{pos.noaa.id}\%. The host reduces the window of
 each variable to one vector before the variables meet. Which part of that vector is still ahead of which follower must
 then be learned by linear maps that are shared by all pairs. Both observations point to the same place: the variables
 should meet where time still exists and where the horizon begins, in the state at the forecast origin.

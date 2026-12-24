@@ -1,23 +1,23 @@
-{"variant": "LightMTS", "data": "drift", "seed": 0, "mse": 0.4836}
-{"variant": "LightMTS", "data": "drift", "seed": 1, "mse": 0.6119}
-{"variant": "LightMTS", "data": "drift", "seed": 2, "mse": 0.4775}
-{"variant": "LightMTS", "data": "drift", "seed": 3, "mse": 0.5191}
-{"variant": "LightMTS", "data": "drift", "seed": 4, "mse": 0.648}
-{"variant": "LightMTS", "data": "fixed", "seed": 0, "mse": 0.5658}
-{"variant": "LightMTS", "data": "fixed", "seed": 1, "mse": 0.5259}
-{"variant": "LightMTS", "data": "fixed", "seed": 2, "mse": 0.5786}
-{"variant": "LightMTS", "data": "fixed", "seed": 3, "mse": 0.5965}
-{"variant": "LightMTS", "data": "fixed", "seed": 4, "mse": 0.4735}
-{"variant": "LightMTS, window", "data": "drift", "seed": 0, "mse": 0.9766}
-{"variant": "LightMTS, window", "data": "drift", "seed": 1, "mse": 0.7801}
-{"variant": "LightMTS, window", "data": "drift", "seed": 2, "mse": 0.9168}
-{"variant": "LightMTS, window", "data": "drift", "seed": 3, "mse": 0.9624}
-{"variant": "LightMTS, window", "data": "drift", "seed": 4, "mse": 0.8162}
-{"variant": "LightMTS, window", "data": "fixed", "seed": 0, "mse": 0.9379}
-{"variant": "LightMTS, window", "data": "fixed", "seed": 1, "mse": 0.7651}
-{"variant": "LightMTS, window", "data": "fixed", "seed": 2, "mse": 0.8796}
-{"variant": "LightMTS, window", "data": "fixed", "seed": 3, "mse": 0.9676}
-{"variant": "LightMTS, window", "data": "fixed", "seed": 4, "mse": 0.8874}
+{"variant": "LightMTS", "data": "drift", "seed": 0, "mse": 0.483559}
+{"variant": "LightMTS", "data": "drift", "seed": 1, "mse": 0.61191}
+{"variant": "LightMTS", "data": "drift", "seed": 2, "mse": 0.477471}
+{"variant": "LightMTS", "data": "drift", "seed": 3, "mse": 0.519097}
+{"variant": "LightMTS", "data": "drift", "seed": 4, "mse": 0.647967}
+{"variant": "LightMTS", "data": "fixed", "seed": 0, "mse": 0.565835}
+{"variant": "LightMTS", "data": "fixed", "seed": 1, "mse": 0.525852}
+{"variant": "LightMTS", "data": "fixed", "seed": 2, "mse": 0.578627}
+{"variant": "LightMTS", "data": "fixed", "seed": 3, "mse": 0.596508}
+{"variant": "LightMTS", "data": "fixed", "seed": 4, "mse": 0.473464}
+{"variant": "LightMTS, window", "data": "drift", "seed": 0, "mse": 0.976607}
+{"variant": "LightMTS, window", "data": "drift", "seed": 1, "mse": 0.780148}
+{"variant": "LightMTS, window", "data": "drift", "seed": 2, "mse": 0.916814}
+{"variant": "LightMTS, window", "data": "drift", "seed": 3, "mse": 0.96239}
+{"variant": "LightMTS, window", "data": "drift", "seed": 4, "mse": 0.816217}
+{"variant": "LightMTS, window", "data": "fixed", "seed": 0, "mse": 0.937947}
+{"variant": "LightMTS, window", "data": "fixed", "seed": 1, "mse": 0.765063}
+{"variant": "LightMTS, window", "data": "fixed", "seed": 2, "mse": 0.879566}
+{"variant": "LightMTS, window", "data": "fixed", "seed": 3, "mse": 0.967564}
+{"variant": "LightMTS, window", "data": "fixed", "seed": 4, "mse": 0.88741}
 {"variant": "best possible", "data": "drift", "seed": 0, "mse": 0.3178}
 {"variant": "best possible", "data": "drift", "seed": 1, "mse": 0.4702}
 {"variant": "best possible", "data": "drift", "seed": 2, "mse": 0.3157}
@@ -28,11 +28,11 @@
 {"variant": "best possible", "data": "fixed", "seed": 2, "mse": 0.435}
 {"variant": "best possible", "data": "fixed", "seed": 3, "mse": 0.4501}
 {"variant": "best possible", "data": "fixed", "seed": 4, "mse": 0.302}
-{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 0, "mse": 0.3064}
-{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 1, "mse": 0.4653}
-{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 2, "mse": 0.302}
-{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 3, "mse": 0.3394}
-{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 4, "mse": 0.4682}
+{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 0, "mse": 0.306386}
+{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 1, "mse": 0.46526}
+{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 2, "mse": 0.301984}
+{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 3, "mse": 0.339448}
+{"variant": "best possible, delays of the horizon known", "data": "drift", "seed": 4, "mse": 0.468156}
 {"variant": "learned delays, not selected", "data": "drift", "seed": 0, "mse": 0.8144}
 {"variant": "learned delays, not selected", "data": "drift", "seed": 1, "mse": 0.6988}
 {"variant": "learned delays, not selected", "data": "drift", "seed": 2, "mse": 0.6464}

@@ -162,7 +162,9 @@ changes by $-1$, 0 or 1 every 30 steps. The columns are shuffled, so a model can
 \input{tables/full}
 
 \Cref{tab:full} gives the errors at every horizon, the number of parameters and the training time. The times were measured
-while four to five runs shared the four cores of the machine, one thread per run.
+while four to five runs shared the four cores of the machine, one thread per run. TimeFilter reports the PEMS sets averaged over 12, 24 and
+48 steps only, with an MSE of 0.083 and an MAE of 0.186 on both sets. Over the same horizons, \model{} has \val{three.PEMS04} on PEMS04 and
+\val{three.PEMS08} on PEMS08.
 
 \subsection{Controls}
 \label{app:control}

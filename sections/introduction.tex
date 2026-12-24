@@ -29,7 +29,7 @@ the state seriously?
 
 We answer the first question with a controlled experiment (\cref{sec:placement}). One Mamba forecaster receives the same
 lag-aligned signal at different places, on synthetic series whose delays, and hence the best attainable error, are known.
-Extending the aligned leader across the forecast origin helps about twice as much as aligning it inside the window, and
+Extending the aligned leader across the forecast origin helps nearly twice as much as aligning it inside the window, and
 then it hardly matters whether it enters before or after the scan. On measured air pressure, no place
 does better than a plain embedding of the variable's identity: the forecaster has compressed the window into one token
 per variable, and the time axis on which a delay could act is gone.
