@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[t]
-\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; all rows are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\dagger}$~Delays are estimated with observations from before the window; best of the other rows of \model{} in bold.}
+\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; all rows are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\dagger}$~Delays are estimated with observations from before the window. Best in bold.}
 \label{tab:placement}
 \begin{center}
 \begin{small}
@@ -21,16 +21,13 @@
 \midrule
 LIFT, inside the window & 0.888 & $-$7 & 0.890 & $-$1 & 0.555 \\
 LIFT, older history$^{\dagger}$ & 0.548 & 69 & 0.548 & 67 & 0.539 \\
-vector autoregression & 0.472 & 86 & 0.701 & 37 & 0.369 \\
+vector autoregression & 0.472 & 86 & 0.701 & 37 & \best{0.369} \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{\model{}, states exchanged at the origin:}} \\
-\quad no exchange & 0.871 & $-$3 & 0.859 & 5 & 0.489 \\
-\quad shared exchange & 0.600 & 57 & 0.653 & 46 & 0.395 \\
-\quad pairwise functions & 0.491 & 82 & 0.647 & 48 & \best{0.366} \\
-\quad learned, fixed delays & \best{0.430} & \best{95} & 0.673 & 42 &  \\
-\quad selected delays & 0.432 & 95 & \best{0.467} & \best{84} & 0.395 \\
-\quad pairwise + selected & 0.433 & 94 & 0.469 & 83 & 0.367 \\
-\quad selected, carried$^{\dagger}$ & 0.432 & 95 & 0.454 & 86 & 0.395 \\
+\quad no relations & 0.873 & $-$3 & 0.859 & 5 & 0.454 \\
+\quad exchange only & 0.684 & 39 & 0.738 & 29 & 0.423 \\
+\quad no selected delays & 0.469 & 87 & 0.669 & 43 & 0.371 \\
+\quad full model & \best{0.445} & \best{92} & \best{0.465} & \best{84} & 0.370 \\
 \midrule
 best possible forecast & 0.408 & 100 & 0.385 & 100 & \\
 \bottomrule

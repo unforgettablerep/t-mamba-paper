@@ -18,25 +18,23 @@
   \node[anchor=south, text=ink, inner sep=1pt] at (9.35,1.08) {forecast origin};
   % ------------------------------------------------------------------------------------------------ the carried state
   \node[state, minimum width=13.55cm, minimum height=0.95cm] (carry) at (9.875,0.35)
-    {carried state $m(t)$: undamped calendar modes, already running when the window starts};
-  \node[box] (clock) at (0.95,0.75) {time stamps};
-  \node[box, dashed] (past) at (0.95,-0.05) {earlier observations};
-  \draw[flow] (clock.east) -- (clock.east -| carry.west);
-  \draw[sel] (past.east) -- (past.east -| carry.west);
+    {carried state: calendar $m(t)$, modes that rotate and do not decay; level $\ell$, a mode that decays and does not rotate};
+  \node[box] (clock) at (0.95,0.35) {time stamps};
+  \draw[flow] (clock.east) -- (carry.west);
   % ------------------------------------------------------------------------------------------------ the window
   \node[box] (x) at (0.95,-2.3) {window $x$\\$L\times N$};
-  \node[state] (obs) at (4.6,-1.25) {observer gain $\hat g$\\selective reset};
+  \node[state] (obs) at (4.6,-1.25) {observer gain $\hat g$};
   \draw[flow] (4.6,-0.125) -- (obs.north);
   \node[box, circle, inner sep=1.2pt] (minus) at (6.75,-2.3) {$-$};
   \draw[flow] (x.east) -- (minus.west);
   \draw[flow] (4.6,-2.3) -- (obs.south);
   \draw[flow] (obs.east) -| node[pos=0.25, above, text=ink, inner sep=2pt] {$\hat g\,\tilde m$} (minus.north);
-  \node[box] (r) at (8.25,-2.3) {innovation\\$r$};
+  \node[box] (r) at (8.25,-2.3) {innovation\\$z$};
   \draw[flow] (minus.east) -- (r.west);
   % ------------------------------------------------------------------------------------------------ what runs freely
-  \node[state, minimum width=4.9cm] (linear) at (12.75,-1.2) {free response\ \ $W r_n$};
-  \node[lag, minimum width=4.9cm] (exchange) at (12.75,-2.3) {state exchange\\$\sum_j$ state of leader $j$, delayed by rotation};
-  \node[state, minimum width=4.9cm] (select) at (12.75,-3.5) {response with selected input matrix\\$\sum_p a_{np}(h)\,G(h)\,B_p r_n$};
+  \node[state, minimum width=4.9cm] (linear) at (12.75,-1.2) {free response\ \ $W(\varphi)\,z_n$,\ \ $\varphi$: clock};
+  \node[lag, minimum width=4.9cm] (exchange) at (12.75,-2.3) {leaders $j$: states $C_{nj}\,s_j(L)$, selected delays\\all variables: exchange $\sum_jP_{nj}\;g\,z_j$};
+  \node[state, minimum width=4.9cm] (select) at (12.75,-3.5) {response with selected input matrix\\$\sum_p a_{np}(h)\,G(h)\,B_p z_n$};
   \coordinate (split) at (9.8,-2.3);
   \draw[line width=0.6pt, draw=ink] (r.east) -- (split);
   \draw[flow] (split) |- (linear.west);
@@ -49,7 +47,7 @@
   \draw[flow] (mamba.east) -| node[pos=0.75, right, text=ink, inner sep=3pt] {$a$} (select.south);
   % ------------------------------------------------------------------------------------------------ the sum
   \node[box, circle, inner sep=1.2pt] (sum) at (16.6,-2.3) {$+$};
-  \draw[flow] (16.6,-0.125) -- node[right, text=ink, inner sep=2pt] {$\bar x+\hat g\,\tilde m$} (sum.north);
+  \draw[flow] (16.6,-0.125) -- node[right, text=ink, inner sep=3pt, align=left] {$m$, $\ell$ go\\on running} (sum.north);
   \coordinate (join) at (15.75,-2.3);
   \draw[line width=0.6pt, draw=ink] (linear.east) -| (join);
   \draw[line width=0.6pt, draw=ink] (select.east) -| (join);

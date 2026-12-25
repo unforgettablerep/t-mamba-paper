@@ -11,24 +11,20 @@
 \expandafter\def\csname val@pos.post.drift\endcsname{52}
 \expandafter\def\csname val@pos.true.fixed\endcsname{68}
 \expandafter\def\csname val@pos.true.drift\endcsname{70}
-\expandafter\def\csname val@syn.shared.fixed\endcsname{57}
-\expandafter\def\csname val@syn.shared.drift\endcsname{46}
-\expandafter\def\csname val@syn.pair.fixed\endcsname{82}
-\expandafter\def\csname val@syn.pair.drift\endcsname{48}
-\expandafter\def\csname val@syn.static.fixed\endcsname{95}
-\expandafter\def\csname val@syn.static.drift\endcsname{42}
-\expandafter\def\csname val@syn.sel.fixed\endcsname{95}
+\expandafter\def\csname val@syn.none.fixed\endcsname{-3}
+\expandafter\def\csname val@syn.none.drift\endcsname{5}
+\expandafter\def\csname val@syn.shared.fixed\endcsname{39}
+\expandafter\def\csname val@syn.shared.drift\endcsname{29}
+\expandafter\def\csname val@syn.pair.fixed\endcsname{87}
+\expandafter\def\csname val@syn.pair.drift\endcsname{43}
+\expandafter\def\csname val@syn.sel.fixed\endcsname{92}
 \expandafter\def\csname val@syn.sel.drift\endcsname{84}
-\expandafter\def\csname val@syn.best.fixed\endcsname{94}
-\expandafter\def\csname val@syn.best.drift\endcsname{83}
 \expandafter\def\csname val@syn.lift.fixed\endcsname{69}
 \expandafter\def\csname val@syn.lift.drift\endcsname{67}
 \expandafter\def\csname val@syn.liftw.fixed\endcsname{-7}
 \expandafter\def\csname val@syn.liftw.drift\endcsname{-1}
 \expandafter\def\csname val@syn.var.fixed\endcsname{86}
 \expandafter\def\csname val@syn.var.drift\endcsname{37}
-\expandafter\def\csname val@syn.carry.fixed\endcsname{95}
-\expandafter\def\csname val@syn.carry.drift\endcsname{86}
 \expandafter\def\csname val@pos.lb.max\endcsname{16}
 \expandafter\def\csname val@lift.right.older\endcsname{92}
 \expandafter\def\csname val@lift.right.window\endcsname{21 to 25}
@@ -41,100 +37,335 @@
 \expandafter\def\csname val@pos.noaa.max\endcsname{4.3}
 \expandafter\def\csname val@pos.noaa.id\endcsname{2.2}
 \expandafter\def\csname val@pos.noaa.ours\endcsname{17}
-\expandafter\def\csname val@track.fixed\endcsname{7}
-\expandafter\def\csname val@track.within.fixed\endcsname{33}
+\expandafter\def\csname val@track.fixed\endcsname{6}
+\expandafter\def\csname val@track.within.fixed\endcsname{32}
 \expandafter\def\csname val@track.selected\endcsname{1}
-\expandafter\def\csname val@track.within.selected\endcsname{91}
-\expandafter\def\csname val@track.carried\endcsname{1}
-\expandafter\def\csname val@track.within.carried\endcsname{94}
+\expandafter\def\csname val@track.within.selected\endcsname{95}
 \expandafter\def\csname val@noaa.olraw.24\endcsname{9}
 \expandafter\def\csname val@noaa.var.24\endcsname{1\% higher}
-\expandafter\def\csname val@noaa.gain.24\endcsname{40}
-\expandafter\def\csname val@noaa.ol.24\endcsname{20}
-\expandafter\def\csname val@noaa.shared.24\endcsname{32}
-\expandafter\def\csname val@noaa.olraw.48\endcsname{9}
-\expandafter\def\csname val@noaa.var.48\endcsname{1\% lower}
-\expandafter\def\csname val@noaa.gain.48\endcsname{25}
-\expandafter\def\csname val@noaa.ol.48\endcsname{22}
-\expandafter\def\csname val@noaa.shared.48\endcsname{19}
-\expandafter\def\csname val@noaa.olraw.96\endcsname{4}
-\expandafter\def\csname val@noaa.var.96\endcsname{2\% lower}
-\expandafter\def\csname val@noaa.gain.96\endcsname{11}
-\expandafter\def\csname val@noaa.ol.96\endcsname{21}
-\expandafter\def\csname val@noaa.shared.96\endcsname{8}
-\expandafter\def\csname val@noaa.params\endcsname{11\,000}
+\expandafter\def\csname val@noaa.gain.24\endcsname{29}
+\expandafter\def\csname val@noaa.ol.24\endcsname{19}
+\expandafter\def\csname val@noaa.shared.24\endcsname{16}
+\expandafter\def\csname val@noaa.olraw.48\endcsname{8}
+\expandafter\def\csname val@noaa.var.48\endcsname{equal}
+\expandafter\def\csname val@noaa.gain.48\endcsname{19}
+\expandafter\def\csname val@noaa.ol.48\endcsname{21}
+\expandafter\def\csname val@noaa.shared.48\endcsname{7}
+\expandafter\def\csname val@noaa.olraw.96\endcsname{2}
+\expandafter\def\csname val@noaa.var.96\endcsname{1\% lower}
+\expandafter\def\csname val@noaa.gain.96\endcsname{8}
+\expandafter\def\csname val@noaa.ol.96\endcsname{20}
+\expandafter\def\csname val@noaa.shared.96\endcsname{3}
+\expandafter\def\csname val@noaa.params\endcsname{118\,000}
 \expandafter\def\csname val@noaa.varparams\endcsname{461\,000}
-\expandafter\def\csname val@lead.far\endcsname{36}
-\expandafter\def\csname val@lead.boston.1\endcsname{89}
-\expandafter\def\csname val@lead.boston.far\endcsname{10}
+\expandafter\def\csname val@lead.far\endcsname{24}
+\expandafter\def\csname val@lead.boston.1\endcsname{91}
+\expandafter\def\csname val@lead.boston.far\endcsname{19}
 \expandafter\def\csname val@lead.boston.top\endcsname{Buffalo}
 \expandafter\def\csname val@lead.cleveland.near\endcsname{Chicago}
 \expandafter\def\csname val@lead.cleveland.far\endcsname{Des Moines}
-\expandafter\def\csname val@ls.five.24\endcsname{2.8\% higher}
-\expandafter\def\csname val@ls.five.48\endcsname{0.4\% lower}
-\expandafter\def\csname val@ls.five.96\endcsname{4.2\% lower}
-\expandafter\def\csname val@ls.level\endcsname{4 to 5}
-\expandafter\def\csname val@ls.four\endcsname{0.4}
+\expandafter\def\csname val@air.west\endcsname{5}
+\expandafter\def\csname val@air.east\endcsname{27}
+\expandafter\def\csname val@air.peak\endcsname{31}
+\expandafter\def\csname val@air.peak.hour\endcsname{13}
+\expandafter\def\csname val@air.example.full\endcsname{1.9}
+\expandafter\def\csname val@air.example.none\endcsname{1.3}
+\expandafter\def\csname val@air.wins.boston\endcsname{62}
+\expandafter\def\csname val@air.falls\endcsname{30}
+\expandafter\def\csname val@ls.seven.24\endcsname{1.6\% higher}
+\expandafter\def\csname val@ls.seven.48\endcsname{0.7\% lower}
+\expandafter\def\csname val@ls.seven.96\endcsname{1.9\% lower}
+\expandafter\def\csname val@ls.level\endcsname{3 to 5}
+\expandafter\def\csname val@ls.shared\endcsname{0.0}
 \expandafter\def\csname val@norm.lower\endcsname{18}
 \expandafter\def\csname val@norm.count\endcsname{20}
 \expandafter\def\csname val@norm.fixed\endcsname{7}
 \expandafter\def\csname val@norm.drift\endcsname{7}
 \expandafter\def\csname val@norm.noaa\endcsname{14}
 \expandafter\def\csname val@norm.noaa.max\endcsname{2}
-\expandafter\def\csname val@air.west\endcsname{11}
-\expandafter\def\csname val@air.east\endcsname{37}
-\expandafter\def\csname val@air.peak\endcsname{44}
-\expandafter\def\csname val@air.peak.hour\endcsname{11}
-\expandafter\def\csname val@air.example.pairwise\endcsname{1.7}
-\expandafter\def\csname val@air.example.none\endcsname{3.9}
 \expandafter\def\csname val@main.count\endcsname{eleven}
-\expandafter\def\csname val@main.mse.better\endcsname{six}
-\expandafter\def\csname val@main.mae.better\endcsname{three}
-\expandafter\def\csname val@main.mse.ratio\endcsname{0.981}
-\expandafter\def\csname val@main.mae.ratio\endcsname{0.996}
-\expandafter\def\csname val@main.wins\endcsname{MSE $-$1.9\%, MAE $-$0.4\% on average}
-\expandafter\def\csname val@main.pems\endcsname{$-$10.8\% and $-$11.7\%}
-\expandafter\def\csname val@main.smamba.better\endcsname{ten}
-\expandafter\def\csname val@main.smamba.count\endcsname{eleven}
-\expandafter\def\csname val@main.smamba.gain\endcsname{9}
+\expandafter\def\csname val@main.ol.count\endcsname{eleven}
+\expandafter\def\csname val@main.ol.mse.better\endcsname{three}
+\expandafter\def\csname val@main.ol.mae.better\endcsname{three}
+\expandafter\def\csname val@main.ol.mse.ratio\endcsname{1.004}
+\expandafter\def\csname val@main.ol.mse.change\endcsname{$+$0.4\%}
+\expandafter\def\csname val@main.ol.mse.words\endcsname{0.4\% higher}
+\expandafter\def\csname val@main.ol.mae.ratio\endcsname{1.004}
+\expandafter\def\csname val@main.ol.mae.change\endcsname{$+$0.4\%}
+\expandafter\def\csname val@main.ol.mae.words\endcsname{0.4\% higher}
+\expandafter\def\csname val@main.vl.count\endcsname{nine}
+\expandafter\def\csname val@main.vl.mse.better\endcsname{none}
+\expandafter\def\csname val@main.vl.mae.better\endcsname{three}
+\expandafter\def\csname val@main.vl.mse.ratio\endcsname{1.042}
+\expandafter\def\csname val@main.vl.mse.change\endcsname{$+$4.2\%}
+\expandafter\def\csname val@main.vl.mse.words\endcsname{4.2\% higher}
+\expandafter\def\csname val@main.vl.mae.ratio\endcsname{1.011}
+\expandafter\def\csname val@main.vl.mae.change\endcsname{$+$1.1\%}
+\expandafter\def\csname val@main.vl.mae.words\endcsname{1.1\% higher}
 \expandafter\def\csname val@main.tf.count\endcsname{eight}
-\expandafter\def\csname val@main.tf.mse\endcsname{1.6}
-\expandafter\def\csname val@main.tf.mae\endcsname{3.3}
-\expandafter\def\csname val@size.ett\endcsname{53\,000}
-\expandafter\def\csname val@size.max\endcsname{1.8 million}
-\expandafter\def\csname val@cost.min\endcsname{2}
-\expandafter\def\csname val@cost.max\endcsname{116}
-\expandafter\def\csname val@state.gain.min\endcsname{2}
-\expandafter\def\csname val@state.gain.max\endcsname{11}
-\expandafter\def\csname val@state.gain.mean\endcsname{6}
-\expandafter\def\csname val@state.count\endcsname{ten}
-\expandafter\def\csname val@state.falls\endcsname{all ten sets}
-\expandafter\def\csname val@state.rise\endcsname{}
-\expandafter\def\csname val@abl.linear\endcsname{6 to 14\% in MSE}
-\expandafter\def\csname val@abl.calendar\endcsname{1 to 3\%}
-\expandafter\def\csname val@abl.select\endcsname{1 to 6\%}
-\expandafter\def\csname val@abl.exchange.weather\endcsname{2\%}
-\expandafter\def\csname val@abl.scan.max\endcsname{1.2}
-\expandafter\def\csname val@abl.inner.max\endcsname{0.9}
-\expandafter\def\csname val@abl.reset.Traffic.without\endcsname{0.448}
-\expandafter\def\csname val@abl.reset.Traffic.with\endcsname{0.414}
-\expandafter\def\csname val@abl.reset.ECL.without\endcsname{0.130}
-\expandafter\def\csname val@abl.reset.ECL.with\endcsname{0.131}
-\expandafter\def\csname val@ctl.w288\endcsname{0.284}
-\expandafter\def\csname val@ctl.w672\endcsname{0.295}
-\expandafter\def\csname val@ctl.w720\endcsname{0.147}
-\expandafter\def\csname val@ctl.raw.ETTm1\endcsname{0.316/0.345}
-\expandafter\def\csname val@ctl.reset.ETTm1\endcsname{6}
-\expandafter\def\csname val@ctl.raw.Weather\endcsname{0.153/0.192}
-\expandafter\def\csname val@ctl.reset.Weather\endcsname{3}
-\expandafter\def\csname val@ctl.ol\endcsname{lowers the MSE by 3\% on ETTm1 and raises it by 2\% on Weather}
-\expandafter\def\csname val@ctl.own\endcsname{lowers the MSE by 6\% on ETTm1 and by 4\% on Weather}
-\expandafter\def\csname val@abl.history\endcsname{5\%}
-\expandafter\def\csname val@lag.small\endcsname{0.5}
-\expandafter\def\csname val@lag.large\endcsname{With the eight strongest leaders of every follower, the MSE falls by 3.4\% on Solar (96 steps) and rises by 2.5\% on PEMS08 (12 steps), both times against the sign of the validation error.}
+\expandafter\def\csname val@main.tf.mse.better\endcsname{one}
+\expandafter\def\csname val@main.tf.mae.better\endcsname{six}
+\expandafter\def\csname val@main.tf.mse.ratio\endcsname{1.031}
+\expandafter\def\csname val@main.tf.mse.change\endcsname{$+$3.1\%}
+\expandafter\def\csname val@main.tf.mse.words\endcsname{3.1\% higher}
+\expandafter\def\csname val@main.tf.mae.ratio\endcsname{0.971}
+\expandafter\def\csname val@main.tf.mae.change\endcsname{$-$2.9\%}
+\expandafter\def\csname val@main.tf.mae.words\endcsname{2.9\% lower}
+\expandafter\def\csname val@main.sm.count\endcsname{eleven}
+\expandafter\def\csname val@main.sm.mse.better\endcsname{ten}
+\expandafter\def\csname val@main.sm.mae.better\endcsname{eleven}
+\expandafter\def\csname val@main.sm.mse.ratio\endcsname{0.933}
+\expandafter\def\csname val@main.sm.mse.change\endcsname{$-$6.7\%}
+\expandafter\def\csname val@main.sm.mse.words\endcsname{6.7\% lower}
+\expandafter\def\csname val@main.sm.mae.ratio\endcsname{0.919}
+\expandafter\def\csname val@main.sm.mae.change\endcsname{$-$8.1\%}
+\expandafter\def\csname val@main.sm.mae.words\endcsname{8.1\% lower}
+\expandafter\def\csname val@main.tp.count\endcsname{eight}
+\expandafter\def\csname val@main.tp.mse.better\endcsname{seven}
+\expandafter\def\csname val@main.tp.mae.better\endcsname{eight}
+\expandafter\def\csname val@main.tp.mse.ratio\endcsname{0.975}
+\expandafter\def\csname val@main.tp.mse.change\endcsname{$-$2.5\%}
+\expandafter\def\csname val@main.tp.mse.words\endcsname{2.5\% lower}
+\expandafter\def\csname val@main.tp.mae.ratio\endcsname{0.950}
+\expandafter\def\csname val@main.tp.mae.change\endcsname{$-$5.0\%}
+\expandafter\def\csname val@main.tp.mae.words\endcsname{5.0\% lower}
+\expandafter\def\csname val@main.wins\endcsname{MSE $+$0.4\%, MAE $+$0.4\% on average}
+\expandafter\def\csname val@main.best\endcsname{PEMS04 ($-$10.5\%)}
+\expandafter\def\csname val@main.worst\endcsname{ETTh1 ($+$4.3\%)}
+\expandafter\def\csname val@size.ett\endcsname{127\,000}
+\expandafter\def\csname val@size.max\endcsname{3.0 million}
+\expandafter\def\csname val@cost.min\endcsname{46}
+\expandafter\def\csname val@cost.max\endcsname{75}
+\expandafter\def\csname val@seed.mse\endcsname{0.8}
+\expandafter\def\csname val@seed.mae\endcsname{0.5}
+\expandafter\def\csname val@seed.sets\endcsname{one}
+\expandafter\def\csname val@rule.tasks\endcsname{44}
+\expandafter\def\csname val@rule.closed\endcsname{ten}
+\expandafter\def\csname val@rule.closed.list\endcsname{ETTh1 (720), ETTh2 (96, 192, 336, 720), ETTm2 (720) and Exchange (96, 192, 336, 720)}
+\expandafter\def\csname val@rule.train.mse\endcsname{$-$1.5\%}
+\expandafter\def\csname val@rule.refused.mse\endcsname{$+$2.5\%}
+\expandafter\def\csname val@rule.gap.mse\endcsname{$+$1.2\%}
+\expandafter\def\csname val@rule.always.mse\endcsname{$+$0.6\%}
+\expandafter\def\csname val@rule.train.mae\endcsname{$-$6.5\%}
+\expandafter\def\csname val@rule.refused.mae\endcsname{$+$0.7\%}
+\expandafter\def\csname val@rule.gap.mae\endcsname{$+$5.3\%}
+\expandafter\def\csname val@rule.always.mae\endcsname{$+$0.2\%}
+\expandafter\def\csname val@rule.right\endcsname{38}
+\expandafter\def\csname val@abl.calendar.mse\endcsname{-2.9}
+\expandafter\def\csname val@abl.calendar.mse.span\endcsname{$-$8\% to 0\%}
+\expandafter\def\csname val@abl.calendar.mse.ETTm1\endcsname{0.4}
+\expandafter\def\csname val@abl.calendar.mse.Weather\endcsname{-2.0}
+\expandafter\def\csname val@abl.calendar.mse.Solar\endcsname{-7.9}
+\expandafter\def\csname val@abl.calendar.mse.PEMS08\endcsname{-2.0}
+\expandafter\def\csname val@abl.calendar.mae\endcsname{0.2}
+\expandafter\def\csname val@abl.calendar.mae.span\endcsname{$-$2\% to 4\%}
+\expandafter\def\csname val@abl.calendar.mae.ETTm1\endcsname{-0.3}
+\expandafter\def\csname val@abl.calendar.mae.Weather\endcsname{-1.9}
+\expandafter\def\csname val@abl.calendar.mae.Solar\endcsname{-0.5}
+\expandafter\def\csname val@abl.calendar.mae.PEMS08\endcsname{3.6}
+\expandafter\def\csname val@abl.clock.mse\endcsname{-1.0}
+\expandafter\def\csname val@abl.clock.mse.span\endcsname{$-$4\% to 1\%}
+\expandafter\def\csname val@abl.clock.mse.ETTm1\endcsname{-0.1}
+\expandafter\def\csname val@abl.clock.mse.Weather\endcsname{-0.1}
+\expandafter\def\csname val@abl.clock.mse.Solar\endcsname{0.7}
+\expandafter\def\csname val@abl.clock.mse.PEMS08\endcsname{-4.4}
+\expandafter\def\csname val@abl.clock.mae\endcsname{-0.2}
+\expandafter\def\csname val@abl.clock.mae.span\endcsname{$-$1\% to 0\%}
+\expandafter\def\csname val@abl.clock.mae.ETTm1\endcsname{-0.0}
+\expandafter\def\csname val@abl.clock.mae.Weather\endcsname{-0.1}
+\expandafter\def\csname val@abl.clock.mae.Solar\endcsname{-0.7}
+\expandafter\def\csname val@abl.clock.mae.PEMS08\endcsname{0.1}
+\expandafter\def\csname val@abl.exchange.mse\endcsname{-0.3}
+\expandafter\def\csname val@abl.exchange.mse.span\endcsname{$-$6\% to 6\%}
+\expandafter\def\csname val@abl.exchange.mse.ETTm1\endcsname{0.0}
+\expandafter\def\csname val@abl.exchange.mse.Weather\endcsname{-0.7}
+\expandafter\def\csname val@abl.exchange.mse.Solar\endcsname{5.5}
+\expandafter\def\csname val@abl.exchange.mse.PEMS08\endcsname{-5.9}
+\expandafter\def\csname val@abl.exchange.mae\endcsname{0.5}
+\expandafter\def\csname val@abl.exchange.mae.span\endcsname{$-$1\% to 3\%}
+\expandafter\def\csname val@abl.exchange.mae.ETTm1\endcsname{-0.1}
+\expandafter\def\csname val@abl.exchange.mae.Weather\endcsname{-0.6}
+\expandafter\def\csname val@abl.exchange.mae.Solar\endcsname{2.7}
+\expandafter\def\csname val@abl.exchange.mae.PEMS08\endcsname{0.2}
+\expandafter\def\csname val@abl.leaders.mse\endcsname{-0.9}
+\expandafter\def\csname val@abl.leaders.mse.span\endcsname{$-$5\% to 1\%}
+\expandafter\def\csname val@abl.leaders.mse.ETTm1\endcsname{0.0}
+\expandafter\def\csname val@abl.leaders.mse.Weather\endcsname{1.0}
+\expandafter\def\csname val@abl.leaders.mse.Solar\endcsname{0.9}
+\expandafter\def\csname val@abl.leaders.mse.PEMS08\endcsname{-5.2}
+\expandafter\def\csname val@abl.leaders.mae\endcsname{0.0}
+\expandafter\def\csname val@abl.leaders.mae.span\endcsname{$-$0\% to 1\%}
+\expandafter\def\csname val@abl.leaders.mae.ETTm1\endcsname{0.0}
+\expandafter\def\csname val@abl.leaders.mae.Weather\endcsname{-0.1}
+\expandafter\def\csname val@abl.leaders.mae.Solar\endcsname{0.7}
+\expandafter\def\csname val@abl.leaders.mae.PEMS08\endcsname{-0.4}
+\expandafter\def\csname val@abl.relations.mse\endcsname{0.7}
+\expandafter\def\csname val@abl.relations.mse.span\endcsname{$-$8\% to 9\%}
+\expandafter\def\csname val@abl.relations.mse.ETTm1\endcsname{0.3}
+\expandafter\def\csname val@abl.relations.mse.Weather\endcsname{1.7}
+\expandafter\def\csname val@abl.relations.mse.Solar\endcsname{9.2}
+\expandafter\def\csname val@abl.relations.mse.PEMS08\endcsname{-7.6}
+\expandafter\def\csname val@abl.relations.mae\endcsname{1.3}
+\expandafter\def\csname val@abl.relations.mae.span\endcsname{$-$0\% to 4\%}
+\expandafter\def\csname val@abl.relations.mae.ETTm1\endcsname{-0.0}
+\expandafter\def\csname val@abl.relations.mae.Weather\endcsname{0.7}
+\expandafter\def\csname val@abl.relations.mae.Solar\endcsname{4.4}
+\expandafter\def\csname val@abl.relations.mae.PEMS08\endcsname{0.1}
+\expandafter\def\csname val@abl.select.mse\endcsname{0.8}
+\expandafter\def\csname val@abl.select.mse.span\endcsname{$-$4\% to 4\%}
+\expandafter\def\csname val@abl.select.mse.ETTm1\endcsname{3.8}
+\expandafter\def\csname val@abl.select.mse.Weather\endcsname{1.9}
+\expandafter\def\csname val@abl.select.mse.Solar\endcsname{-4.2}
+\expandafter\def\csname val@abl.select.mse.PEMS08\endcsname{1.7}
+\expandafter\def\csname val@abl.select.mae\endcsname{2.9}
+\expandafter\def\csname val@abl.select.mae.span\endcsname{$-$1\% to 7\%}
+\expandafter\def\csname val@abl.select.mae.ETTm1\endcsname{4.1}
+\expandafter\def\csname val@abl.select.mae.Weather\endcsname{6.9}
+\expandafter\def\csname val@abl.select.mae.Solar\endcsname{-1.4}
+\expandafter\def\csname val@abl.select.mae.PEMS08\endcsname{2.4}
+\expandafter\def\csname val@abl.static.mse\endcsname{-0.3}
+\expandafter\def\csname val@abl.static.mse.span\endcsname{$-$4\% to 3\%}
+\expandafter\def\csname val@abl.static.mse.ETTm1\endcsname{-0.3}
+\expandafter\def\csname val@abl.static.mse.Weather\endcsname{0.1}
+\expandafter\def\csname val@abl.static.mse.Solar\endcsname{3.0}
+\expandafter\def\csname val@abl.static.mse.PEMS08\endcsname{-3.9}
+\expandafter\def\csname val@abl.static.mae\endcsname{-0.1}
+\expandafter\def\csname val@abl.static.mae.span\endcsname{$-$0\% to 0\%}
+\expandafter\def\csname val@abl.static.mae.ETTm1\endcsname{-0.2}
+\expandafter\def\csname val@abl.static.mae.Weather\endcsname{-0.4}
+\expandafter\def\csname val@abl.static.mae.Solar\endcsname{0.3}
+\expandafter\def\csname val@abl.static.mae.PEMS08\endcsname{-0.1}
+\expandafter\def\csname val@abl.norot.mse\endcsname{-0.7}
+\expandafter\def\csname val@abl.norot.mse.span\endcsname{$-$2\% to 0\%}
+\expandafter\def\csname val@abl.norot.mse.ETTm1\endcsname{-0.8}
+\expandafter\def\csname val@abl.norot.mse.Weather\endcsname{0.0}
+\expandafter\def\csname val@abl.norot.mse.Solar\endcsname{-0.3}
+\expandafter\def\csname val@abl.norot.mse.PEMS08\endcsname{-1.7}
+\expandafter\def\csname val@abl.norot.mae\endcsname{-0.3}
+\expandafter\def\csname val@abl.norot.mae.span\endcsname{$-$1\% to $-$0\%}
+\expandafter\def\csname val@abl.norot.mae.ETTm1\endcsname{-0.3}
+\expandafter\def\csname val@abl.norot.mae.Weather\endcsname{-0.1}
+\expandafter\def\csname val@abl.norot.mae.Solar\endcsname{-0.5}
+\expandafter\def\csname val@abl.norot.mae.PEMS08\endcsname{-0.1}
+\expandafter\def\csname val@abl.inner.mse\endcsname{3.9}
+\expandafter\def\csname val@abl.inner.mae\endcsname{0.5}
+\expandafter\def\csname val@parts.calendar.short.mse\endcsname{2.5}
+\expandafter\def\csname val@parts.calendar.short.mse.ETTh1\endcsname{-1.7}
+\expandafter\def\csname val@parts.calendar.short.mse.ETTh2\endcsname{-0.9}
+\expandafter\def\csname val@parts.calendar.short.mse.ETTm1\endcsname{0.4}
+\expandafter\def\csname val@parts.calendar.short.mse.ETTm2\endcsname{4.0}
+\expandafter\def\csname val@parts.calendar.short.mse.Weather\endcsname{-2.0}
+\expandafter\def\csname val@parts.calendar.short.mse.Exchange\endcsname{0.0}
+\expandafter\def\csname val@parts.calendar.short.mse.ECL\endcsname{23.2}
+\expandafter\def\csname val@parts.calendar.short.mse.Traffic\endcsname{2.1}
+\expandafter\def\csname val@parts.calendar.short.mse.Solar\endcsname{-7.9}
+\expandafter\def\csname val@parts.calendar.short.mse.PEMS04\endcsname{15.6}
+\expandafter\def\csname val@parts.calendar.short.mse.PEMS08\endcsname{-2.0}
+\expandafter\def\csname val@parts.calendar.short.mae\endcsname{3.3}
+\expandafter\def\csname val@parts.calendar.short.mae.ETTh1\endcsname{-1.1}
+\expandafter\def\csname val@parts.calendar.short.mae.ETTh2\endcsname{-1.8}
+\expandafter\def\csname val@parts.calendar.short.mae.ETTm1\endcsname{-0.3}
+\expandafter\def\csname val@parts.calendar.short.mae.ETTm2\endcsname{-0.6}
+\expandafter\def\csname val@parts.calendar.short.mae.Weather\endcsname{-1.9}
+\expandafter\def\csname val@parts.calendar.short.mae.Exchange\endcsname{0.0}
+\expandafter\def\csname val@parts.calendar.short.mae.ECL\endcsname{12.6}
+\expandafter\def\csname val@parts.calendar.short.mae.Traffic\endcsname{17.2}
+\expandafter\def\csname val@parts.calendar.short.mae.Solar\endcsname{-0.5}
+\expandafter\def\csname val@parts.calendar.short.mae.PEMS04\endcsname{10.7}
+\expandafter\def\csname val@parts.calendar.short.mae.PEMS08\endcsname{3.6}
+\expandafter\def\csname val@parts.relations.short.mse\endcsname{0.8}
+\expandafter\def\csname val@parts.relations.short.mse.ETTh1\endcsname{0.2}
+\expandafter\def\csname val@parts.relations.short.mse.ETTh2\endcsname{0.1}
+\expandafter\def\csname val@parts.relations.short.mse.ETTm1\endcsname{0.3}
+\expandafter\def\csname val@parts.relations.short.mse.ETTm2\endcsname{1.5}
+\expandafter\def\csname val@parts.relations.short.mse.Weather\endcsname{1.7}
+\expandafter\def\csname val@parts.relations.short.mse.Exchange\endcsname{0.0}
+\expandafter\def\csname val@parts.relations.short.mse.ECL\endcsname{1.0}
+\expandafter\def\csname val@parts.relations.short.mse.Traffic\endcsname{-0.2}
+\expandafter\def\csname val@parts.relations.short.mse.Solar\endcsname{9.2}
+\expandafter\def\csname val@parts.relations.short.mse.PEMS04\endcsname{3.1}
+\expandafter\def\csname val@parts.relations.short.mse.PEMS08\endcsname{-7.6}
+\expandafter\def\csname val@parts.relations.short.mae\endcsname{0.8}
+\expandafter\def\csname val@parts.relations.short.mae.ETTh1\endcsname{0.2}
+\expandafter\def\csname val@parts.relations.short.mae.ETTh2\endcsname{0.2}
+\expandafter\def\csname val@parts.relations.short.mae.ETTm1\endcsname{-0.0}
+\expandafter\def\csname val@parts.relations.short.mae.ETTm2\endcsname{0.2}
+\expandafter\def\csname val@parts.relations.short.mae.Weather\endcsname{0.7}
+\expandafter\def\csname val@parts.relations.short.mae.Exchange\endcsname{0.0}
+\expandafter\def\csname val@parts.relations.short.mae.ECL\endcsname{0.6}
+\expandafter\def\csname val@parts.relations.short.mae.Traffic\endcsname{0.2}
+\expandafter\def\csname val@parts.relations.short.mae.Solar\endcsname{4.4}
+\expandafter\def\csname val@parts.relations.short.mae.PEMS04\endcsname{1.9}
+\expandafter\def\csname val@parts.relations.short.mae.PEMS08\endcsname{0.1}
+\expandafter\def\csname val@parts.selection.short.mse\endcsname{1.1}
+\expandafter\def\csname val@parts.selection.short.mse.ETTh1\endcsname{2.8}
+\expandafter\def\csname val@parts.selection.short.mse.ETTh2\endcsname{0.0}
+\expandafter\def\csname val@parts.selection.short.mse.ETTm1\endcsname{3.8}
+\expandafter\def\csname val@parts.selection.short.mse.ETTm2\endcsname{1.9}
+\expandafter\def\csname val@parts.selection.short.mse.Weather\endcsname{1.9}
+\expandafter\def\csname val@parts.selection.short.mse.Exchange\endcsname{0.0}
+\expandafter\def\csname val@parts.selection.short.mse.ECL\endcsname{2.8}
+\expandafter\def\csname val@parts.selection.short.mse.Traffic\endcsname{0.2}
+\expandafter\def\csname val@parts.selection.short.mse.Solar\endcsname{-4.2}
+\expandafter\def\csname val@parts.selection.short.mse.PEMS04\endcsname{1.8}
+\expandafter\def\csname val@parts.selection.short.mse.PEMS08\endcsname{1.7}
+\expandafter\def\csname val@parts.selection.short.mae\endcsname{1.8}
+\expandafter\def\csname val@parts.selection.short.mae.ETTh1\endcsname{1.2}
+\expandafter\def\csname val@parts.selection.short.mae.ETTh2\endcsname{0.0}
+\expandafter\def\csname val@parts.selection.short.mae.ETTm1\endcsname{4.1}
+\expandafter\def\csname val@parts.selection.short.mae.ETTm2\endcsname{1.5}
+\expandafter\def\csname val@parts.selection.short.mae.Weather\endcsname{6.9}
+\expandafter\def\csname val@parts.selection.short.mae.Exchange\endcsname{0.0}
+\expandafter\def\csname val@parts.selection.short.mae.ECL\endcsname{1.6}
+\expandafter\def\csname val@parts.selection.short.mae.Traffic\endcsname{2.6}
+\expandafter\def\csname val@parts.selection.short.mae.Solar\endcsname{-1.4}
+\expandafter\def\csname val@parts.selection.short.mae.PEMS04\endcsname{1.2}
+\expandafter\def\csname val@parts.selection.short.mae.PEMS08\endcsname{2.4}
+\expandafter\def\csname val@parts.calendar.long.mse\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mse.ETTm1\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mse.Weather\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mse.Solar\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mse.PEMS08\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mae\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mae.ETTm1\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mae.Weather\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mae.Solar\endcsname{\pend}
+\expandafter\def\csname val@parts.calendar.long.mae.PEMS08\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mse\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mse.ETTm1\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mse.Weather\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mse.Solar\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mse.PEMS08\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mae\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mae.ETTm1\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mae.Weather\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mae.Solar\endcsname{\pend}
+\expandafter\def\csname val@parts.relations.long.mae.PEMS08\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mse\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mse.ETTm1\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mse.Weather\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mse.Solar\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mse.PEMS08\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mae\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mae.ETTm1\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mae.Weather\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mae.Solar\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.long.mae.PEMS08\endcsname{\pend}
+\expandafter\def\csname val@parts.selection.up\endcsname{eight}
+\expandafter\def\csname val@one.share\endcsname{18}
+\expandafter\def\csname val@one.others.mse\endcsname{1.0}
+\expandafter\def\csname val@one.others.mae\endcsname{0.6}
+\expandafter\def\csname val@ctl.more.ETTm1\endcsname{5}
+\expandafter\def\csname val@ctl.ol.ETTm1\endcsname{0.314/0.343}
+\expandafter\def\csname val@ctl.ol.time.ETTm1\endcsname{428}
+\expandafter\def\csname val@ctl.time.ETTm1\endcsname{150}
+\expandafter\def\csname val@ctl.more.Weather\endcsname{2}
+\expandafter\def\csname val@ctl.ol.Weather\endcsname{0.150/0.187}
+\expandafter\def\csname val@ctl.ol.time.Weather\endcsname{682}
+\expandafter\def\csname val@ctl.time.Weather\endcsname{333}
 \expandafter\def\csname val@mem.decay.16\endcsname{72}
 \expandafter\def\csname val@mem.decay.48\endcsname{34}
 \expandafter\def\csname val@mem.rot.16\endcsname{100}
 \expandafter\def\csname val@mem.rot.48\endcsname{95}
-\expandafter\def\csname val@three.PEMS04\endcsname{0.075 and 0.172}
-\expandafter\def\csname val@three.PEMS08\endcsname{0.088 and 0.174}
+\expandafter\def\csname val@three.PEMS04\endcsname{0.075 and 0.173}
+\expandafter\def\csname val@three.PEMS08\endcsname{0.094 and 0.177}

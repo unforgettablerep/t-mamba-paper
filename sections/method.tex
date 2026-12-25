@@ -4,10 +4,11 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/architecture}
-  \caption{\model{}. The carried state $m$ is already running when the window starts. An observer corrects its amplitude,
-  a selective reset replaces it if the window contradicts it. What it does not explain, the innovation $r$, drives three
-  terms that all run freely over the horizon: a linear response, a response whose input matrix is selected by a small
-  Mamba-3, and the states that leaders write into their followers.}
+  \caption{\model{}. The calendar and the level of every variable are carried over the forecast origin; the window corrects
+  their amplitude. What they do not explain, the innovation $z$, leaves states behind that go on by themselves (free
+  response). Leaders write their states into those of their followers, and all variables exchange what they have in common. A
+  small Mamba-3 scan over window and horizon selects among further responses. Every data set uses the same modules and the same
+  hyperparameters; how strong a part is follows from one rule on the training part.}
   \label{fig:arch}
 \end{figure*}
 
@@ -28,80 +29,54 @@ We read a forecast as this free run. \Cref{fig:arch} shows the resulting model. 
 $x\in\R^{L\times N}$ of $N$ variables, standardized with the training part, and the position of the window in the week.
 Below, $\bar{x}_n$ is the window mean and $\inner{a}{b}$ the average of $a(t)\,b(t)$ over the window.
 
-\subsection{The State Need Not Be Reset}
+\subsection{The State Is Already Running}
 \label{sec:carried}
 
-\paragraph{Calendar state.} The first group of modes does not decay ($\tau_k=\infty$) and is locked to the calendar,
+\paragraph{Calendar.} The first group of modes does not decay ($\tau_k=\infty$) and is locked to the calendar,
 $\omega_k=2\pi k/T_{\text{week}}$ for $k\le84$. Its output is the carried state
-$m_n(t)=\re\sum_k c_{kn}e^{i\omega_k t}$. Ridge regression on the training part gives the start values of $c$. These
-modes are running when a window starts; the window only has to say how strong they are at present.
+$m_n(t)=\re\sum_k\pi_{kn}\,c_{kn}e^{i\omega_k t}$. Ridge regression on the training part gives the coefficients $c$. Such a
+state is worth something only if it persists. The gain $\pi_{kn}\in[0,1]$ measures this: it is the regression of the coefficient
+found in one fifth of the training part on the coefficient found in the parts before it. For exchange rates, which have
+no calendar, it is close to zero, and no switch is needed. A training window must not see a calendar that was fitted to this window. It
+uses coefficients from the other four fifths, so that the calendar is as unreliable in training as it is at test time.
 
-\paragraph{Observer gain.} Let $\tilde m_n(t)=m_n(t)-\bar m_n$, where $\bar m_n$ is its mean over the window. The window
-is modelled as $x_n(t)=\bar x_n+g_n\tilde m_n(t)+r_n(t)$ with a Gaussian prior on the amplitude $g_n$. Its posterior mean
-is a Kalman update,
+\paragraph{Observer.} These modes are running when a window starts; the window only has to say how strong they are at
+present. Let $\tilde m_n(t)=m_n(t)-\bar m_n$. The window
+is modelled as $x_n(t)=\bar x_n+g_n\tilde m_n(t)+r_n(t)$ with a Gaussian prior on the amplitude $g_n$, whose mean $g^0_n\le1$ is
+the amplitude that the calendar kept in the training part. The posterior mean is a Kalman update,
 \begin{equation}
   \hat g_n=\frac{\inner{x_n-\bar x_n}{\tilde m_n}+\kappa_n g^0_n}{\inner{\tilde m_n}{\tilde m_n}+\kappa_n},\quad
   r_n=x_n-\bar x_n-\hat g_n\tilde m_n .
   \label{eq:observer}
 \end{equation}
-The start value of $\kappa_n$ follows in closed form from how well the amplitude in a window predicts the amplitude in the
-horizon after it (\cref{app:gain}). The carried state contributes $\bar x_n+\hat g_n\tilde m_n(L+h)$ to the forecast. The rest of the model works with
-what it does not explain: the \emph{innovation} $r$ and the level $\ell_n=\bar x_n-\bar m_n$.
 
-\paragraph{Never-reset state.} The calendar is fixed after training. With $d=x-m$ and a period of $P$ steps, a seasonal
-state
-\begin{equation}
-  e(t)=e(t-P)+\tfrac1\tau\,\bigl(d(t)-e(t-P)\bigr)
-  \label{eq:seasonal}
-\end{equation}
-follows the series with the constant observer gain $1/\tau$. We run three of them, with $(P,\tau)$ equal to (1 day, 3),
-(1 day, 10) and (1 week, 3), and add them to $m$ with weights from a ridge regression. The update costs a few additions
-per observation and variable. A window reads the state as it was at its first step, and the horizon as it is at the
-forecast origin, so no future value is used. Since this state contains observations from before the window, we report it
-as a protocol of its own (\cref{sec:stateful}).
+\paragraph{Level.} The level $\ell_n=\bar x_n-\bar m_n$ is a mode that decays and does not rotate: it contributes
+$e^{-\delta_nh/L}\ell_n$ to step $h$ of the horizon. The rate $\delta_n$ is zero unless the level has returned in every fifth of the training
+part, and fast enough to be told from a drift. Series that drift, such as the ETT sets, thus keep their level, and series that return to their calendar do so. The carried
+state forecasts $\bar x_n+\hat g_n\tilde m_n(L+h)-(1-e^{-\delta_nh/L})\,\ell_n$. The rest of the model works with the
+\emph{innovation} $z_n=r_n+(1-e^{-\delta_nH/L})\,\ell_n$, which contains the level as far as it returns within the horizon.
 
-\paragraph{Selective reset.} In Mamba, a large step $\Delta$ lets a token erase the state. The carried state needs the
-same option, for example for a road sensor whose pattern has changed since training. If the window covers at least two
-days, the daily profile can be estimated from the window alone. Let $q_b$ be the innovation on day $b$ of the window, and
-$w_{ab}\in(0,1]$ the similarity of the days $a$ and $b$ in the carried state of all variables, so that working days match
-working days. The state on day $a$ is changed by
-\begin{equation}
-  \frac{c_aP_n}{c_aP_n+R_n}\;\frac{1}{c_a}\sum_b w_{ab}\,q_{b,n},\qquad c_a=\sum_b w_{ab},
-  \label{eq:reset}
-\end{equation}
-where $R_n$ is the variance between similar days and $P_n=\max(0,\inner{q_n}{q_n}-R_n)$. The first factor is again a Kalman
-gain, but its prior variance $P_n$ is read off the innovation: close to 0 if the innovation is noise, close to 1 if the
-carried state is wrong.
-
-\subsection{The State Keeps Running, and Its Input Matrix Is Selected}
+\subsection{The State Keeps Running}
 \label{sec:response}
 
-The innovation excites a second group of modes that decay. The simplest free response is linear and shared by all
-variables, $\hat y_n(h)\mathrel{+}=\sum_l W_{hl}\,r_n(l)$. The second one is selective. The modes
-$G_k(h)=e^{-h/\tau_k}\cos(\omega_k h-\phi_k)$ have learned time constants and frequencies, start as six pure decays and
-sixteen harmonics of the day, and are shared by all variables and windows. What the data select is the input matrix,
+The innovation excites modes that decay. What it leaves behind goes on as a linear response, shared by all variables,
 \begin{equation}
-  \hat y_n(h)\mathrel{+}=\sum_{p=1}^{8} a_{np}(h)\sum_k G_k(h)\,\bigl(B_p\,r_n\bigr)_k .
-  \label{eq:select}
+  \hat y_n(h)\mathrel{+}=\sum_{l}\Bigl(W_{hl}+\sum_{i=1}^{16}\sum_{c}G_{hi}\,\varphi_c\,B_{icl}\Bigr)\,z_n(l),
+  \label{eq:response}
 \end{equation}
-This is the selection of Mamba on another time scale: there every token has its own $B$, here every variable and every
-part of the horizon has its own mixture of eight matrices $B_p$, after which the state runs freely.
-
-The choice $a_{np}$ is made by one Mamba-3 layer with 32 channels. Its tokens are the patches of the window followed by
-two or four segments of the horizon, which start from the carried state on that segment, a linear summary of the window
-and the time of day and week. A row-normalized matrix mixes the variables, then the layer scans along time. Only the
-states at the future segments are used: a linear map turns them into $a_{np}$ and another one into an additive
-correction.
+where $\varphi$ contains the first four harmonics of the day and the first two of the week at the forecast origin. The first part is the same at any
+time. In the second part the input matrix rotates with the clock: what follows a deviation at noon is not what follows it at
+midnight. The window also enters as a second copy, cut off at its mean absolute deviation, which tells a lasting deviation from a single peak.
 
 \subsection{Leaders Write into the States of Their Followers}
 \label{sec:exchange}
 
 \begin{proposition}[A delay is a rotation]
 \label{prop:delay}
-Let the state $s$ of a leader reproduce its window backwards from the origin, $r_j(L-u)=\re\sum_k c_k\lambda_k^{-u}s_k$ for
-$0\le u<L$, and let a follower repeat the leader with gain $a$ and delay $d\le L$, $r_n(t)=a\,r_j(t-d)$. Then
+Let the state $s$ of a leader reproduce its window backwards from the origin, $z_j(L-u)=\re\sum_k c_k\lambda_k^{-u}s_k$ for
+$0\le u<L$, and let a follower repeat the leader with gain $a$ and delay $d\le L$, $z_n(t)=a\,z_j(t-d)$. Then
 \begin{equation}
-  r_n(L+h)=\re\sum_k\bigl(a\,\lambda_k^{-d}c_k\bigr)\lambda_k^{h}s_k,\qquad 1\le h\le d .
+  z_n(L+h)=\re\sum_k\bigl(a\,\lambda_k^{-d}c_k\bigr)\lambda_k^{h}s_k,\qquad 1\le h\le d .
 \end{equation}
 The follower's horizon is the free run of the leader's state with output weights $a\lambda_k^{-d}c_k$. For undamped modes
 $\lambda_k^{-d}=e^{-i\omega_kd}$ is a rotation and preserves the norm of the weights. For modes that do not rotate it is
@@ -109,51 +84,72 @@ the factor $e^{d/\tau_k}$, which grows exponentially with the delay.
 \end{proposition}
 This is the shift theorem of Fourier analysis, read as a statement about states. \Cref{app:delay} gives the short proof and
 shows that undamped modes with $\omega_k=2\pi k/(L+H)$ satisfy the assumption for every window. Three things follow. No alignment step is needed: the lead--lag
-relation of a pair is a set of output weights, which gradient descent finds without rounding a delay to whole steps. The
+relation of a pair is a set of output weights, which a regression finds without rounding a delay to whole steps. The
 state has to rotate: with a budget of 16 real state numbers, decaying modes capture \val{mem.decay.16}\% of the impulse
 response of a delay of 16 steps and \val{mem.decay.48}\% for 48 steps, rotating modes \val{mem.rot.16}\% and
-\val{mem.rot.48}\% (\cref{app:delay}). And the exchange belongs to the forecast origin, where $s(L)$ is available.
+\val{mem.rot.48}\% (\cref{app:delay}). And the relation belongs to the forecast origin, where $s(L)$ is available. The model uses it in three forms.
 
-\paragraph{The level is part of the state.} Forecasters usually subtract the mean of every window from every variable, so that a
-drifting level does no harm. For the followers this mean is lost, although a deep low over Chicago shows in the level of its window as much as in the
-shape. Leaders can therefore pass on their level as well, $z_j(t)=\ell_j+r_j(t)$, which we use on air pressure and on the synthetic series;
-elsewhere $z_j=r_j$ (\cref{app:model}). The own level of a variable dies out like $e^{-\delta_nh/L}$ with a learned $\delta_n$.
-We use three forms of the exchange.
-
-\paragraph{Shared exchange.} One response $g\in\R^{H\times L}$ for all pairs and a row-normalized matrix $A$,
-$\hat y_n(h)\mathrel{+}=\sigma_n\sum_jA_{nj}\sum_l g_{hl}\,z_j(l)$. It scales to hundreds of variables, but all pairs
-share one delay profile.
-
-\paragraph{Pairwise transfer functions.} For up to a few dozen variables, every pair has its own output weights,
+\paragraph{Transfer functions.} Every variable has eight candidate leaders, those with the largest partial correlation of
+$z_n(t)$ with an earlier $z_j(t-\tau)$, given $z_n(t-\tau)$. The states of the candidates $\mathcal{K}_n$ and of the variable itself drive the
+horizon with weights of their own,
 \begin{equation}
-  \hat y_n(h)\mathrel{+}=\sum_{q=1}^{4}G_q(h)\sum_{j}\sum_{k=1}^{5}C_{qknj}\,s_{jk}(L).
+  \hat y_n(h)\mathrel{+}=\sum_{q=1}^{16}G_{hq}\sum_{j\in\{n\}\cup\mathcal{K}_n}\sum_{k=1}^{7}C_{qknj}\,s_{jk}(L).
   \label{eq:pair}
 \end{equation}
-The state $s_j(L)$ consists of the last value of $z_j$ and its changes over 1, 3, 6 and 12 steps, which
-is enough for smooth series and delays that are not much longer (\cref{app:states}). Every pair thus has its own delay, sign and width.
+The state $s_j(L)$ holds the last value of $z_j$ and its means over the 2, 3, 6, 12, 24 and 48 steps before it, each window
+starting where the previous one ends: the older a value, the less its exact position matters. Every pair thus has its own delay, sign and width.
 
 \paragraph{Selected delays.} When delays drift, fixed weights can only average over them. In Mamba-3 the rotation angle is
-selected by the input. The counterpart is a distribution over the delays of every pair,
+selected by the input. The counterpart is the posterior of the delay given the window,
 \begin{align}
-  u_n(t)&=\sum_ja_{nj}\sum_{\tau}w_{nj}(\tau)\,z_j(t-\tau),\label{eq:delay}\\
-  w_{nj}(\tau)&=\softmax_{\tau}\bigl(\pi_{nj}(\tau)+\beta_{nj}\,\rho_{nj}(\tau)\bigr).\nonumber
+  u_n(t)&=\sum_{j\in\mathcal{K}_n}a_{nj}\sum_{\tau=0}^{48}w_{nj}(\tau)\,z_j(t-\tau),\label{eq:delay}\\
+  w_{nj}(\tau)&=\softmax_{\tau}\Bigl(\log\pi_{nj}(\tau)-\tfrac{m}{2}\log\bigl(1-\rho_{nj}(\tau)^2\bigr)\Bigr).\nonumber
 \end{align}
-After the origin, $z_j$ is continued by its own free response. What the leaders
-explain in the horizon is added to the forecast, $\hat y_n(h)\mathrel{+}=u_n(L+h)$. What they explain in the window is
-subtracted from $z_n$, so that the follower's own responses continue only the rest. The evidence $\rho$ for a delay is
-the normalized value of one more state,
+The second term is the log-likelihood of a linear regression of the follower on the delayed leader with unknown gain and noise: $\rho_{nj}(\tau)$
+is their correlation, a state with a forgetting time of 48 steps, and $m$ starts as the number of steps that it remembers. After the origin, $z_j$ is
+continued by its own free response. What the leaders explain in the horizon, $u_n(L+h)$, is added to the forecast. What they explain in the window is
+subtracted from $z_n$, so that \cref{eq:response} continues only the rest.
+
+\paragraph{Exchange.} What all variables have in common, a front of clouds over many solar plants, has no single
+leader. All variables therefore exchange their states through one response $g$,
+$\hat y_n(h)\mathrel{+}=\sigma_n\sum_jP_{nj}\sum_l g_{hl}\,z_j(l)$, where the rows of $P$ are positive and sum to one.
+
+\subsection{The Input Matrix Is Selected}
+\label{sec:select}
+
+The last response is selective. The modes
+$G_k(h)=e^{-h/\tau_k}\cos(\omega_k h-\phi_k)$ have learned time constants and frequencies, start as six pure decays and
+four modes for each of the first four harmonics of the day, and are shared by all variables and windows. What the data select is the input matrix,
 \begin{equation}
-  c_{nj}(\tau;t)=e^{-1/T}\,c_{nj}(\tau;t-1)+z_n(t)\,z_j(t-\tau),
-  \label{eq:evidence}
+  \hat y_n(h)\mathrel{+}=\sum_{p=1}^{8} a_{np}(h)\sum_k G_k(h)\,\bigl(B_p\,z_n\bigr)_k .
+  \label{eq:select}
 \end{equation}
-with a forgetting time of $T=48$ steps. For Gaussian noise, $w$ is the posterior of the delay, with
-evidence that fades because the delay may change. Like the seasonal state, $c$ can start from zero in every window or
-never be reset. The prior $\pi$, the sharpness $\beta$ and the
-gains $a$ are trained, starting from values that the training part provides.
+This is the selection of Mamba on another time scale: there every token has its own $B$, here every variable and every
+part of the horizon has its own mixture of eight matrices $B_p$, after which the state runs freely.
+The choice $a_{np}\in(-1,1)$ is made by one Mamba-3 layer with 32 channels. Its tokens are the eight patches of the window followed by
+four segments of the horizon, which start from the carried state on that segment, a linear summary of the window
+and the time of day and week. A row-normalized matrix mixes the variables, then the layer scans along time, over the forecast origin. Only the
+states at the future segments are used: a linear map turns them into $a_{np}$ and another one into an additive
+correction.
+
+\subsection{One Rule Instead of Settings}
+\label{sec:rule}
+
+A model that is used on oil temperatures, exchange rates and 862 road sensors needs parts of different strength. The usual way is a
+configuration for every data set. We use one configuration and let the training part decide how strong each part is, by the same rule everywhere. All
+parts except the exchange and the selection are linear in the window, given the clock and the delays. They are ridge regressions on what the parts before them leave over.
+The strength of every penalty is chosen by cross-validation over five blocks of the training part. Windows that reach
+into the block that is left out are not used. Among the penalties whose error is within one standard error of the best, the largest is
+taken \citep{breiman1984cart}. A variable gets weights of its own, for its states, its leaders or their delays, only if this lowers the error on the
+blocks that were left out by more than two standard errors. How many variables have leaders is therefore a result and not a setting
+(\cref{tab:found}).
 
 \subsection{Training}
 \label{sec:training}
 
-As in OLinear, the loss is the absolute error weighted with $h^{-1/2}$. We use Adam with a cosine schedule for 5 to 8
-epochs and keep the epoch with the lowest validation MAE. Settings differ between data sets in a few switches that were
-chosen on the validation split, for example whether the calendar state is used at all; \cref{app:config} lists them.
+After the regressions, all parameters are trained together. As in OLinear, the loss is the absolute error weighted with $h^{-1/2}$. The penalties that the
+rule has chosen stay in the loss, so what the training part could not support does not come back through gradient descent (\cref{app:closed}). We use Adam with a
+learning rate of $10^{-3}$, a linear warm-up and a cosine decay, for 6 epochs of at most 500 steps. A step uses about 2048 series, that is 4 to 32 windows
+depending on the number of variables. We keep a running average of the weights and take the epoch with the lowest
+validation MAE. It replaces the closed form only if it is better by more than two standard errors, now over non-overlapping blocks of the validation part.
+All of this is the same for every data set and every horizon (\cref{app:config}).

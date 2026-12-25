@@ -1,7 +1,8 @@
 """Published results with a look-back of 96 steps: test MSE and MAE averaged over the four horizons (96 to 720 steps, PEMS
 12 to 96).  None was rerun.  `source` names the table the numbers were copied from.  `checked` says how: "table" = read off
 that table while this draft was written; "companion" = taken over from tables/src/reported.py of the companion paper
-repository, where they were copied from the named table, and only checked in part here.  Check these again before submission.
+repository, where they were copied from the named table, and only checked in part here; "search" = quoted by a search engine
+from the named paper, which could not be opened itself.  Check the last two kinds again before submission.
 """
 
 NAMES = ("ETTh1", "ETTh2", "ETTm1", "ETTm2", "Weather", "Exchange", "ECL", "Traffic", "Solar", "PEMS04", "PEMS08")
@@ -13,6 +14,10 @@ def rows(*pairs):
 
 # (label, citation key, venue, source, checked, {data set: (MSE, MAE)})
 BASELINES = [
+    # Exchange and PEMS04 could not be found in the same way
+    ("vLinear", "vlinear2026", "arXiv'26", "vLinear (arXiv 2601.13768), main table", "search", rows(
+        (0.416, 0.420), (0.358, 0.385), (0.369, 0.378), (0.268, 0.310), (0.233, 0.256), None, (0.153, 0.245),
+        (0.440, 0.252), (0.209, 0.226), None, (0.111, 0.195))),
     ("OLinear", "yue2025olinear", "NeurIPS'25", "OLinear (arXiv 2505.08550), Tables 1 and 15", "table", rows(
         (0.424, 0.424), (0.367, 0.388), (0.374, 0.377), (0.270, 0.313), (0.237, 0.260), (0.355, 0.399), (0.159, 0.248),
         (0.451, 0.247), (0.215, 0.217), (0.091, 0.190), (0.113, 0.194))),
@@ -32,7 +37,4 @@ BASELINES = [
     ("S-Mamba", "wang2025smamba", "2025", "S-Mamba (arXiv 2403.11144), Tables 2 to 4", "table", rows(
         (0.455, 0.450), (0.381, 0.405), (0.398, 0.405), (0.288, 0.332), (0.251, 0.276), (0.367, 0.408), (0.170, 0.265),
         (0.414, 0.276), (0.240, 0.273), (0.103, 0.211), (0.148, 0.224))),
-    ("iTransformer", "liu2024itransformer", "ICLR'24", "S-Mamba (arXiv 2403.11144), Tables 2 to 4", "table", rows(
-        (0.454, 0.447), (0.383, 0.407), (0.407, 0.410), (0.288, 0.332), (0.258, 0.278), (0.360, 0.403), (0.178, 0.270),
-        (0.428, 0.282), (0.233, 0.262), (0.111, 0.221), (0.150, 0.226))),
 ]

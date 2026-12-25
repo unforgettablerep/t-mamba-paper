@@ -34,31 +34,34 @@ attainable gain, aligning it inside the window at most \val{pos.lb.max}\%, and i
 enters before or after the scan. On measured air pressure, even the best place lowers the error by only \val{pos.noaa.max}\%:
 the forecaster has compressed the window into one token per variable, and the time axis on which a delay could act is gone.
 
-The second question leads to \model{} (\cref{sec:method}). Every part follows from a property of the state-space
-recursion:
+The second question leads to \model{}, for time-lag Mamba (\cref{sec:method}). Every part follows from a property of the
+state-space recursion:
 \begin{itemize}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
-  \item \emph{The state need not be reset.} Undamped modes that follow the calendar are already running when a window
-    starts. The window only corrects them, with an observer gain in closed form.
+  \item \emph{The state is already running.} Undamped modes that follow the calendar, and the level, do not start with the
+    window. The window only corrects them, with an observer gain in closed form.
   \item \emph{The state keeps running.} After the last observation it evolves freely, which gives all steps of the horizon
     at once.
   \item \emph{The state rotates, and a delay is a rotation} (\cref{prop:delay}). Lead--lag is therefore an exchange of
     states at the forecast origin: leaders write their states into the running states of their followers.
-  \item \emph{The parameters are selected by the input.} The data select the input matrix, whether the carried state is
-    kept or replaced, and, where delays drift, the delay.
+  \item \emph{The parameters are selected by the input.} The data select the input matrix and, where delays drift, the delay.
 \end{itemize}
+Data sets differ in what they contain. Exchange rates have no calendar, the level of a transformer load drifts, and
+most sensors of a road network move at the same time. The usual answer is a set of hyperparameters for every data set. \model{}
+uses one configuration for all of them. Its linear parts are identified in closed form, and one
+cross-validation rule on the training part decides how strong each of them is, down to zero.
 
 Our contributions are the following.
 \begin{enumerate}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
   \item A controlled study of where lead--lag information should enter a Mamba forecaster, measured against the optimal
     predictor of the generating process.
-  \item The state exchange. On synthetic series it recovers \val{syn.sel.fixed}\% (fixed delays) and
+  \item An exchange of states at the forecast origin with transfer functions, selected delays and a part that all variables
+    share. On synthetic series it recovers \val{syn.sel.fixed}\% (fixed delays) and
     \val{syn.sel.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
-    delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead. What a leader
-    passes on must include its level, which the usual normalization of every window removes.
-  \item A forecaster that is on a par with the strongest baselines on average over \val{main.count} benchmarks with a
-    look-back of 96 steps, trained on four CPU cores, and a second protocol in which the state is never reset.
-  \item An ablation that includes the negative results: most of the gain comes from the carried state, the observer and
-    the selection of the input matrix, and at most \val{abl.scan.max}\% from the Mamba-3 scan that makes this selection.
+    delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
+  \item A forecaster with one configuration, trained on four CPU cores, that is on a par with OLinear on average over
+    \val{main.count} benchmarks with a look-back of 96 steps. Against vLinear, the successor of OLinear from 2026, its MSE is \val{main.vl.mse.words}.
+  \item An ablation that includes the negative results. The calendar is essential for electricity and road traffic, the relations pay where something travels, the selected
+    input matrix helps on \val{parts.selection.up} of the \val{main.count} sets, and the kind of the Mamba-3 scan hardly matters.
 \end{enumerate}

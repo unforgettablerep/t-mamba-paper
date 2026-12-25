@@ -1,6 +1,6 @@
-%% CarryMamba: draft in the ICML format (icml2026.sty; replace it with the next year's style file when it is published).
+%% T-Mamba: draft in the ICML format (icml2026.sty; replace it with the next year's style file when it is published).
 %% Build: latexmk -pdf main.tex
-%% Every number in the text (\val{...}) and every table is written by tables/src/make_tables.py from results/*.jsonl.
+%% Every number in the text (\val{...}) and every table is written by tables/src/make_tables.py from results/.
 
 \documentclass{article}
 
@@ -25,7 +25,7 @@
 \newtheorem{proposition}{Proposition}
 
 % ------------------------------------------------------------------------------------------------ names and notation
-\newcommand{\model}{CarryMamba}                              % the name of the method; change it here only
+\newcommand{\model}{T-Mamba}                                 % the name of the method; change it here only
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\C}{\mathbb{C}}
 \newcommand{\T}{^{\top}}
@@ -37,7 +37,7 @@
 \newcommand{\pend}{\textcolor{black!30}{--}}                 % a run that is still missing
 \newcommand{\val}[1]{\ifcsname val@#1\endcsname\csname val@#1\endcsname\else\textbf{??#1??}\fi}
 \input{tables/numbers}
-\hyphenation{Carry-Mamba O-Linear}
+\hyphenation{T-Mamba O-Linear}
 
 \icmltitlerunning{Exchange States, Not Tokens: Lead--Lag Forecasting with a Carried Mamba State}
 
@@ -71,8 +71,8 @@
 \section*{Impact Statement}
 This paper presents work whose goal is to advance the field of machine learning, here the forecasting of multivariate
 time series such as electricity load, road traffic and weather. All data are public measurements of physical systems and
-contain no personal information. Forecasts that guide the operation of such systems should be monitored: a state that is
-carried for a long time can be wrong when a system changes, which is why the model contains a mechanism that resets it.
+contain no personal information. Forecasts that guide the operation of such systems should be monitored: a calendar that was
+identified in the past can be wrong after a system has changed.
 
 \bibliography{references}
 \bibliographystyle{icml2026}

@@ -1,0 +1,29 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[t]
+\caption{Change of the test errors in \% when one of the three main parts is removed: shortest horizon on all sets, and longest horizon on the sets of \cref{tab:ablation}. Geometric mean in the last row of each block. One seed.}
+\label{tab:parts}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lr cc cc cc@{}}
+\toprule
+ & & \multicolumn{2}{c}{no calendar} & \multicolumn{2}{c}{no relations} & \multicolumn{2}{c}{no selection} \\
+data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE \\
+\midrule
+ETTh1 & 96 & $-$1.7 & $-$1.1 & $+$0.2 & $+$0.2 & $+$2.8 & $+$1.2 \\
+ETTh2 & 96 & $-$0.9 & $-$1.8 & $+$0.1 & $+$0.2 & $+$0.0 & $+$0.0 \\
+ETTm1 & 96 & $+$0.4 & $-$0.3 & $+$0.3 & $-$0.0 & $+$3.8 & $+$4.1 \\
+ETTm2 & 96 & $+$4.0 & $-$0.6 & $+$1.5 & $+$0.2 & $+$1.9 & $+$1.5 \\
+Weather & 96 & $-$2.0 & $-$1.9 & $+$1.7 & $+$0.7 & $+$1.9 & $+$6.9 \\
+Exchange & 96 & $+$0.0 & $+$0.0 & $+$0.0 & $+$0.0 & $+$0.0 & $+$0.0 \\
+ECL & 96 & $+$23.2 & $+$12.6 & $+$1.0 & $+$0.6 & $+$2.8 & $+$1.6 \\
+Traffic & 96 & $+$2.1 & $+$17.2 & $-$0.2 & $+$0.2 & $+$0.2 & $+$2.6 \\
+Solar & 96 & $-$7.9 & $-$0.5 & $+$9.2 & $+$4.4 & $-$4.2 & $-$1.4 \\
+PEMS04 & 12 & $+$15.6 & $+$10.7 & $+$3.1 & $+$1.9 & $+$1.8 & $+$1.2 \\
+PEMS08 & 12 & $-$2.0 & $+$3.6 & $-$7.6 & $+$0.1 & $+$1.7 & $+$2.4 \\
+mean & & $+$2.5 & $+$3.3 & $+$0.8 & $+$0.8 & $+$1.1 & $+$1.8 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

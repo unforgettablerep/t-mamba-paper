@@ -6,14 +6,14 @@
 
 \paragraph{Proof of \cref{prop:delay}.} Let $1\le h\le d\le L$ and $u=d-h$, so that $0\le u<L$. The follower at step $L+h$ is
 \begin{equation*}
-  r_n(L+h)=a\,r_j(L+h-d)=a\,r_j(L-u)=a\,\re\sum_kc_k\lambda_k^{-u}s_k=\re\sum_k\bigl(a\,\lambda_k^{-d}c_k\bigr)\lambda_k^{h}s_k .
+  z_n(L+h)=a\,z_j(L+h-d)=a\,z_j(L-u)=a\,\re\sum_kc_k\lambda_k^{-u}s_k=\re\sum_k\bigl(a\,\lambda_k^{-d}c_k\bigr)\lambda_k^{h}s_k .
 \end{equation*}
 With $\lambda_k=e^{-1/\tau_k+i\omega_k}$ the factor is $\lambda_k^{-d}=e^{d/\tau_k}e^{-i\omega_kd}$. Its modulus is 1 for undamped modes
 ($\tau_k=\infty$) and $e^{d/\tau_k}$ otherwise. \hfill$\square$
 
 \paragraph{The assumption can be met.} Let $T=L+H$ and take the undamped modes $\omega_k=2\pi k/T$, $k=0,\dots,T-1$, with
-$B_k=1$. After the window the state is $s_k(L)=\sum_{l=1}^{L}\lambda_k^{L-l}r_j(l)$, the discrete Fourier transform of the
-window extended by zeros. With $c_k=1/T$ the inverse transform gives $\sum_kc_k\lambda_k^{-u}s_k=r_j(L-u)$ for $0\le u<L$, that is, every
+$B_k=1$. After the window the state is $s_k(L)=\sum_{l=1}^{L}\lambda_k^{L-l}z_j(l)$, the discrete Fourier transform of the
+window extended by zeros. With $c_k=1/T$ the inverse transform gives $\sum_kc_k\lambda_k^{-u}s_k=z_j(L-u)$ for $0\le u<L$, that is, every
 window is reproduced exactly. The free run then returns the leader delayed by $d$, for every $d$ up to $L$. For $h>d$ the same sum
 gives zero: a delay carries $d$ steps of information across the origin and no more. What follows is a matter of the
 leader's own forecast, which is why \cref{eq:delay} continues the leader with its free response.
@@ -26,20 +26,47 @@ no better than 16. This is the reason to use the complex state of Mamba-3 for le
 
 \input{tables/memory}
 
-\subsection{The Observer Gain}
-\label{app:gain}
+\subsection{The Closed Form}
+\label{app:closed}
 
-Let $\alpha$ and $\alpha'$ be the amplitudes of the calendar state in a window and in the horizon after it, measured as deviations from 1 by
-the ratio $\inner{x-\bar x}{\tilde m}/\inner{\tilde m}{\tilde m}-1$. The best linear prediction of $\alpha'$ from $\alpha$ is $K\alpha$ with
-$K=\mathrm{Cov}(\alpha',\alpha)/\mathrm{Var}(\alpha)$. In \cref{eq:observer}, the weight of the window is $\inner{\tilde m}{\tilde m}/(\inner{\tilde
-m}{\tilde m}+\kappa)$. Setting it equal to $K$ gives
+The parts are identified in the order in which they act, each on what the parts before it leave over. The training part is cut into five blocks.
+
+\paragraph{Calendar.} The coefficients come from a ridge regression on the cosines and sines of 84 harmonics of the week and a constant, with a penalty
+of $10^{-3}$ per step. Let $c^{(b)}_{kn}\in\R^2$ be the cosine and sine coefficient of harmonic $k$ in block $b$ alone, and $c^{(<b)}_{kn}$ that of all
+blocks before it. The gain is the regression of the first on the second,
 \begin{equation}
-  \kappa_n=\frac{1-K_n}{K_n}\,\inner{\tilde m_n}{\tilde m_n} .
+  \pi_{kn}=\frac{\sum_{b=2}^{5}c^{(<b)}_{kn}\cdot c^{(b)}_{kn}}{\sum_{b=2}^{5}c^{(<b)}_{kn}\cdot c^{(<b)}_{kn}},\quad\text{restricted to }[0,1].
 \end{equation}
-We estimate $K_n$ from 2000 windows of the training part, weight each by the energy of $\tilde m_n$ in it, and restrict it to $[0.02,0.98]$. The value is the
-start of $\kappa_n$, which is then trained with all other parameters. \Cref{eq:observer} is the posterior mean of $g_n$ if the prior is
-Gaussian with mean $g_n^0$ and the ratio of the noise to the prior variance is $\kappa_nL$, so the update is that of a Kalman filter that
-treats the window as one vector observation.
+A harmonic that has the same phase in every block gets a gain close to 1, one whose phase changes from block to block a gain close to 0. A window from block $b$ sees a calendar
+that was fitted to the four other blocks, a validation or test window the calendar of the whole training part. Gradient descent may change the coefficients of a harmonic only in proportion to its gain.
+
+\paragraph{Observer.} The windows of block $b\ge2$ are seen with the calendar of the blocks before it. For each of them we compute the amplitude of the calendar in the window and in the horizon.
+The prior mean $g^0_n$ is the regression coefficient of the horizons on the calendar, restricted to $[0,1]$: an amplitude that has grown over the training part is followed by the
+window, but not extrapolated. The weight $\kappa_n$ is the one of 61 values between $10^{-3}$ and $10^{3}$ times the mean power
+of $\tilde m_n$ for which \cref{eq:observer} forecasts the horizons best. \Cref{eq:observer} is the posterior mean of $g_n$ if the prior is Gaussian with mean $g^0_n$ and the ratio of the
+noise to the prior variance is $\kappa_nL$, so the update is that of a Kalman filter that treats the window as one vector observation.
+
+\paragraph{Level.} On the same windows, the rate $\delta_n$ is the one for which $e^{-\delta_nh/L}$ is closest to the regression of $x_n(L+h)-m_n(L+h)$ on $\ell_n$, over
+all steps $h$. The decay rate of an Ornstein--Uhlenbeck process that is observed for a time $T$ has the asymptotic standard error $\sqrt{2\delta/T}$. A rate that is less than two standard errors away from zero cannot be
+told from a drift and counts as $\delta_n=0$. The block has to contain at least eight time constants. The smallest rate of the four blocks is used. A level that lies
+beyond all levels of the training part is taken for a lasting change: its decay fades out between one and two times this range.
+
+\paragraph{Regressions.} The free response of \cref{eq:response} is a ridge regression of the horizons on the products of the innovation and $(1,\varphi)$. It has two penalties, one for the constant part
+and one for the part that depends on the clock, which is then reduced to rank 16 by a singular value decomposition. For the relations, the 16 responses $G$ of \cref{eq:pair} are the principal directions of the
+products of states and horizons over all pairs. The weights $C$ and the gains $a$ of \cref{eq:delay} then follow for every variable from one joint regression on its own states, those of its eight candidates and the eight
+delayed candidates. A delayed leader is a regressor with two effects: it adds its continuation to the horizon and takes away what the follower would have made of the explained part of its window.
+The prior $\pi_{nj}(\tau)$ is the mean of the posteriors over windows of the training part.
+
+\paragraph{The rule.} The products are summed separately for the windows inside each block and for those that reach into the next one. A fit without block $b$ uses neither the windows of $b$ nor those that overlap
+with it. There are 13 penalties, between 100 and $10^{-4}$ times the power of the regressors. The candidates are ordered from simple to complex: for each part of the free response the penalties from the largest to the smallest; for the relations, own states only,
+with leaders, and with delayed leaders, each with all penalties. The first candidate whose error on the left-out blocks is within one standard error of the best is taken, where the standard error is that of the difference over the five blocks.
+For the relations this choice is made for every variable, and it counts only if it lowers the error by more than two standard errors; otherwise the variable gets no weights of its own. All of this needs one pass over
+about $10^6$ series and no gradient. The sums and the solutions are computed in double precision, because series as smooth as air pressure ask for very small penalties.
+
+\paragraph{Penalties in the training.} The regressions minimize squared errors, the training minimizes absolute errors. Near an error of size $\varsigma$, $|e|$ changes like $e^2/2\varsigma$. A penalty $\nu\|w\|^2$ that belongs to
+the squared error of one window and one variable therefore enters the loss as $\nu\|w\|^2/2\varsigma$, with the weight $h^{-1/2}$ of its step. For $\varsigma$ we take the mean absolute residual of the closed form that a normal distribution would have, 0.8
+times its root mean square, for every step of the free response and for every variable of the relations. If the errors are small, the closed form is then the minimum of the loss as well, and training moves
+away from it only as far as the data outweigh the prior.
 
 \subsection{What the Best Possible Forecast in \texorpdfstring{\cref{tab:placement}}{Table 1} Means}
 \label{app:optimum}
@@ -56,59 +83,39 @@ are overstated by at most \val{syn.over}\% of their value.
 \section{Details of the Model}
 \label{app:model}
 
-\paragraph{Parts not mentioned in the text.} (i) \emph{Level.} The forecast of the level is $\bar x_n+\ell_n(e^{-\delta_nh/L}-1)$ with a learned rate
-$\delta_n$, so that an innovation of the level can die out. This is switched off for the ETT sets and Exchange, whose levels drift. The level is
-exchanged between the variables on air pressure and on the synthetic series only. There $\delta_n$ starts from the value for which $e^{-\delta_nh/L}$ is closest to
-the regression of $x_n(L+h)$, relative to the carried state, on $\ell_n$; elsewhere it starts at zero. (ii) \emph{Input gate.} On Traffic, additional responses see the innovation cut at 0.5 and 1.5
-times its mean size, which limits the influence of a single jam. (iii) \emph{Scale.} Windows on Traffic whose root mean square exceeds two training standard deviations
-are divided by it before the model and multiplied after it. (iv) \emph{Censoring.} Solar plants rest at zero at night. The forecast is the maximum of the state
-and the resting level, with a small slope below it during training. (v) \emph{Low rank.} On Weather, whose variables are of different kinds, every variable has a deviation of rank 4 from the shared response $W$. (vi) \emph{Clock.} On Solar in the reset protocol, the
-selection depends on the time of day only. (vii) \emph{Short horizons.} Below 48 steps the selected responses have free weights
-instead of modes, because there are fewer steps than modes to learn. (viii) \emph{Bounded choice.} On PEMS the choice $a_{np}$ passes through a hyperbolic tangent.
+\paragraph{Parts not mentioned in the text.} (i) \emph{Floor.} Solar plants rest at zero at night. If a variable spends more than 2\% of the training part at its minimum, the forecast is the maximum of the state
+and this value, with a small slope below it during training. (ii) \emph{Large values.} The relations see the innovation cut off at five training standard deviations. (iii) \emph{Start values.}
+The regressions of \cref{app:closed} give all start values except those of the exchange, whose scales $\sigma_n$ start at zero, and of the selection, whose two output maps start at zero. Training therefore starts from the forecast of the
+closed form. (iv) \emph{Units.} The weights of the exchange are stored in units of $1/4$, because Adam changes all numbers by similar steps and these have to go further. (v) \emph{Slow series.} Harmonics and modes above the Nyquist
+frequency are left out, which matters only for daily exchange rates.
 
-\paragraph{Start values.} The calendar state, the weights of the seasonal states, the observer gain and the prior of the selected delays
-are computed in closed form from the training part. The responses $W$ and the output weights $C$ of the exchange start at zero, so that training
-starts from the forecast of the carried state.
-
-\paragraph{Selected delays.} The forgetting time $T=48$ in \cref{eq:evidence} was chosen among 24, 48, 96 and 192 steps by the validation error on
-the first two synthetic sets of each regime, with the never-reset state. The other values are up to 4\% worse on drifting delays and within 1\% on
-fixed ones. During training the recursion is not run step by step: $c$ is evaluated in closed form with a fast Fourier transform, over the window or, if it is never
-reset, over the last $5T$ steps. In operation, one observation costs one multiplication for every pair and delay.
+\paragraph{Selected delays.} The correlation $\rho_{nj}(\tau)$ in \cref{eq:delay} is that of $z_n(t)$ and $z_j(t-\tau)$ with weights $e^{-(L-t)/48}$. It is evaluated with a fast Fourier transform for all delays at once, and the sum over the
+delays is a product of spectra: every mode of the leader is rotated by the transform of $w$. In operation the same correlation is a state that one observation updates with one multiplication for every pair and delay.
 
 \paragraph{Mamba-3.} We implemented the layer after the paper and its official code \citep{lahoti2026mamba3}, in the variant with one input and one output per
 channel: exponential-trapezoidal discretization and complex states, with step size, decay, rotation, $B$ and $C$ computed from the token. A small C++ kernel performs the scan and its gradient on the CPU. An equivalent closed form in PyTorch serves as reference,
 and both agree to four decimals in the forecast.
 
-\paragraph{Settings.}
+\paragraph{Configuration.}
 \label{app:config}
-\Cref{tab:config} lists the settings that differ between data sets. The rest is the same everywhere: 32 channels, one layer,
-state size 8, 8 matrices $B_p$, Adam, cosine schedule per epoch, gradient steps on random windows. The learning rate of the linear
-responses and of the shared exchange is four times the listed one. The validation split decided every switch except one: on ETTh1 it prefers the level term,
-and the setting follows the other ETT sets, for which it does not.
+\Cref{tab:config} lists all hyperparameters. They are the same for every data set, every horizon, the synthetic series and the air pressure. What follows from the data are the length of a day in steps, the number of variables and the number of windows.
 
 \begin{table}[t]
-\caption{Settings by data set. Selector: whether the Mamba-3 layer and what it selects are used in the reset protocol. In the never-reset
-protocol the calendar state is always used, and ETTh2 and Solar use the selector as well. Level: whether an innovation of the level dies out over the horizon,
-and whether the leaders pass it on (exchanged).}
+\caption{The configuration of \model{}, for all data sets and horizons.}
 \label{tab:config}
 \begin{center}
 \begin{small}
-\begin{tabular}{@{}lccccccccc@{}}
+\begin{tabular}{@{}lp{0.78\linewidth}@{}}
 \toprule
- & calendar & selector & exchange & level & reset & learning rate & batch & epochs & steps per epoch \\
-\midrule
-ETTh1 & no & yes & shared & no & no & $5\cdot10^{-4}$ & 32 & 6 & 200 \\
-ETTh2 & no & no & shared & no & no & $5\cdot10^{-4}$ & 32 & 6 & 200 \\
-ETTm1 & yes & yes & shared & no & no & $10^{-3}$ & 32 & 8 & 400 \\
-ETTm2 & yes & yes & shared & no & no & $3\cdot10^{-4}$ & 32 & 8 & 400 \\
-Weather & yes & yes & pairwise & yes & no & $10^{-3}$ & 16 & 8 & 400 \\
-Exchange & no & no & none & no & no & $10^{-3}$ & 32 & 8 & 400 \\
-ECL & yes & yes & shared & yes & yes & $2\cdot10^{-3}$ & 8 & 5 & 1000 \\
-Traffic & yes & yes & shared & yes & yes & $2\cdot10^{-3}$ & 4 & 5 & 1000 \\
-Solar & yes & no & shared & yes & no & $2\cdot10^{-3}$ & 8 & 5 & 1000 \\
-PEMS & yes & yes & shared & yes & no & $2\cdot10^{-3}$ & 8 & 5 & 1000 \\
-Air pressure & no & no & pairwise & exchanged & no & $2\cdot10^{-3}$ & 32 & 8 & 400 \\
-Synthetic & no & no & varies & exchanged & no & $2\cdot10^{-3}$ & 32 & 6 & 150 \\
+look-back & 96 steps \\
+calendar & 84 harmonics of the week, five blocks \\
+clock $\varphi$ & four harmonics of the day, two of the week \\
+free response & second copy of the window cut off at its mean absolute deviation; rank 16 for the part that depends on the clock \\
+relations & eight candidate leaders, seven states each, 16 shared responses; delays 0 to 48 steps, forgetting time 48 steps \\
+selection & one Mamba-3 layer, 32 channels, state size 8, eight patches of 12 steps, four segments of the horizon; 8 matrices, 22 modes, dropout 0.1 \\
+training & Adam, learning rate $10^{-3}$, linear warm-up over 20\% of the steps, cosine decay; 6 epochs of at most 500 steps \\
+batch & 2048 series: 32 windows for up to 64 variables, 4 for more than 409 \\
+choice & running average of the weights (0.99), epoch with the lowest validation MAE; closed form if this is not better by two standard errors \\
 \bottomrule
 \end{tabular}
 \end{small}
@@ -161,20 +168,31 @@ changes by $-1$, 0 or 1 every 30 steps. The columns are shuffled, so a model can
 \subsection{All Horizons and Seeds}
 \label{app:cost}
 
+\input{tables/found}
+
 \input{tables/full}
 
-\Cref{tab:full} gives the errors at every horizon, the number of parameters and the training time. The times were measured
-while four to five runs shared the four cores of the machine, one thread per run. TimeFilter reports the PEMS sets averaged over 12, 24 and
+\Cref{tab:full} gives the errors at every horizon, also those of the closed form before any gradient descent, the number of parameters and the training time. The times include the identification and were measured
+while four runs shared the four cores of the machine, one thread per run. TimeFilter reports the PEMS sets averaged over 12, 24 and
 48 steps only, with an MSE of 0.083 and an MAE of 0.186 on both sets. Over the same horizons, \model{} has \val{three.PEMS04} on PEMS04 and
 \val{three.PEMS08} on PEMS08.
 
-\subsection{Where the Exchange Helps on Air Pressure}
+\subsection{The Main Parts on All Data Sets}
+\label{app:parts}
+
+\input{tables/parts}
+
+\Cref{tab:parts} extends \cref{tab:ablation} to all data sets. No part helps everywhere, and none of the three is needed on Exchange, where the calendar explains nothing, no leader is accepted and the
+closed form is kept. The calendar matters most for electricity and road traffic, on ECL, Traffic and PEMS04. On Traffic this shows in the MAE only. The selection lowers the MAE
+on \val{parts.selection.up} sets by 1\% or more. The relations matter on Solar and on PEMS04; the exception PEMS08 is explained in \cref{sec:ablation}.
+
+\subsection{Where the Relations Help on Air Pressure}
 \label{app:air}
 
 \begin{figure*}[t]
   \centering
   \includegraphics{figures/pressure}
-  \caption{The gain of the pairwise exchange on air pressure, for a horizon of 48 hours. Left: reduction of the MSE at every station, from
+  \caption{The gain of the relations between the stations on air pressure, for a horizon of 48 hours. Left: reduction of the MSE at every station, from
   west (top) to east, all test windows, mean of three seeds. Middle: MSE by hours ahead. Right: the test window with the largest fall at
   Boston after the origin (first seed); the pressure at Buffalo is shown up to the origin.}
   \label{fig:pressure}
@@ -183,9 +201,10 @@ while four to five runs shared the four cores of the machine, one thread per run
 If the gain comes from systems that travel eastwards, stations with more neighbours upstream should gain more, and most at the lead times that the
 systems need to arrive. \Cref{fig:pressure} shows both. The reduction of the MSE grows from \val{air.west}\% at the western end to \val{air.east}\% at
 the eastern end. Averaged over the stations it is largest \val{air.peak.hour} hours ahead, with \val{air.peak}\%. The example on the right was chosen by the size of the event and not by
-the quality of the forecast: it is the largest fall at Boston in the test part. The pressure at Buffalo is already
-falling at the origin. With the exchange, the forecast for Boston falls earlier and further than without it, with an MSE of \val{air.example.pairwise} instead of
-\val{air.example.none} for this window, but it misses the depth of the low.
+the quality of the forecast: it is the largest fall at Boston in the test part. Both forecasts miss the depth of this low, and the relations do not help: the MSE of the window is
+\val{air.example.full} with them and \val{air.example.none} without. The low deepened at the coast. The pressure fell to 996\,hPa at Boston, but not below 1005\,hPa at any other station, so none of them showed how deep it would become.
+This window is not typical. Over the 5\% of the test windows with the largest falls at Boston, the relations lower the MSE there by \val{air.falls}\%, and over
+all windows they lower the squared error in \val{air.wins.boston}\% of the cases (first seed).
 
 \subsection{What Must the State of a Leader Contain?}
 \label{app:states}
@@ -193,10 +212,9 @@ falling at the origin. With the exchange, the forecast for Boston falls earlier 
 \input{tables/leaderstates}
 
 On air pressure this question has an answer that needs no gradient descent. We regress the horizon of every station on its own window and on a few numbers of
-every other station, in closed form, with the penalty of the ridge regression chosen on the validation part (\cref{tab:leaderstates}). Five
-numbers at the forecast origin, the last value and four changes, give an MSE that is \val{ls.five.48} than that of all 96 values at 48 hours and
-\val{ls.five.96} at 96 hours, where the many weights of the full regression overfit; at 24 hours it is \val{ls.five.24}. Four responses shared by all pairs are enough:
-restricting the regression to them costs at most \val{ls.four}\%. The level matters. If the last value is
+every other station, in closed form, with the penalty of the ridge regression chosen on the validation part (\cref{tab:leaderstates}). The seven
+means of \cref{eq:pair} give an MSE that is \val{ls.seven.24} than that of all 96 values at 24 hours, \val{ls.seven.48} at 48 hours and
+\val{ls.seven.96} at 96 hours, where the many weights of the full regression overfit. Sharing 16 responses between all pairs costs at most \val{ls.shared}\%. The level matters. If the means are
 taken relative to the mean of the window, the error rises by \val{ls.level}\%. This is what a normalization of every window does.
 
 \subsection{The Host With and Without Window Normalization}
@@ -213,48 +231,36 @@ on air pressure the best place lowers the MSE of the host by only \val{norm.noaa
 \subsection{Controls}
 \label{app:control}
 
-\input{tables/control}
+\paragraph{OLinear.} We trained OLinear in our loop with the architecture of its official code (width 512, two layers), 10 epochs of 400 steps with 32 windows, our data loader and
+the epoch with the lowest validation MAE. At 96 steps it reaches an MSE/MAE of \val{ctl.ol.ETTm1} on ETTm1 in \val{ctl.ol.time.ETTm1} seconds and \val{ctl.ol.Weather} on Weather in \val{ctl.ol.time.Weather} seconds;
+\model{} takes \val{ctl.time.ETTm1} and \val{ctl.time.Weather} seconds. On air pressure the same loop was used, once with the window normalization of OLinear and once on raw windows.
 
-For \cref{tab:control}, OLinear is trained in our loop with the architecture of its official code (width 512, two layers), 10 epochs of 400 steps, our data loader and
-early stopping on the validation MAE. In the second row, the calendar state, the observer and the never-reset seasonal state of \model{} are placed in
-front of it, and it forecasts the innovation, in orthogonal bases that are computed from the innovation as well. With the bases of the raw series
-this row would read \val{ctl.raw.ETTm1} on ETTm1 and \val{ctl.raw.Weather} on Weather. The longer windows in the last rows use the reset protocol.
-
-\paragraph{LIFT.} We trained LightMTS from the official repository in our loop: on the synthetic series with the squared error, the number of updates and the choice of
-the best of six validations that all other rows use, on air pressure with 10 epochs of 400 steps like OLinear. Settings were chosen by the validation error on the first
+\paragraph{LIFT.} We trained LightMTS from the official repository in our loop: on the synthetic series with the squared error and 900 updates like the host (\model{}: 1152), with
+the best of six validations, on air pressure with 10 epochs of 400 steps like OLinear. Settings were chosen by the validation error on the first
 data set of each regime and on the 48-hour horizon: 36 combinations of learning rate, number of leaders, number of states and temperature with the exact estimator and 8 with the
 estimator inside the window, on air pressure 12 and 4. Three times as many updates did not lower the test error on the first two synthetic sets of each regime. The exact estimator compares the window of the follower with segments of the other variables that start up to 96
-steps earlier. The estimator inside the window uses a circular correlation, in which a follower also looks like a leader with a long delay.
+steps earlier. The estimator inside the window uses a circular correlation, in which a follower also looks like a leader with a long delay: the first leader and its delay (within three steps) are
+right in \val{lift.right.window}\% of the windows, against \val{lift.right.older}\% for the exact estimator.
 
 \subsection{What Did Not Help}
 \label{app:negative}
 
-We list the variants that we tried and dropped, because they mark the limits of the approach.
+We list what we tried and dropped, because it marks the limits of the approach. All numbers are validation errors, at the shortest horizon unless another one is named; for some of these tests the large sets were cut to 40 to 100 of their
+variables.
 \begin{itemize}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
-  \item \emph{Lead--lag on the usual benchmarks.} Pairwise transfer functions change the error on ETT, ECL and PEMS by less than 1\%, selected delays on ETTh1,
-    ETTm1 and Weather by at most \val{lag.small}\%, with a reset and without. \val{lag.large} Most variables of these sets move at the same time.
-  \item \emph{Exchanging the level everywhere.} When leaders pass on their level (\cref{sec:exchange}), the validation MAE at the shortest horizon rises by 0.7\% on Weather, 1.5\% on ETTm1
-    and 8\% on PEMS08, and does not change on Solar.
-  \item \emph{Sharper evidence.} If \cref{eq:evidence} correlates one-step prediction errors instead of $z$, the peak at the true delay is narrower, but the MSE of the
-    selected delays changes by between $-$7\% and $+$5\% over three synthetic sets, without a consistent sign.
-  \item \emph{A larger selector.} 64 channels or two to three layers overfit on the small sets. On ECL and Traffic they lower the validation error by at most 0.4\%.
-  \item \emph{Longer training.} Twice the number of epochs changes the MAE by less than 1\% on ETTm1, Weather, PEMS08 and ECL. Three times as many steps lower the
-    MAE on Traffic by 1.6\%.
-  \item \emph{Letting the level return.} The level term helps where the level is stationary and hurts where it drifts: on ETTm2 with 720 steps it raises the MSE from 0.396 to 0.690.
-  \item \emph{Memory in the selector.} Carrying the states of the Mamba-3 layer from day to day, at the same time of day over the last 14 or 28 days, instead of or in addition
-    to the closed-form seasonal state (\cref{sec:ablation}).
-  \item \emph{One small state for all variables.} A state of low dimension with several inputs and outputs, shared by all variables, is clearly worse than the exchange between
-    individual states.
-  \item \emph{Coupling after normalization.} Mixing the variables after every window was scaled to unit variance loses their relative size and is worse.
-  \item \emph{Training tricks.} A loss in the frequency domain, averaging of the weights, an orthogonal change of basis, and fitting the linear parts before the selector
-    gave no gain.
+  \item \emph{Other ways to share information between all variables.} Common factors of all variables as additional leaders or as inputs of the response, and an exchange of the free runs instead of the
+    states, are not better than the exchange of \cref{sec:exchange}.
+  \item \emph{A calendar that is fitted to the windows it is used on}, or without the gains of the harmonics. Neither is better than the calendar of \cref{sec:carried} on average. The same holds for training only the gains, and for training
+    the calendar without any restriction.
+  \item \emph{Regularization of the selection.} Weight decay raises the MAE by 1.2\% on Weather and changes it by at most 0.3\% on ETTm1, Solar and PEMS08. Omitting the selection at random during training raises it by 1.9\% on Weather.
+  \item \emph{Another schedule.} Warm restarts give no gain. Twice the learning rate raises the MAE by 0.3\% on ETTm1 and changes nothing on Weather. Twice as many steps lower it by 0.2 to 0.7\% on ECL, Solar and Weather, not on
+    ETTm1, for twice the cost.
+  \item \emph{A wider selection.} With 128 channels the MAE rises by 0.4\% on ECL and falls by 0.1\% on Traffic and 0.5\% on Weather.
+  \item \emph{An amplitude of the calendar above the one of the training part.} If the prior mean $g^0_n$ may grow to 1.5, the MSE of the closed form falls by 0.3\% on Traffic and by 2\% on Solar and rises by 1\% on Weather
+    (at 720 steps: $-$0.7\% on Traffic, $+$3\% on Weather).
+  \item \emph{Limits for outliers.} Cutting the innovation off at three to five of its own standard deviations, instead of five of the series, or limiting what the relations add to a few times its usual size lowers the MSE of the closed form
+    by 2 to 4\% on PEMS08 and on no other set. After training, the MAE on PEMS08 is the same within 0.3\%.
+  \item \emph{Earlier versions of the model}, with settings for every data set, could not be improved by a larger selector (64 channels, or two to three layers, overfit on the small sets), by carrying the states of the
+    Mamba-3 layer from day to day over the last 14 or 28 days, by one small state with several inputs and outputs for all variables, or by a loss in the frequency domain.
 \end{itemize}
-
-\subsection{Selective Reset}
-\label{app:reset}
-
-On Traffic, the reset lowers the MSE at 96 steps from \val{abl.reset.Traffic.without} to \val{abl.reset.Traffic.with}. The effect is concentrated: one of the 862
-sensors has a standard deviation in the test part that is twelve times that of the training part, and accounts for 22\% of the test MSE of the model without the
-reset. On ECL the test error does not change (\val{abl.reset.ECL.without} and \val{abl.reset.ECL.with}). In the never-reset protocol
-the seasonal state follows such changes by itself, and the reset is not used.
