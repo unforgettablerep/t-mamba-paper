@@ -1,0 +1,12 @@
+{
+ "Weather": {
+  "variables": 11,
+  "validation": 1.01,
+  "test": 0.46
+ },
+ "Solar": {
+  "variables": 137,
+  "validation": 1.0,
+  "test": 0.8
+ }
+}

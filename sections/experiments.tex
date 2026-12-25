@@ -92,16 +92,17 @@ the others, training changes the MSE by \val{rule.train.mse} and the MAE by \val
 
 \input{tables/ablation}
 
-\Cref{tab:ablation} removes one part at a time, before the model is identified and trained; \cref{app:parts} does so for the three main parts on all data sets. Most parts can be spared alone at the shortest horizon, because the others learn
-what is missing. Changes below 1\% mean little: the standard deviation between seeds is \val{seed.mse}\% (MSE) and \val{seed.mae}\% (MAE).
+\Cref{tab:ablation} removes one part at a time, before the model is identified and trained; \cref{app:parts} does so for the three main parts on all data sets and at the longest horizon.
+Changes below 1\% mean little: the standard deviation between seeds is \val{seed.mse}\% (MSE) and \val{seed.mae}\% (MAE).
 
-\paragraph{Selection.} Without the Mamba-3 layer and the responses that it selects, the MAE rises on \val{parts.selection.up} of the \val{main.count} sets, by up to \val{parts.selection.short.mae.Weather}\% (Weather). It falls by 1\% on Solar and does not
-change on ETTh2 and Exchange, where the closed form is kept. How the layer scans matters less: without a dependence of its parameters on the input, or without rotation, the MAE changes by at most \val{abl.inner.mae}\%.
+\paragraph{Selection.} Without the Mamba-3 layer and the responses that it selects, the MAE rises on \val{parts.selection.up} of the \val{main.count} sets at the shortest horizon (not on Solar, ETTh2 and Exchange), by up to \val{parts.selection.short.mae.Weather}\%.
+At the longest horizon it rises on all four sets of \cref{tab:ablation}, by \val{parts.selection.long.span}\%.
+How the layer scans matters less: without a dependence of its parameters on the input, or without rotation, the MAE changes by at most \val{abl.inner.mae}\%.
 
 \paragraph{Relations.} Without them the errors on Solar, where one front of clouds reaches many plants, rise by \val{abl.relations.mse.Solar}\% (MSE) and \val{abl.relations.mae.Solar}\% (MAE), and on PEMS04 by
 \val{parts.relations.short.mse.PEMS04}\% and \val{parts.relations.short.mae.PEMS04}\%. On the other sets they rise by less than 2\%, with one exception: on PEMS08 the MSE falls. The cause is one of the 170 sensors. It rises to 17 training
 standard deviations after the training part and makes up \val{one.share}\% of the MSE; on the others the relations lower the MSE by \val{one.others.mse}\%.
 
-\paragraph{Calendar.} It is the most important part on ECL, Traffic and PEMS04, whose windows show four days of the week or eight hours of the day: without it the MAE rises by \val{parts.calendar.short.mae.ECL}\%,
-\val{parts.calendar.short.mae.Traffic}\% and \val{parts.calendar.short.mae.PEMS04}\%. On Solar it costs 8\% of the MSE, which the validation part does not show: the test part runs from late October to December, when the sun is up for
-8.7 hours a day instead of 10.7 as in the training part.
+\paragraph{Calendar.} It is the most important part on ECL, Traffic and PEMS04: without it the MAE rises by \val{parts.calendar.short.mae.ECL}\%,
+\val{parts.calendar.short.mae.Traffic}\% and \val{parts.calendar.short.mae.PEMS04}\%. On Solar and Weather it costs up to 8\% and 4\% of the MSE. Their test parts run from late October to December, when the daily cycle has only
+\val{season.test.Solar}\% and \val{season.test.Weather}\% of its amplitude in the training part. The validation parts do not show this: there it has \val{season.validation.Solar}\% and \val{season.validation.Weather}\%.

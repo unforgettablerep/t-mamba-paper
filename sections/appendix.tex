@@ -182,9 +182,15 @@ while four runs shared the four cores of the machine, one thread per run. TimeFi
 
 \input{tables/parts}
 
-\Cref{tab:parts} extends \cref{tab:ablation} to all data sets. No part helps everywhere, and none of the three is needed on Exchange, where the calendar explains nothing, no leader is accepted and the
-closed form is kept. The calendar matters most for electricity and road traffic, on ECL, Traffic and PEMS04. On Traffic this shows in the MAE only. The selection lowers the MAE
-on \val{parts.selection.up} sets by 1\% or more. The relations matter on Solar and on PEMS04; the exception PEMS08 is explained in \cref{sec:ablation}.
+\Cref{tab:parts} extends \cref{tab:ablation} to all data sets and to the longest horizon. No part helps everywhere, and none of the three is needed on Exchange, where the calendar explains nothing, no leader is
+accepted and the closed form is kept. The calendar matters most for electricity and road traffic: on ECL, Traffic and PEMS04 at the shortest horizon, and on PEMS08 at the longest, where eight hours are forecast from eight hours.
+On Traffic this shows in the MAE only. The selection lowers the MAE on \val{parts.selection.up} sets by 1\% or more, and on all four at the longest horizon. Without it, gradient descent does not pass the test of \cref{sec:training} on ETTm1 and Weather at 720 steps, and
+the closed form is kept. The relations matter on Solar at both horizons and on PEMS04; the exception PEMS08 is explained in \cref{sec:ablation}.
+
+\paragraph{The season.} Solar and Weather cover one calendar year each. The training part runs from January to mid-September, the validation part to the middle of October, the test part to the end of December. We regress the mean
+daily cycle of a part on that of the training part. For the median variable the coefficient is \val{season.validation.Solar}\% on Solar and \val{season.validation.Weather}\% on Weather in the validation part, but \val{season.test.Solar}\% and \val{season.test.Weather}\% in the test part (Weather: the
+\val{season.variables} variables whose daily cycle has more than 5\% of the variance). The observer of \cref{eq:observer} follows the amplitude in every window, but the shape changes as well: on Solar the sun is up for 8.7 hours a day in the test part and for 10.7 hours in the
+training part. This change cannot be learned from a training part that is shorter than a year.
 
 \subsection{Where the Relations Help on Air Pressure}
 \label{app:air}

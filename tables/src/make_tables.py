@@ -611,6 +611,13 @@ write("tables/parts.tex", table(
     "@{}lr cc cc cc@{}", "".join(f" & \\multicolumn{{2}}{{c}}{{{t}}}" for t in ("no calendar", "no relations", "no selection")).replace(" & ", " & & ", 1) + r" \\" + "\n"
     r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), size="small", sep=3.5))
 
+season = read("season")                                                  # amplitude of the daily cycle relative to the training part, see the appendix
+for d in ("Weather", "Solar"):
+    for k in ("validation", "test"):
+        say(f"season.{k}.{d}", season and 100 * season[d][k])
+say("season.variables", season and WORDS[season["Weather"]["variables"]])
+ups = [change("no selection", d, h, "mae") for d, h in LONGEST]
+say("parts.selection.long.span", None if None in ups else f"{min(ups):.0f} to {max(ups):.0f}")
 sensors = read("sensors")                                                # test errors of every sensor of PEMS08 at 12 steps
 if sensors:
     one = max(range(170), key=lambda i: sensors[FULL]["mse"][i])
