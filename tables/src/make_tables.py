@@ -423,9 +423,9 @@ body[-1] += r"\midrule"
 body.append("ratio & 1 & 1 & " + " & ".join(ratios) + r" \\")
 write("tables/main.tex", table(
     "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
-    "\\model{} has the same configuration in every row. The results of the other models are quoted from their papers and from \\citet{yue2025olinear}; "
-    "a dash means not reported for these horizons. Last row: "
-    "error divided by that of \\model{}, geometric mean over the sets that both report. $^*$~From secondary sources, to be checked against the paper.",
+    "\\model{}: one configuration, " + ("three seeds" if all(len(group) > 2 for group in runs.values()) else "three seeds (ECL, Traffic, Solar and PEMS: one)") + ". The other results are quoted from the "
+    "papers and from \\citet{yue2025olinear}; a dash means not reported for these horizons. Last row: error divided by that of \\model{}, geometric mean over the sets that both report. "
+    "$^*$~From secondary sources, to be checked against the paper.",
     "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
 
 
@@ -484,27 +484,38 @@ for m in ("mse", "mae"):
     v = [[r["trained"][m] for r in group.values()] for group in several]
     say(f"seed.{m}", 100 * math.sqrt(statistics.mean((statistics.stdev(x) / statistics.mean(x)) ** 2 for x in v)) if v else None, 1)
 say("seed.sets", WORDS[sum(all(len(runs[(d, h)]) > 2 for h in horizons(d)) for d in NAMES)])
-# the choice between the closed form and the trained model on the validation part, first seed
+# the choice between the closed form and the trained model on the validation part, errors averaged over the seeds
 whole = len(first) == sum(len(horizons(d)) for d in NAMES)
 if not whole:
     missing.append("benchmark, some runs")
-closed = sorted((k for k in first if first[k]["epoch"] == 0), key=lambda k: (NAMES.index(k[0]), k[1]))
+
+
+def tasks_named(keys):
+    """ETTh1 (720), ETTh2 (96, 192) and ..."""
+    groups = collections.OrderedDict()
+    for d, h in sorted(keys, key=lambda k: (NAMES.index(k[0]), k[1])):
+        groups.setdefault(d, []).append(str(h))
+    listed = [f"{d} ({', '.join(h)})" for d, h in groups.items()]
+    return ", ".join(listed[:-1]) + " and " + listed[-1] if len(listed) > 1 else "".join(listed)
+
+
+kept = {k: [r["epoch"] == 0 for r in group.values()] for k, group in runs.items() if group}
+closed, mixed = [k for k, v in kept.items() if all(v)], [k for k, v in kept.items() if any(v) and not all(v)]
+word = lambda n: WORDS[n] if n < len(WORDS) else str(n)
 say("rule.tasks", str(len(first)) if whole else None)
-say("rule.closed", (WORDS[len(closed)] if len(closed) < len(WORDS) else str(len(closed))) if whole else None)
-groups = collections.OrderedDict()
-for d, h in closed:
-    groups.setdefault(d, []).append(str(h))
-listed = [f"{d} ({', '.join(h)})" for d, h in groups.items()]
-say("rule.closed.list", (", ".join(listed[:-1]) + " and " + listed[-1] if len(listed) > 1 else "".join(listed)) if whole else None)
+say("rule.closed", word(len(closed)) if whole else None)
+say("rule.closed.list", tasks_named(closed) if whole else None)
+say("rule.mixed", word(len(mixed)) if whole else None)
+say("rule.mixed.list", tasks_named(mixed) if whole else None)
 for m in ("mse", "mae"):
-    begin, after = ({k: r[part][m] for k, r in first.items()} for part in ("start", "trained"))
-    taken = {k: r[m] for k, r in first.items()}
+    begin, after = ({k: statistics.mean(r[part][m] for r in group.values()) for k, group in runs.items() if group} for part in ("start", "trained"))
+    taken = {k: mean(group, m) for k, group in runs.items() if group}
     say(f"rule.train.{m}", percent(1 + ratio({k: after[k] for k in after if k not in closed}, {k: begin[k] for k in begin if k not in closed}) / 100) if whole else None)
     say(f"rule.refused.{m}", percent(1 + ratio({k: after[k] for k in closed}, {k: begin[k] for k in closed}) / 100) if whole and closed else None)
     say(f"rule.gap.{m}", percent(1 + ratio(begin, taken) / 100) if whole else None)          # closed form everywhere
     say(f"rule.always.{m}", percent(1 + ratio(after, taken) / 100) if whole else None)       # trained everywhere
-right = [k for k in first if (first[k]["trained"]["mae"] < first[k]["start"]["mae"]) == (first[k]["epoch"] > 0)]
-say("rule.right", str(len(right)) if whole else None)
+right = [r for group in runs.values() for r in group.values() if (r["trained"]["mae"] < r["start"]["mae"]) == (r["epoch"] > 0)]
+say("rule.right", f"{len(right)} of {sum(map(len, runs.values()))}" if whole else None)
 
 # ------------------------------------------------------------------------------------------------ ablation
 abl = index([*load("ablation"), *(r for r in load("benchmark") if r["model"] == FULL)], "model", "data", "pred_len")
@@ -611,8 +622,10 @@ if sensors:
 # ------------------------------------------------------------------------------------------------ OLinear in our loop
 control = index(load("control"), "variant", "data")
 for d in ("ETTm1", "Weather"):
-    a, b = mean(runs[(d, 96)], "mse", (0,)), mean(control[("OLinear", d)])
-    say(f"ctl.more.{d}", None if None in (a, b) else 100 * (b / a - 1))
+    for m, short in (("mse", ""), ("mae", "mae.")):                      # against the mean over the seeds
+        a, b = mean(runs[(d, 96)], m), mean(control[("OLinear", d)], m)
+        more = None if None in (a, b) else 100 * (b / a - 1)
+        say(f"ctl.more.{short}{d}", None if more is None else "equal" if abs(more) < 0.5 else f"{abs(more):.0f}\\% " + ("higher" if more > 0 else "lower"))
     say(f"ctl.ol.{d}", "/".join(f"{mean(control[('OLinear', d)], m):.3f}" for m in ("mse", "mae")))
     say(f"ctl.ol.time.{d}", control[("OLinear", d)][0]["seconds"])
     say(f"ctl.time.{d}", runs[(d, 96)][0]["seconds"] if 0 in runs[(d, 96)] else None)

@@ -87,9 +87,9 @@
 \expandafter\def\csname val@main.ol.count\endcsname{eleven}
 \expandafter\def\csname val@main.ol.mse.better\endcsname{three}
 \expandafter\def\csname val@main.ol.mae.better\endcsname{three}
-\expandafter\def\csname val@main.ol.mse.ratio\endcsname{1.004}
-\expandafter\def\csname val@main.ol.mse.change\endcsname{$+$0.4\%}
-\expandafter\def\csname val@main.ol.mse.words\endcsname{0.4\% higher}
+\expandafter\def\csname val@main.ol.mse.ratio\endcsname{1.005}
+\expandafter\def\csname val@main.ol.mse.change\endcsname{$+$0.5\%}
+\expandafter\def\csname val@main.ol.mse.words\endcsname{0.5\% higher}
 \expandafter\def\csname val@main.ol.mae.ratio\endcsname{1.004}
 \expandafter\def\csname val@main.ol.mae.change\endcsname{$+$0.4\%}
 \expandafter\def\csname val@main.ol.mae.words\endcsname{0.4\% higher}
@@ -126,31 +126,33 @@
 \expandafter\def\csname val@main.tp.mse.ratio\endcsname{0.975}
 \expandafter\def\csname val@main.tp.mse.change\endcsname{$-$2.5\%}
 \expandafter\def\csname val@main.tp.mse.words\endcsname{2.5\% lower}
-\expandafter\def\csname val@main.tp.mae.ratio\endcsname{0.950}
-\expandafter\def\csname val@main.tp.mae.change\endcsname{$-$5.0\%}
-\expandafter\def\csname val@main.tp.mae.words\endcsname{5.0\% lower}
-\expandafter\def\csname val@main.wins\endcsname{MSE $+$0.4\%, MAE $+$0.4\% on average}
+\expandafter\def\csname val@main.tp.mae.ratio\endcsname{0.951}
+\expandafter\def\csname val@main.tp.mae.change\endcsname{$-$4.9\%}
+\expandafter\def\csname val@main.tp.mae.words\endcsname{4.9\% lower}
+\expandafter\def\csname val@main.wins\endcsname{MSE $+$0.5\%, MAE $+$0.4\% on average}
 \expandafter\def\csname val@main.best\endcsname{PEMS04 ($-$10.5\%)}
-\expandafter\def\csname val@main.worst\endcsname{ETTh1 ($+$4.3\%)}
+\expandafter\def\csname val@main.worst\endcsname{ETTh1 ($+$4.5\%)}
 \expandafter\def\csname val@size.ett\endcsname{127\,000}
 \expandafter\def\csname val@size.max\endcsname{3.0 million}
 \expandafter\def\csname val@cost.min\endcsname{46}
 \expandafter\def\csname val@cost.max\endcsname{75}
 \expandafter\def\csname val@seed.mse\endcsname{0.8}
-\expandafter\def\csname val@seed.mae\endcsname{0.5}
-\expandafter\def\csname val@seed.sets\endcsname{one}
+\expandafter\def\csname val@seed.mae\endcsname{0.4}
+\expandafter\def\csname val@seed.sets\endcsname{six}
 \expandafter\def\csname val@rule.tasks\endcsname{44}
 \expandafter\def\csname val@rule.closed\endcsname{ten}
 \expandafter\def\csname val@rule.closed.list\endcsname{ETTh1 (720), ETTh2 (96, 192, 336, 720), ETTm2 (720) and Exchange (96, 192, 336, 720)}
+\expandafter\def\csname val@rule.mixed\endcsname{two}
+\expandafter\def\csname val@rule.mixed.list\endcsname{ETTh1 (192, 336)}
 \expandafter\def\csname val@rule.train.mse\endcsname{$-$1.5\%}
-\expandafter\def\csname val@rule.refused.mse\endcsname{$+$2.5\%}
-\expandafter\def\csname val@rule.gap.mse\endcsname{$+$1.2\%}
+\expandafter\def\csname val@rule.refused.mse\endcsname{$+$2.6\%}
+\expandafter\def\csname val@rule.gap.mse\endcsname{$+$1.1\%}
 \expandafter\def\csname val@rule.always.mse\endcsname{$+$0.6\%}
 \expandafter\def\csname val@rule.train.mae\endcsname{$-$6.5\%}
-\expandafter\def\csname val@rule.refused.mae\endcsname{$+$0.7\%}
-\expandafter\def\csname val@rule.gap.mae\endcsname{$+$5.3\%}
-\expandafter\def\csname val@rule.always.mae\endcsname{$+$0.2\%}
-\expandafter\def\csname val@rule.right\endcsname{38}
+\expandafter\def\csname val@rule.refused.mae\endcsname{$+$0.8\%}
+\expandafter\def\csname val@rule.gap.mae\endcsname{$+$5.2\%}
+\expandafter\def\csname val@rule.always.mae\endcsname{$+$0.1\%}
+\expandafter\def\csname val@rule.right\endcsname{70 of 92}
 \expandafter\def\csname val@abl.calendar.mse\endcsname{-2.9}
 \expandafter\def\csname val@abl.calendar.mse.span\endcsname{$-$8\% to 0\%}
 \expandafter\def\csname val@abl.calendar.mse.ETTm1\endcsname{0.4}
@@ -355,11 +357,13 @@
 \expandafter\def\csname val@one.share\endcsname{18}
 \expandafter\def\csname val@one.others.mse\endcsname{1.0}
 \expandafter\def\csname val@one.others.mae\endcsname{0.6}
-\expandafter\def\csname val@ctl.more.ETTm1\endcsname{5}
+\expandafter\def\csname val@ctl.more.ETTm1\endcsname{5\% higher}
+\expandafter\def\csname val@ctl.more.mae.ETTm1\endcsname{3\% higher}
 \expandafter\def\csname val@ctl.ol.ETTm1\endcsname{0.314/0.343}
 \expandafter\def\csname val@ctl.ol.time.ETTm1\endcsname{428}
 \expandafter\def\csname val@ctl.time.ETTm1\endcsname{150}
-\expandafter\def\csname val@ctl.more.Weather\endcsname{2}
+\expandafter\def\csname val@ctl.more.Weather\endcsname{2\% higher}
+\expandafter\def\csname val@ctl.more.mae.Weather\endcsname{equal}
 \expandafter\def\csname val@ctl.ol.Weather\endcsname{0.150/0.187}
 \expandafter\def\csname val@ctl.ol.time.Weather\endcsname{682}
 \expandafter\def\csname val@ctl.time.Weather\endcsname{333}

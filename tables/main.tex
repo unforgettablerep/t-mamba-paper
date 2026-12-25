@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table*}[t]
-\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). \model{} has the same configuration in every row. The results of the other models are quoted from their papers and from \citet{yue2025olinear}; a dash means not reported for these horizons. Last row: error divided by that of \model{}, geometric mean over the sets that both report. $^*$~From secondary sources, to be checked against the paper.}
+\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). \model{}: one configuration, three seeds (ECL, Traffic, Solar and PEMS: one). The other results are quoted from the papers and from \citet{yue2025olinear}; a dash means not reported for these horizons. Last row: error divided by that of \model{}, geometric mean over the sets that both report. $^*$~From secondary sources, to be checked against the paper.}
 \label{tab:main}
 \begin{center}
 \begin{footnotesize}
@@ -12,7 +12,7 @@
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}\cmidrule(lr){14-15}\cmidrule(lr){16-17}
  & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
-ETTh1 & 0.442 & 0.429 & \best{0.416} & \best{0.420} & 0.424 & \second{0.424} & 0.439 & 0.434 & 0.420 & 0.428 & \second{0.419} & 0.432 & 0.438 & 0.438 & 0.455 & 0.450 \\
+ETTh1 & 0.443 & 0.429 & \best{0.416} & \best{0.420} & 0.424 & \second{0.424} & 0.439 & 0.434 & 0.420 & 0.428 & \second{0.419} & 0.432 & 0.438 & 0.438 & 0.455 & 0.450 \\
 ETTh2 & 0.375 & 0.401 & \second{0.358} & \second{0.385} & 0.367 & 0.388 & 0.372 & 0.400 & 0.364 & 0.397 & \best{0.339} & \best{0.380} & 0.377 & 0.403 & 0.381 & 0.405 \\
 ETTm1 & \second{0.369} & \best{0.377} & \second{0.369} & \second{0.378} & 0.374 & \best{0.377} & \best{0.367} & 0.389 & 0.377 & 0.393 & \second{0.369} & \second{0.378} & 0.391 & 0.400 & 0.398 & 0.405 \\
 ETTm2 & 0.276 & 0.319 & \best{0.268} & \best{0.310} & 0.270 & \second{0.313} & \best{0.268} & 0.315 & 0.272 & 0.321 & \second{0.269} & 0.320 & 0.281 & 0.326 & 0.288 & 0.332 \\
@@ -23,7 +23,7 @@ Traffic & 0.468 & 0.263 & 0.440 & \second{0.252} & 0.451 & \best{0.247} & 0.470 
 Solar & 0.224 & \best{0.217} & 0.209 & \second{0.226} & 0.215 & \best{0.217} & \best{0.194} & 0.245 & 0.223 & 0.250 & \second{0.203} & 0.258 & 0.232 & 0.266 & 0.240 & 0.273 \\
 PEMS04 & \best{0.081} & \best{0.179} & -- & -- & 0.091 & 0.190 & \second{0.087} & \second{0.189} & -- & -- & 0.136 & 0.251 & -- & -- & 0.103 & 0.211 \\
 PEMS08 & \second{0.113} & \best{0.186} & \best{0.111} & 0.195 & \second{0.113} & \second{0.194} & 0.142 & 0.222 & -- & -- & 0.200 & 0.279 & -- & -- & 0.148 & 0.224 \\\midrule
-ratio & 1 & 1 & 0.960 & 0.989 & 0.996 & 0.996 & 1.013 & 1.050 & 0.970 & 1.030 & 1.063 & 1.086 & 1.026 & 1.052 & 1.072 & 1.088 \\
+ratio & 1 & 1 & 0.960 & 0.989 & 0.995 & 0.996 & 1.013 & 1.050 & 0.970 & 1.029 & 1.063 & 1.086 & 1.026 & 1.052 & 1.072 & 1.088 \\
 \bottomrule
 \end{tabular}
 \end{footnotesize}

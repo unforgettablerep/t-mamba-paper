@@ -4,8 +4,8 @@
 \paragraph{Limitations.} (i) All runs were made on four CPU cores; the large sets were trained with one seed and few
 updates, and PEMS03 and PEMS07 are missing. (ii) The baselines in \cref{tab:main} are quoted, and those of vLinear come from secondary sources. (iii) The configuration was chosen on
 validation parts, but the test errors were visible while the architecture was developed. (iv) \model{} uses time stamps. Its calendar is fixed after training. If it
-changes, the model has to be identified again, which takes seconds to minutes. (v) Lead--lag relations pay where something travels. On ETT, ECL and Traffic
-they change little. With fixed delays and few variables, a vector autoregression is nearly as good, and only on synthetic series could we show that selected delays pay.
+changes, the model has to be identified again, which takes seconds to minutes. (v) The relations change little on ETT, ECL and Traffic.
+With fixed delays and few variables, a vector autoregression is nearly as good, and selected delays have paid only on synthetic series.
 
 \paragraph{Conclusion.} A lead--lag relation concerns the part of a leader's past that its follower has not reached yet.
 In a state-space model this part has a natural place, the state at the forecast origin, where a delay is a rotation.
