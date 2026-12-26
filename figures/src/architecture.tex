@@ -53,7 +53,13 @@
   \draw[line width=0.6pt, draw=ink] (select.east) -| (join);
   \draw[flow] (exchange.east) -- (sum.west);
   \fill[ink] (join) circle (1.1pt);
-  \node[box] (y) at (16.6,-3.5) {forecast $\hat y$};
-  \draw[flow] (sum.south) -- (y.north);
+  % ------------------------------------------------------------------------------------------------ the second stream and the forecast
+  \node[box] (y) at (16.6,-4.05) {forecast\\$b\,\hat y^{(1)}{+}(1{-}b)\,\hat y^{(2)}$};
+  \draw[flow] (sum.south) -- node[right, text=ink, inner sep=3pt] {$\hat y^{(1)}$} (y.north);
+  \node[state, minimum width=13.1cm, minimum height=0.75cm] (second) at (8.6,-5.6)
+    {second stream: the same parts with their own weights, but the state is reset at the start of the window, $m=0$};
+  \draw[flow] (0.95,-4.45) |- (second.west);
+  \fill[ink] (0.95,-4.45) circle (1.1pt);
+  \draw[flow] (second.east) -| node[pos=0.75, right, text=ink, inner sep=3pt] {$\hat y^{(2)}$} (y.south);
 \end{tikzpicture}
 \end{document}

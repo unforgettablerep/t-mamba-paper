@@ -45,10 +45,10 @@ state-space recursion:
   \item \emph{The state rotates, and a delay is a rotation} (\cref{prop:delay}). Lead--lag is therefore an exchange of
     states at the forecast origin: leaders write their states into the running states of their followers.
   \item \emph{The parameters are selected by the input.} The data select the input matrix and, where delays drift, the delay.
+  \item \emph{The state can be carried over or reset.} \model{} runs one stream of each kind, and every variable weighs the two.
 \end{itemize}
-Data sets differ in what they contain. Exchange rates have no calendar, the level of a transformer load drifts, and
-most sensors of a road network move at the same time. The usual answer is a set of hyperparameters for every data set. \model{}
-uses one configuration for all of them. Its linear parts are identified in closed form, and one
+Data sets differ: exchange rates have no calendar, the level of a transformer load drifts, the sensors of a road network move at the same time.
+The usual answer is a set of hyperparameters for every data set. \model{} uses one configuration. Its linear parts are identified in closed form, and one
 cross-validation rule on the training part decides how strong each of them is, down to zero.
 
 Our contributions are the following.
@@ -61,7 +61,7 @@ Our contributions are the following.
     \val{syn.sel.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
     delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
   \item A forecaster with one configuration, trained on four CPU cores, that is on a par with OLinear on average over
-    \val{main.count} benchmarks with a look-back of 96 steps. Against vLinear, the successor of OLinear from 2026, its MSE is \val{main.vl.mse.words}.
-  \item An ablation that includes the negative results. The calendar is essential for electricity and road traffic, the relations pay where something travels, the selected
-    input matrix helps on \val{parts.selection.up} of the \val{main.count} sets, and the kind of the Mamba-3 scan hardly matters.
+    \val{main.count} benchmarks with a look-back of 96 steps. Against vLinear, the successor of OLinear from 2026, its MSE is \val{main.vl.mse.words} and its MAE \val{main.vl.mae.words}.
+  \item An ablation that includes the negative results. The carried calendar is essential for electricity and road
+    traffic, the relations pay where something travels, the selected input matrix helps on \val{parts.selection.up} sets, and the kind of the Mamba-3 scan hardly matters.
 \end{enumerate}

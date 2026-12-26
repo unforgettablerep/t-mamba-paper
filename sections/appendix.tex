@@ -68,6 +68,13 @@ the squared error of one window and one variable therefore enters the loss as $\
 times its root mean square, for every step of the free response and for every variable of the relations. If the errors are small, the closed form is then the minimum of the loss as well, and training moves
 away from it only as far as the data outweigh the prior.
 
+\paragraph{Belief.} Let $e^{(1)}$ and $e^{(2)}$ be the errors of the two streams for variable $n$ on the validation part. The mean of \cref{eq:belief} has the squared error
+$\|e^{(2)}+b_n(e^{(1)}-e^{(2)})\|^2$, which is smallest for $b_n=-e^{(2)}\cdot(e^{(1)}-e^{(2)})/\|e^{(1)}-e^{(2)}\|^2$, restricted to $[0,1]$. A few hundred or thousand windows that overlap do not determine this number well for a single variable. We
+therefore compute the numerator and the denominator on five blocks of the validation part and get, besides $b_n$, its standard error $\eta_n$ from the scatter between the blocks. The true weights of the variables are
+taken to scatter around a common weight $b$ with variance $\theta^2$, a random-effects model \citep{dersimonian1986meta}. Alternately, $b$ is set to the mean of the $b_n$ with the weights $1/(\theta^2+\eta_n^2)$, so that no single variable can dominate it, and
+$\theta^2$ to the mean of $(b_n-b)^2-\eta_n^2$ with the squares of these weights, at least $10^{-4}$. The belief is the posterior mean
+$b+(b_n-b)\,\theta^2/(\theta^2+\eta_n^2)$. If the variables of a data set do not differ, all of them get nearly the same weight.
+
 \subsection{What the Best Possible Forecast in \texorpdfstring{\cref{tab:placement}}{Table 1} Means}
 \label{app:optimum}
 
@@ -84,7 +91,8 @@ are overstated by at most \val{syn.over}\% of their value.
 \label{app:model}
 
 \paragraph{Parts not mentioned in the text.} (i) \emph{Floor.} Solar plants rest at zero at night. If a variable spends more than 2\% of the training part at its minimum, the forecast is the maximum of the state
-and this value, with a small slope below it during training. (ii) \emph{Large values.} The relations see the innovation cut off at five training standard deviations. (iii) \emph{Start values.}
+and this value, with a small slope below it during training. (ii) \emph{Large values.} The relations see the innovation cut off at five training standard deviations. The input of the
+selection is cut off at five standard deviations of the window or of the training part, whichever is larger, because a few road sensors rise to 40 training standard deviations after the training part. (iii) \emph{Start values.}
 The regressions of \cref{app:closed} give all start values except those of the exchange, whose scales $\sigma_n$ start at zero, and of the selection, whose two output maps start at zero. Training therefore starts from the forecast of the
 closed form. (iv) \emph{Units.} The weights of the exchange are stored in units of $1/4$, because Adam changes all numbers by similar steps and these have to go further. (v) \emph{Slow series.} Harmonics and modes above the Nyquist
 frequency are left out, which matters only for daily exchange rates.
@@ -99,6 +107,7 @@ and both agree to four decimals in the forecast.
 \paragraph{Configuration.}
 \label{app:config}
 \Cref{tab:config} lists all hyperparameters. They are the same for every data set, every horizon, the synthetic series and the air pressure. What follows from the data are the length of a day in steps, the number of variables and the number of windows.
+The configuration was chosen by validation errors. Most of it was settled on ETTm1, Weather, Solar and PEMS08 at the shortest horizon, the rule for the level, the two streams and the training on tasks of all lengths, the mirrored windows by the rolling-origin evaluation of \cref{app:parts}.
 
 \begin{table}[t]
 \caption{The configuration of \model{}, for all data sets and horizons.}
@@ -113,9 +122,10 @@ clock $\varphi$ & four harmonics of the day, two of the week \\
 free response & second copy of the window cut off at its mean absolute deviation; rank 16 for the part that depends on the clock \\
 relations & eight candidate leaders, seven states each, 16 shared responses; delays 0 to 48 steps, forgetting time 48 steps \\
 selection & one Mamba-3 layer, 32 channels, state size 8, eight patches of 12 steps, four segments of the horizon; 8 matrices, 22 modes, dropout 0.1 \\
-training & Adam, learning rate $10^{-3}$, linear warm-up over 20\% of the steps, cosine decay; 6 epochs of at most 500 steps \\
-batch & 2048 series: 32 windows for up to 64 variables, 4 for more than 409 \\
-choice & running average of the weights (0.99), epoch with the lowest validation MAE; closed form if this is not better by two standard errors \\
+streams & two with the same parts and separate weights, the second one without calendar; belief of every variable from five blocks of the validation part \\
+training & Adam, learning rate $10^{-3}$, linear warm-up over 20\% of the steps, cosine decay; 6 epochs of at most 500 steps; one loss per stream \\
+batch & 2048 series: 32 windows for up to 64 variables, 4 for more than 409; mirrored windows worth 1000 windows that do not overlap, at most half of all \\
+choice & running average of the weights (0.99), for each stream the epoch with the lowest validation MAE \\
 \bottomrule
 \end{tabular}
 \end{small}
@@ -172,7 +182,10 @@ changes by $-1$, 0 or 1 every 30 steps. The columns are shuffled, so a model can
 
 \input{tables/full}
 
-\Cref{tab:full} gives the errors at every horizon, also those of the closed form before any gradient descent, the number of parameters and the training time. The times include the identification and were measured
+\Cref{tab:found} lists what the rule finds. The level returns at all solar plants and airports, at half of the sensors of Traffic, and in none of the hourly ETT series. The variables of ETTh1, ETTh2, ETTm2 and Exchange move together or not at all, and
+no leader is accepted for them. The modes of the exchange rates do not persist, so the calendar explains nothing there and the two streams are little more than two runs of the same model.
+
+\Cref{tab:full} gives the errors at every horizon, also those of the closed form before any gradient descent, the number of parameters and the training time. The closed form is given for comparison only, no forecast in this paper uses it. The times include the identification and were measured
 while four runs shared the four cores of the machine, one thread per run. TimeFilter reports the PEMS sets averaged over 12, 24 and
 48 steps only, with an MSE of 0.083 and an MAE of 0.186 on both sets. Over the same horizons, \model{} has \val{three.PEMS04} on PEMS04 and
 \val{three.PEMS08} on PEMS08.
@@ -182,10 +195,18 @@ while four runs shared the four cores of the machine, one thread per run. TimeFi
 
 \input{tables/parts}
 
-\Cref{tab:parts} extends \cref{tab:ablation} to all data sets and to the longest horizon. No part helps everywhere, and none of the three is needed on Exchange, where the calendar explains nothing, no leader is
-accepted and the closed form is kept. The calendar matters most for electricity and road traffic: on ECL, Traffic and PEMS04 at the shortest horizon, and on PEMS08 at the longest, where eight hours are forecast from eight hours.
-On Traffic this shows in the MAE only. The selection lowers the MAE on \val{parts.selection.up} sets by 1\% or more, and on all four at the longest horizon. Without it, gradient descent does not pass the test of \cref{sec:training} on ETTm1 and Weather at 720 steps, and
-the closed form is kept. The relations matter on Solar at both horizons and on PEMS04; the exception PEMS08 is explained in \cref{sec:ablation}.
+\Cref{tab:parts} extends \cref{tab:ablation} to all data sets and to the longest horizon. No part helps everywhere. On Exchange the calendar explains nothing and no leader is accepted, so the two streams differ in their random
+numbers only, and leaving out the relations changes little. The carried calendar matters most for electricity and road traffic: the stream that is reset is clearly worse alone on ECL, Traffic and PEMS04 at the shortest horizon, and on PEMS08 at the longest, where eight hours are forecast from eight hours.
+The selection lowers the MAE by more than 0.5\% on \val{parts.selection.up} sets at the shortest horizon, and it lowers it on all four at the longest. The relations matter on Solar at both horizons, and on PEMS04 and Weather at the shortest; the exception PEMS08 is explained in \cref{sec:ablation}.
+
+\paragraph{Mirrored windows.} Whether mirrored windows are of use cannot be decided on the usual validation part. It follows directly on the training part, so a drift that was learned there may still go on. We used a
+rolling-origin evaluation \citep{tashman2000} that does not touch the test part: everything before it is cut into eighths, the model is trained on the first three, four or five of them, validated on the next one and judged on the two that follow. Without mirrored
+windows, the MSE and the MAE change there by \val{roll.Exchange.mse}\% and \val{roll.Exchange.mae}\% on Exchange (96, 336 and 720 steps), by \val{roll.ETTh1.mse}\% and \val{roll.ETTh1.mae}\% on ETTh1 and by \val{roll.ETTh2.mse}\% and
+\val{roll.ETTh2.mae}\% on ETTh2 (96 and 336 steps); on ETTm1 and ETTm2, which have four times as many windows, the changes are \val{roll.ETTm1.mse}\% and \val{roll.ETTm1.mae}\%, and \val{roll.ETTm2.mse}\% and \val{roll.ETTm2.mae}\% (96 steps). On the test parts, over all horizons, the changes are \val{mirror.Exchange.mse}\% and \val{mirror.Exchange.mae}\% on Exchange (where the validation part promises \val{mirror.Exchange.val.mse}\% and \val{mirror.Exchange.val.mae}\%), \val{mirror.ETTh1.mse}\% and \val{mirror.ETTh1.mae}\% on ETTh1, and
+\val{mirror.ETTh2.mse}\% and \val{mirror.ETTh2.mae}\% on ETTh2.
+How much the mirrored windows should count is a matter of the amount of data. A training part of length $T$ with $N$ variables has room for $n=TN/(L+H)$ windows that do not overlap; we add $\min(n,1000)$ mirrored ones. The number 1000 was set once, without a search: it lies between
+the small sets ($n\le\val{windows.small}$ for ETTh1, ETTh2 and Exchange) and the large ones ($n\ge\val{windows.large}$ for ECL, Traffic, Solar and PEMS at the shortest horizon). If half of the windows are mirrored on every set instead, the validation MAE at the shortest horizon changes by \val{half.ECL.val.mae}\% on ECL,
+\val{half.Traffic.val.mae}\% on Traffic, \val{half.Solar.val.mae}\% on Solar, \val{half.PEMS04.val.mae}\% on PEMS04 and \val{half.PEMS08.val.mae}\% on PEMS08, and by at most \val{half.rest.val.mae}\% on Weather, ETTm1 and ETTm2. The MSE moves in the same direction on ECL, Traffic and PEMS04 (\val{half.ECL.val.mse}\%, \val{half.Traffic.val.mse}\% and \val{half.PEMS04.val.mse}\%), but not on PEMS08 (\val{half.PEMS08.val.mse}\%).
 
 \paragraph{The season.} Solar and Weather cover one calendar year each. The training part runs from January to mid-September, the validation part to the middle of October, the test part to the end of December. We regress the mean
 daily cycle of a part on that of the training part. For the median variable the coefficient is \val{season.validation.Solar}\% on Solar and \val{season.validation.Weather}\% on Weather in the validation part, but \val{season.test.Solar}\% and \val{season.test.Weather}\% in the test part (Weather: the
@@ -204,7 +225,18 @@ training part. This change cannot be learned from a training part that is shorte
   \label{fig:pressure}
 \end{figure*}
 
-If the gain comes from systems that travel eastwards, stations with more neighbours upstream should gain more, and most at the lead times that the
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/leadshare}
+  \caption{Which stations a pressure forecast comes from. The contribution of a station is the change of the forecast when its window shows
+  nothing but its calendar. Colour: its standard deviation over the test windows, as a share of the sum over all stations (mean of three seeds). Stations from west (top) to east.}
+  \label{fig:leadshare}
+\end{figure}
+
+\paragraph{Which station leads.} \Cref{fig:leadshare} shows where the forecasts for two stations in the east come from. One hour ahead, Boston reads mainly itself (\val{lead.boston.1}\%). For Cleveland the main source moves from \val{lead.cleveland.near} at 12 hours to
+\val{lead.cleveland.far} at \val{lead.far}. Further ahead the contributions spread over many stations.
+
+\paragraph{Where and when they help.} If the gain comes from systems that travel eastwards, stations with more neighbours upstream should gain more, and most at the lead times that the
 systems need to arrive. \Cref{fig:pressure} shows both. The reduction of the MSE grows from \val{air.west}\% at the western end to \val{air.east}\% at
 the eastern end. Averaged over the stations it is largest \val{air.peak.hour} hours ahead, with \val{air.peak}\%. The example on the right was chosen by the size of the event and not by
 the quality of the forecast: it is the largest fall at Boston in the test part. Both forecasts miss the depth of this low, and the relations do not help: the MSE of the window is
@@ -220,7 +252,7 @@ all windows they lower the squared error in \val{air.wins.boston}\% of the cases
 On air pressure this question has an answer that needs no gradient descent. We regress the horizon of every station on its own window and on a few numbers of
 every other station, in closed form, with the penalty of the ridge regression chosen on the validation part (\cref{tab:leaderstates}). The seven
 means of \cref{eq:pair} give an MSE that is \val{ls.seven.24} than that of all 96 values at 24 hours, \val{ls.seven.48} at 48 hours and
-\val{ls.seven.96} at 96 hours, where the many weights of the full regression overfit. Sharing 16 responses between all pairs costs at most \val{ls.shared}\%. The level matters. If the means are
+\val{ls.seven.96} at 96 hours, where the many weights of the full regression overfit. Sharing 16 responses between all pairs changes it by less than \val{ls.shared}\%. The level matters. If the means are
 taken relative to the mean of the window, the error rises by \val{ls.level}\%. This is what a normalization of every window does.
 
 \subsection{The Host With and Without Window Normalization}
@@ -255,6 +287,12 @@ We list what we tried and dropped, because it marks the limits of the approach. 
 variables.
 \begin{itemize}
   \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{One set of weights for both streams.} A network that forecasts with and without the calendar has an MAE that is 0.5\% higher on ETTh1 than two streams with weights of their own.
+  \item \emph{A finer belief.} A weight for every quarter of the horizon changes the MSE by at most 0.2\% on ETTh1, ETTh2, Weather, ECL, Solar and PEMS08.
+  \item \emph{Caution.} Shrinking the forecast towards the mean of the window, with a factor that is estimated like the belief, lowers the MSE by up to 0.8\% on ECL and Weather and raises the MAE by 0.3\%; on Solar the MSE falls by 1.4\% and
+    the MAE rises by 11\%.
+  \item \emph{Squared errors.} A loss that adds the squared errors, in units of those of the closed form, lowers the MSE by 0.2\% on ETTh1 and 5\% on Weather and raises the MAE by 0.8\% and 4\%.
+  \item \emph{Removing the drift instead of mirroring.} If the mean change from window to horizon in the training part is subtracted from the targets, the MAE changes by less than 0.5\% on ETTh1 and rises by 1.3\% on ETTh2 at 720 steps and by 4\% on Exchange.
   \item \emph{Other ways to share information between all variables.} Common factors of all variables as additional leaders or as inputs of the response, and an exchange of the free runs instead of the
     states, are not better than the exchange of \cref{sec:exchange}.
   \item \emph{A calendar that is fitted to the windows it is used on}, or without the gains of the harmonics. Neither is better than the calendar of \cref{sec:carried} on average. The same holds for training only the gains, and for training

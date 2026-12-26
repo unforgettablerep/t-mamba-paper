@@ -1,16 +1,14 @@
 \section{Limitations and Conclusion}
 \label{sec:conclusion}
 
-\paragraph{Limitations.} (i) All runs were made on four CPU cores; the large sets were trained with one seed and few
-updates, and PEMS03 and PEMS07 are missing. (ii) The baselines in \cref{tab:main} are quoted, and those of vLinear come from secondary sources. (iii) The configuration was chosen on
-validation parts, but the test errors were visible while the architecture was developed. (iv) \model{} uses time stamps. Its calendar is fixed after training. If it
-changes, the model has to be identified again, which takes seconds to minutes. (v) The relations change little on ETT, ECL and Traffic.
+\paragraph{Limitations.} (i) All runs used four CPU cores; the large sets have one seed and few updates, and PEMS03 and PEMS07 are missing. (ii) The baselines in \cref{tab:main} are quoted, and those of vLinear come from secondary sources. (iii) The configuration was chosen on
+validation parts, but the test errors were visible while the architecture was developed. (iv) \model{} uses time stamps, and when the calendar
+changes, it has to be identified again. (v) The relations change little on ETT, ECL and Traffic.
 With fixed delays and few variables, a vector autoregression is nearly as good, and selected delays have paid only on synthetic series.
 
 \paragraph{Conclusion.} A lead--lag relation concerns the part of a leader's past that its follower has not reached yet.
 In a state-space model this part has a natural place, the state at the forecast origin, where a delay is a rotation.
-Exchanging states there recovers \val{syn.sel.drift}\% to \val{syn.sel.fixed}\% of what the known optimum allows, while the
-same information inserted into the layers of a Mamba forecaster recovers at most \val{syn.smamba.drift}\% to
+Exchanging states there recovers \val{syn.sel.drift}\% to \val{syn.sel.fixed}\% of what the known optimum allows, the
+same information inserted into the layers of a Mamba forecaster at most \val{syn.smamba.drift}\% to
 \val{syn.smamba.fixed}\%. The same reading of Mamba, a filter whose state is running before the window and after it, gives a
-small forecaster with one configuration for all data sets, on a par with OLinear. Selecting its input matrix from the data
-helps on most benchmarks; the kind of scan hardly matters.
+small forecaster with one configuration for all data sets, on a par with OLinear.

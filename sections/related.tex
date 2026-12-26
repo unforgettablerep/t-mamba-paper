@@ -3,11 +3,9 @@
 
 \paragraph{State-space models for forecasting.} Structural time series models and exponential smoothing are linear
 state-space models whose state is filtered along the whole series \citep{harvey1990,taylor2003double,delivera2011tbats}.
-Deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. The recent line
-of S4 \citep{gu2022s4}, Mamba \citep{gu2023mamba}, Mamba-2 \citep{dao2024mamba2} and Mamba-3 \citep{lahoti2026mamba3} was
-developed for long sequences. Mamba selects the parameters of the recursion by the input; Mamba-3
-adds a complex state, which rotates, and a more accurate discretization.
-Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
+Deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. S4 \citep{gu2022s4},
+Mamba \citep{gu2023mamba}, Mamba-2 \citep{dao2024mamba2} and Mamba-3 \citep{lahoti2026mamba3} were
+developed for long sequences. Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
 \citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba}. Closer to our reading are
 SpaceTime \citep{zhang2023spacetime}, which runs its states in closed loop over the horizon, and FlowState
 \citep{graf2025flowstate}, whose state-space encoder produces the coefficients of continuous basis functions. KOSS

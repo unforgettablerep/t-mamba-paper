@@ -1,26 +1,26 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[t]
-\caption{What the rule of \cref{sec:rule} finds in the training part, shortest horizon. Calendar: share of the variance that the persistent calendar explains, in \%. Number of variables whose level returns, and that are driven by their own states, by leaders, and by leaders with a selected delay.}
+\caption{What the rule of \cref{sec:rule} finds in the training part, shortest horizon, first stream. Calendar: share of the variance that the persistent calendar explains, in \%. Number of variables whose level returns, and that are driven by their own states, by leaders, and by leaders with a selected delay. Belief: mean of $b_n$ in \cref{eq:belief}, in \%.}
 \label{tab:found}
 \begin{center}
 \begin{small}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lcccccc@{}}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
- & variables & calendar & level & own & leaders & delays \\
+ & variables & calendar & level & own & leaders & delays & belief \\
 \midrule
-ETTh1 & 7 & 11 & 0 & 1 & 0 & 0 \\
-ETTh2 & 7 & 3 & 0 & 1 & 0 & 0 \\
-ETTm1 & 7 & 11 & 3 & 6 & 4 & 0 \\
-ETTm2 & 7 & 3 & 0 & 1 & 0 & 0 \\
-Weather & 21 & 14 & 11 & 19 & 17 & 0 \\
-Exchange & 8 & 0 & 0 & 0 & 0 & 0 \\
-ECL & 321 & 60 & 40 & 211 & 170 & 47 \\
-Traffic & 862 & 67 & 479 & 638 & 520 & 187 \\
-Solar & 137 & 78 & 137 & 136 & 135 & 7 \\
-PEMS04 & 307 & 85 & 306 & 275 & 270 & 68 \\
-PEMS08 & 170 & 83 & 167 & 151 & 143 & 49 \\
-air pressure & 10 & 1 & 10 & 10 & 9 & 3 \\
+ETTh1 & 7 & 11 & 0 & 1 & 0 & 0 & 53 \\
+ETTh2 & 7 & 3 & 0 & 1 & 0 & 0 & 51 \\
+ETTm1 & 7 & 11 & 3 & 6 & 4 & 0 & 64 \\
+ETTm2 & 7 & 3 & 0 & 1 & 0 & 0 & 72 \\
+Weather & 21 & 14 & 11 & 19 & 17 & 0 & 54 \\
+Exchange & 8 & 0 & 0 & 0 & 0 & 0 & 58 \\
+ECL & 321 & 60 & 40 & 211 & 170 & 47 & 90 \\
+Traffic & 862 & 67 & 479 & 638 & 520 & 187 & 87 \\
+Solar & 137 & 78 & 137 & 136 & 135 & 7 & 45 \\
+PEMS04 & 307 & 85 & 306 & 275 & 270 & 68 & 88 \\
+PEMS08 & 170 & 83 & 167 & 151 & 143 & 49 & 78 \\
+air pressure & 10 & 1 & 10 & 10 & 9 & 3 & 65 \\
 \bottomrule
 \end{tabular}
 \end{small}

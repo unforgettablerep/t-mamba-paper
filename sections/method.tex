@@ -7,8 +7,8 @@
   \caption{\model{}. The calendar and the level of every variable are carried over the forecast origin; the window corrects
   their amplitude. What they do not explain, the innovation $z$, leaves states behind that go on by themselves (free
   response). Leaders write their states into those of their followers, and all variables exchange what they have in common. A
-  small Mamba-3 scan over window and horizon selects among further responses. Every data set uses the same modules and the same
-  hyperparameters; how strong a part is follows from one rule on the training part.}
+  small Mamba-3 scan over window and horizon selects among further responses. A second stream with the same parts, but without
+  the calendar, starts from an empty state in every window; the two forecasts are averaged with a weight for every variable.}
   \label{fig:arch}
 \end{figure*}
 
@@ -132,24 +132,40 @@ and the time of day and week. A row-normalized matrix mixes the variables, then 
 states at the future segments are used: a linear map turns them into $a_{np}$ and another one into an additive
 correction.
 
+\subsection{Carry the State Over, or Reset It?}
+\label{sec:streams}
+
+\Cref{sec:carried} takes for granted that what was running before the window is still running in it. This holds for road traffic from one week
+to the next, but less for solar power when the season turns, and the training part cannot tell if it ends
+before the turn. Other Mamba forecasters start every window from an empty state.
+\model{} runs two streams, each with all the parts described above and weights of its own. The first carries the calendar over
+from the training part. The second resets it, $\pi_{kn}=0$, and knows the window and the clock only. The forecast is
+\begin{equation}
+  \hat y_n(h)=b_n\,\hat y^{(1)}_n(h)+(1-b_n)\,\hat y^{(2)}_n(h).
+  \label{eq:belief}
+\end{equation}
+The belief $b_n\in[0,1]$ says how much variable $n$ relies on what ran before the window. It is estimated last, on the
+validation part, as in the classical combination of forecasts \citep{bates1969combination}: the least-squares weight of the variable is shrunk towards that of all variables, the
+more, the more it scatters between five blocks (\cref{app:closed}). It is a weight and not a switch: both streams are present on every data set.
+
 \subsection{One Rule Instead of Settings}
 \label{sec:rule}
 
-A model that is used on oil temperatures, exchange rates and 862 road sensors needs parts of different strength. The usual way is a
-configuration for every data set. We use one configuration and let the training part decide how strong each part is, by the same rule everywhere. All
+A model that is used on oil temperatures, exchange rates and 862 road sensors needs parts of different strength. We use one configuration and let the training part decide how strong each part is, by the same rule everywhere. All
 parts except the exchange and the selection are linear in the window, given the clock and the delays. They are ridge regressions on what the parts before them leave over.
 The strength of every penalty is chosen by cross-validation over five blocks of the training part. Windows that reach
 into the block that is left out are not used. Among the penalties whose error is within one standard error of the best, the largest is
 taken \citep{breiman1984cart}. A variable gets weights of its own, for its states, its leaders or their delays, only if this lowers the error on the
-blocks that were left out by more than two standard errors. How many variables have leaders is therefore a result and not a setting
-(\cref{tab:found}).
+blocks that were left out by more than two standard errors.
 
 \subsection{Training}
 \label{sec:training}
 
 After the regressions, all parameters are trained together. As in OLinear, the loss is the absolute error weighted with $h^{-1/2}$. The penalties that the
-rule has chosen stay in the loss, so what the training part could not support does not come back through gradient descent (\cref{app:closed}). We use Adam with a
-learning rate of $10^{-3}$, a linear warm-up and a cosine decay, for 6 epochs of at most 500 steps. A step uses about 2048 series, that is 4 to 32 windows
-depending on the number of variables. We keep a running average of the weights and take the epoch with the lowest
-validation MAE. It replaces the closed form only if it is better by more than two standard errors, now over non-overlapping blocks of the validation part.
-All of this is the same for every data set and every horizon (\cref{app:config}).
+rule has chosen stay in the loss, so what the training part could not support does not come back through gradient descent (\cref{app:closed}). Each stream has
+a loss of its own, so that each learns to forecast alone. Some windows are mirrored, $x\to-x$, together with their calendar and their
+forecast \citep{wen2021augmentation}: in which direction the levels happened to drift during the training part must not become a habit of the model. Such dummy observations
+\citep{theil1961mixed,sims1998bayesian} are a prior, so their weight does not grow with the data. They count as 1000 windows that do not overlap, but at most as many as the training part has:
+one half of all windows on ETTh1, 3\% on ECL. We use Adam with a learning rate of $10^{-3}$, a linear warm-up and a cosine decay, for 6 epochs of at most 500 steps
+with about 2048 series each. We keep a running average of the weights and take, for each stream, the epoch with the lowest
+validation MAE. All of this is the same for every data set and every horizon (\cref{app:config}).

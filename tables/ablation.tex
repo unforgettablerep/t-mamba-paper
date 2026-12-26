@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[t]
-\caption{Ablation at the shortest horizon: test MSE and MAE of the full model, and their change in \% when one part is removed; last two columns: geometric mean. One seed.}
+\caption{Ablation at the shortest horizon: test MSE and MAE of the full model, and their change in \% when only one stream is used or one part is removed; last two columns: geometric mean. One seed.}
 \label{tab:ablation}
 \begin{center}
 \begin{scriptsize}
@@ -10,15 +10,18 @@
  & \multicolumn{2}{c}{ETTm1} & \multicolumn{2}{c}{Weather} & \multicolumn{2}{c}{Solar} & \multicolumn{2}{c}{PEMS08} & \multicolumn{2}{c}{mean} \\
  & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
-full model & .300 & .335 & .148 & .188 & .183 & .200 & .075 & .162 &  &  \\\midrule
-no calendar & 0 & 0 & $-$2 & $-$2 & $-$8 & 0 & $-$2 & $+$4 & $-$3 & 0 \\
-no clock & 0 & 0 & 0 & 0 & $+$1 & $-$1 & $-$4 & 0 & $-$1 & 0 \\
-no exchange & 0 & 0 & $-$1 & $-$1 & $+$6 & $+$3 & $-$6 & 0 & 0 & $+$1 \\
-no leaders & 0 & 0 & $+$1 & 0 & $+$1 & $+$1 & $-$5 & 0 & $-$1 & 0 \\
-no relations & 0 & 0 & $+$2 & $+$1 & $+$9 & $+$4 & $-$8 & 0 & $+$1 & $+$1 \\
-no selection & $+$4 & $+$4 & $+$2 & $+$7 & $-$4 & $-$1 & $+$2 & $+$2 & $+$1 & $+$3 \\\midrule
-static scan & 0 & 0 & 0 & 0 & $+$3 & 0 & $-$4 & 0 & 0 & 0 \\
-no rotation & $-$1 & 0 & 0 & 0 & 0 & $-$1 & $-$2 & 0 & $-$1 & 0 \\
+full model & .298 & .333 & .142 & .183 & .169 & .197 & .070 & .159 &  &  \\\midrule
+carried only & $+$2 & $+$1 & $+$3 & $+$3 & $+$11 & $+$1 & $+$6 & $+$2 & $+$5 & $+$2 \\
+reset only & $+$2 & $+$2 & $+$2 & $+$2 & 0 & $+$1 & $+$6 & $+$6 & $+$2 & $+$3 \\
+both carried & $+$1 & 0 & $+$2 & $+$2 & $+$10 & $+$1 & $+$2 & $+$2 & $+$4 & $+$1 \\
+no clock & 0 & 0 & 0 & 0 & $-$1 & $-$1 & $-$3 & 0 & $-$1 & 0 \\
+no exchange & 0 & 0 & $+$1 & 0 & $+$5 & $+$4 & $-$3 & 0 & $+$1 & $+$1 \\
+no leaders & 0 & 0 & $+$3 & $+$2 & $+$2 & 0 & $-$5 & $-$1 & 0 & 0 \\
+no relations & 0 & 0 & $+$3 & $+$1 & $+$7 & $+$5 & $-$6 & 0 & $+$1 & $+$1 \\
+no selection & $+$2 & $+$3 & $+$3 & $+$7 & 0 & 0 & $+$1 & $+$2 & $+$1 & $+$3 \\\midrule
+static scan & 0 & 0 & 0 & 0 & $+$1 & 0 & $-$2 & 0 & 0 & 0 \\
+no rotation & $+$1 & 0 & $+$1 & 0 & 0 & 0 & $-$2 & 0 & 0 & 0 \\
+no mirroring & $-$1 & $-$1 & 0 & 0 & $+$1 & 0 & $-$2 & $-$1 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{scriptsize}

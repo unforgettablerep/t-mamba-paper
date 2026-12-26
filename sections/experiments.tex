@@ -6,21 +6,18 @@ The public benchmarks are the four ETT sets \citep{zhou2021informer}, Weather an
 \citep{wu2021autoformer}, Traffic, Exchange and Solar \citep{lai2018lstnet}, and the road sensors PEMS04 and PEMS08
 \citep{guo2019astgcn}. The horizons are 96, 192, 336 and 720 steps, for PEMS 12, 24, 48 and 96. Errors are measured on
 standardized series. \model{} reads the time of day and week from the time stamps, as many models do, but
-OLinear does not. No observation from before the window is used at test time. The configuration of \cref{app:config} holds for all runs of this section. It was chosen by
-validation errors, the architecture on ETTm1, Weather, Solar and PEMS08 at the shortest horizon, the rule for the level and the training on tasks of all lengths.
-Everything ran on four CPU cores.
+OLinear does not. No observation from before the window is used at test time. One configuration, chosen by validation errors (\cref{app:config}), holds for all runs of this section, and every forecast comes from the complete, trained model.
 
 \subsection{Lead--Lag Relations}
 \label{sec:exp-lag}
 
 \paragraph{Known delays.} \Cref{tab:placement} (bottom) shows \model{} on the synthetic series of
 \cref{sec:placement}. It recovers \val{syn.sel.fixed}\% of the attainable gain with fixed delays and
-\val{syn.sel.drift}\% with drifting ones, more than the host that is told the true delays. Without any relation between the variables it is
-about as good as the host without lag information, and the exchange that all variables share recovers
+\val{syn.sel.drift}\% with drifting ones, more than the host that is told the true delays. The exchange that all variables share recovers only
 \val{syn.shared.fixed}\% and \val{syn.shared.drift}\%. The selected delays earn their place when the delays drift: without them,
 the transfer functions recover \val{syn.pair.fixed}\% with fixed and \val{syn.pair.drift}\% with drifting delays, because
-fixed weights must average over them. The same holds for a vector autoregression, that is, ridge regression of the horizon on the windows of
-all variables (\val{syn.var.fixed}\% and \val{syn.var.drift}\%).
+fixed weights must average over them. The same holds for a vector autoregression, a ridge regression of the horizon on the windows of all
+variables (\val{syn.var.fixed}\% and \val{syn.var.drift}\%).
 
 \paragraph{The window finds the delay.} \Cref{fig:tracking} compares the delay with the largest weight in \cref{eq:delay} with the true
 one. It lies within three steps of it in \val{track.within.selected}\% of the test windows, against \val{track.within.fixed}\% for the
@@ -35,9 +32,9 @@ prior $\pi$ alone, which knows only which delays occurred in the training part.
   \label{fig:tracking}
 \end{figure}
 
-\paragraph{Comparison with LIFT.} LIFT \citep{zhao2024lift} also shifts leaders across the origin, by delays from cross-correlation. We trained its stand-alone
-form, LightMTS, with the official code. If the estimator reads up to 96 steps before the window, it recovers
-\val{syn.lift.fixed}\% and \val{syn.lift.drift}\% of the gain, less than \model{}, which sees only the window. An
+\paragraph{Comparison with LIFT.} LIFT \citep{zhao2024lift} also shifts leaders across the origin, by delays from cross-correlation. Its stand-alone
+form, LightMTS, trained with the official code, recovers
+\val{syn.lift.fixed}\% and \val{syn.lift.drift}\% of the gain if the estimator reads up to 96 steps before the window, less than \model{}, which sees only the window. An
 estimator that stays inside the window takes followers for leaders, and nothing is gained (\cref{app:control}).
 
 \input{tables/noaa}
@@ -45,24 +42,14 @@ estimator that stays inside the window takes followers for leaders, and nothing 
 \paragraph{Air pressure.} \Cref{tab:noaa} shows the forecasts of sea-level pressure at ten airports. The relations between the stations
 lower the MSE of the same model by \val{noaa.gain.24}\%, \val{noaa.gain.48}\% and \val{noaa.gain.96}\% at
 24, 48 and 96 hours. It is \val{noaa.ol.24}\%, \val{noaa.ol.48}\% and \val{noaa.ol.96}\% lower than that of OLinear,
-which we trained with its official code. Most of this difference is the level, which OLinear removes from every window: if it
+which we trained with its official code. Much of this difference is the level, which OLinear removes from every window: if it
 is trained on raw windows, \val{noaa.olraw.24}\%, \val{noaa.olraw.48}\% and \val{noaa.olraw.96}\% remain. The strongest baseline is the oldest one, a vector
-autoregression with a weight for every pair of stations, every lag and every hour ahead. Compared with it, the MSE of \model{} is \val{noaa.var.24}, \val{noaa.var.48} and \val{noaa.var.96},
-with \val{noaa.params} instead of \val{noaa.varparams} parameters at 48 hours. Selected delays add little here, because the stations do not move, and one response for all pairs is not enough, as their distances differ.
+autoregression with a weight for every pair of stations, every lag and every hour ahead. Compared with it, the MSE of \model{} is \val{noaa.var},
+with \val{noaa.params} instead of \val{noaa.varparams} parameters at 48 hours.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics{figures/leadshare}
-  \caption{Which stations a pressure forecast comes from. The contribution of a station is the change of the forecast when its window shows
-  nothing but its calendar. Colour: its standard deviation over the test windows, as a share of the sum over all stations (mean of three seeds). Stations from west (top) to east.}
-  \label{fig:leadshare}
-\end{figure}
-
-\paragraph{Which station leads.} \Cref{fig:leadshare} shows where the forecasts for two stations in the east come from. One hour ahead, Boston
-reads mainly itself (\val{lead.boston.1}\%). At \val{lead.far} hours its own share is \val{lead.boston.far}\%, and
-\val{lead.boston.top} contributes most. For Cleveland the main source moves from
-\val{lead.cleveland.near} at 12 hours to \val{lead.cleveland.far} at \val{lead.far}. Further ahead the contributions spread over many stations. The gain grows from west to east: over 48 hours the relations lower the
-MSE by \val{air.west}\% in Denver, which has no station upstream, and by \val{air.east}\% in Boston (\cref{app:air}). The model does not know where the stations are, but at 24 and 48 hours Denver is the only one for which the rule accepts no leader.
+\paragraph{Which station leads.} At \val{lead.far} hours the forecast for Boston comes to \val{lead.boston.far}\% from Boston itself, and
+\val{lead.boston.top} contributes most (\cref{app:air}). Over 48 hours the relations lower the MSE by \val{air.west}\% in Denver, which has no station upstream, and by \val{air.east}\% in Boston. At 24 and 48 hours Denver is the only station for which the rule accepts no leader, although the model
+does not know where the stations are.
 
 \subsection{Public Benchmarks}
 \label{sec:exp-main}
@@ -74,18 +61,12 @@ a lower MSE on \val{main.ol.mse.better} of the \val{main.ol.count} sets and a lo
 ratios is \val{main.ol.mse.ratio} for the MSE and \val{main.ol.mae.ratio} for the MAE. The largest gain in MSE is on \val{main.best}, the largest loss on
 \val{main.worst}. Against its successor vLinear, of which we know the results on \val{main.vl.count} sets, the MSE is \val{main.vl.mse.words} and the MAE
 \val{main.vl.mae.words}. Against S-Mamba, the MSE is lower on \val{main.sm.mse.better} of \val{main.sm.count} sets and \val{main.sm.mse.words} on average.
-These models use settings that were chosen for every data set: the official scripts of OLinear, for example, vary the learning rate between $10^{-4}$ and $10^{-3}$, the
-number of layers between one and three and the number of epochs between 1 and 50. \model{} uses one configuration. It has up to \val{size.ett} parameters on the ETT sets and \val{size.max} on Traffic at the shortest
-horizon, and trains in \val{cost.min} seconds to \val{cost.max} minutes on one core (\cref{app:cost}). At 96 steps, OLinear trained in our loop with more updates (\cref{app:control}) has an MSE that is \val{ctl.more.ETTm1} on ETTm1 and \val{ctl.more.Weather} on Weather; its MAE is \val{ctl.more.mae.ETTm1} and \val{ctl.more.mae.Weather}.
+OLinear has settings for every data set: its official scripts vary the learning rate between $10^{-4}$ and $10^{-3}$, the
+layers between one and three and the epochs between 1 and 50. \model{} uses one configuration. It has up to \val{size.ett} parameters on the ETT sets and \val{size.max} on Traffic at the shortest
+horizon, and trains in \val{cost.min} seconds to \val{cost.max} minutes on one core (\cref{app:cost}).
 
-\subsection{What the Rule Finds}
-\label{sec:found}
-
-What takes the place of settings (\cref{tab:found}) follows the contents of the data. The calendar explains most of the variance of ECL, Traffic, Solar and the PEMS sets and nothing of
-the exchange rates, whose modes do not persist. The level returns at all solar plants and airports, at half of the sensors of Traffic, and in none of the hourly ETT series.
-Leaders are accepted for most variables of Weather, Solar, PEMS, ECL and Traffic, and for none of ETTh1, ETTh2, ETTm2 and Exchange, whose variables move together or not at all. The same rule decides whether gradient descent pays. On \val{rule.closed} of the \val{rule.tasks} tasks, \val{rule.closed.list}, the trained model does not pass the test on the
-validation part and the closed form is kept, so the scan adds nothing there. On \val{rule.mixed} more, \val{rule.mixed.list}, this depends on the seed. On
-the others, training changes the MSE by \val{rule.train.mse} and the MAE by \val{rule.train.mae}. Always using the trained model would change the MSE by \val{rule.always.mse} and the MAE by \val{rule.always.mae} (\cref{tab:full}).
+\paragraph{What the rule finds} follows the data (\cref{tab:found}). The calendar explains most of the variance of ECL, Traffic, Solar and the PEMS sets and nothing of
+the exchange rates. Leaders are accepted for most variables of these sets and of Weather, and for none of ETTh1, ETTh2, ETTm2 and Exchange. The mean weight of the carried state is largest on \val{belief.top} and smallest on \val{belief.bottom}.
 
 \subsection{Which Parts Matter}
 \label{sec:ablation}
@@ -95,14 +76,19 @@ the others, training changes the MSE by \val{rule.train.mse} and the MAE by \val
 \Cref{tab:ablation} removes one part at a time, before the model is identified and trained; \cref{app:parts} does so for the three main parts on all data sets and at the longest horizon.
 Changes below 1\% mean little: the standard deviation between seeds is \val{seed.mse}\% (MSE) and \val{seed.mae}\% (MAE).
 
-\paragraph{Selection.} Without the Mamba-3 layer and the responses that it selects, the MAE rises on \val{parts.selection.up} of the \val{main.count} sets at the shortest horizon (not on Solar, ETTh2 and Exchange), by up to \val{parts.selection.short.mae.Weather}\%.
+\paragraph{Two streams.} Over all tasks, the MSE of the carried stream alone is \val{stream.carried.mse} against the full model and its MAE \val{stream.carried.mae}; for the
+stream that is reset it is \val{stream.reset.mse} and \val{stream.reset.mae}. The mean of both is better than either on \val{stream.both.mse.sets}. This is more than the gain of a second run: the mean of two carried streams that differ in their initial weights has an MSE
+\val{both.gain.mse}\% below that of one of them, the mean of a carried and a reset stream \val{kinds.gain.mse}\% (eight sets, shortest horizon).
+
+\paragraph{Selection.} Without the Mamba-3 layer and the responses that it selects, the MAE at the shortest horizon rises by \val{parts.selection.short.mae}\% on average and by up to \val{parts.selection.short.mae.Weather}\%; only on \val{parts.selection.rest} it changes by less than 0.5\%.
 At the longest horizon it rises on all four sets of \cref{tab:ablation}, by \val{parts.selection.long.span}\%.
-How the layer scans matters less: without a dependence of its parameters on the input, or without rotation, the MAE changes by at most \val{abl.inner.mae}\%.
+How the layer scans matters little: with parameters that do not depend on the input, or without rotation, the MAE changes by at most \val{abl.inner.mae}\%. Nor does the clock in \cref{eq:response} help on these sets: without it the MAE is \val{abl.clock.mae.words}.
 
-\paragraph{Relations.} Without them the errors on Solar, where one front of clouds reaches many plants, rise by \val{abl.relations.mse.Solar}\% (MSE) and \val{abl.relations.mae.Solar}\% (MAE), and on PEMS04 by
-\val{parts.relations.short.mse.PEMS04}\% and \val{parts.relations.short.mae.PEMS04}\%. On the other sets they rise by less than 2\%, with one exception: on PEMS08 the MSE falls. The cause is one of the 170 sensors. It rises to 17 training
-standard deviations after the training part and makes up \val{one.share}\% of the MSE; on the others the relations lower the MSE by \val{one.others.mse}\%.
+\paragraph{Relations.} Without them the errors on Solar rise by \val{abl.relations.mse.Solar}\% (MSE) and \val{abl.relations.mae.Solar}\% (MAE), on PEMS04 by
+\val{parts.relations.short.mse.PEMS04}\% and \val{parts.relations.short.mae.PEMS04}\% and on Weather by \val{parts.relations.short.mse.Weather}\% and \val{parts.relations.short.mae.Weather}\%. The exchange contributes most on Solar, the leaders on Weather. Elsewhere the errors change by less than 2\%, except on PEMS08, where the MSE falls. The cause is one of 170 sensors, which rises to 17
+standard deviations after the training part and makes up \val{one.share}\% of the MSE; on the others the relations lower it by \val{one.others.mse}\%.
 
-\paragraph{Calendar.} It is the most important part on ECL, Traffic and PEMS04: without it the MAE rises by \val{parts.calendar.short.mae.ECL}\%,
-\val{parts.calendar.short.mae.Traffic}\% and \val{parts.calendar.short.mae.PEMS04}\%. On Solar and Weather it costs up to 8\% and 4\% of the MSE. Their test parts run from late October to December, when the daily cycle has only
-\val{season.test.Solar}\% and \val{season.test.Weather}\% of its amplitude in the training part. The validation parts do not show this: there it has \val{season.validation.Solar}\% and \val{season.validation.Weather}\%.
+\paragraph{Calendar.} The second stream shows what the forecasts are worth without it. On ECL, Traffic and PEMS04 its MAE is \val{parts.reset.short.mae.ECL}\%,
+\val{parts.reset.short.mae.Traffic}\% and \val{parts.reset.short.mae.PEMS04}\% higher than that of the full model at the shortest horizon. On Solar and Weather the first stream is the weaker one: averaged over the horizons, its MSE is \val{stream.carried.mse.Solar}\% and
+\val{stream.carried.mse.Weather}\% higher, that of the second stream \val{stream.reset.mse.Solar}\% and \val{stream.reset.mse.Weather}\%. The test parts of these sets run from late October to December, when the daily cycle has only
+\val{season.test.Solar}\% and \val{season.test.Weather}\% of its amplitude in the training part.
