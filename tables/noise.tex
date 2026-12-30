@@ -1,0 +1,26 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[!htb]
+\caption{\model{} with Gaussian noise of standard deviation $\sigma$ added to the windows, every horizon, mean of three seeds. Last column: change of the MSE from $\sigma=0$ to $\sigma=0.5$ in \%.}
+\label{tab:noise}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lr cc cc cc cc cc r@{}}
+\toprule
+ &  & \multicolumn{2}{c}{$\sigma=0$} & \multicolumn{2}{c}{$\sigma=0.1$} & \multicolumn{2}{c}{$\sigma=0.2$} & \multicolumn{2}{c}{$\sigma=0.3$} & \multicolumn{2}{c}{$\sigma=0.5$} & \\
+data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & change \\
+\midrule
+ETTm1 & 96 & 0.298 & 0.333 & 0.300 & 0.335 & 0.303 & 0.341 & 0.310 & 0.351 & 0.332 & 0.377 & $+$11 \\
+ & 192 & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & 336 & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & 720 & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\\addlinespace[3pt]
+ETTm2 & 96 & 0.163 & 0.244 & 0.164 & 0.248 & 0.168 & 0.256 & 0.175 & 0.266 & 0.195 & 0.294 & $+$20 \\
+ & 192 & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & 336 & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & 720 & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\\addlinespace[3pt]
+Weather & 96 & 0.142 & 0.183 & 0.154 & 0.202 & 0.188 & 0.239 & 0.247 & 0.285 & 0.424 & 0.381 & $+$198 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

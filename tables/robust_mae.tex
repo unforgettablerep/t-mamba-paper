@@ -1,0 +1,38 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[!htb]
+\caption{Test MAE on disturbed windows, models trained on clean data, average over the four horizons (Weather: 96 steps). Columns as in \cref{tab:robust_mse}.}
+\label{tab:robust_mae}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}ll c cccc ccc ccc@{}}
+\toprule
+ & & & \multicolumn{4}{c}{noise} & \multicolumn{3}{c}{missing} & \multicolumn{3}{c}{spikes} \\
+data & model & clean & 0.1 & 0.2 & 0.3 & 0.5 & 10\% & 30\% & 50\% & 1\% & 2\% & 5\% \\
+\midrule
+ETTm1 & \model{} & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & OLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & S-Mamba & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & iTransformer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & TimeMixer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & PatchTST & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & DLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\\addlinespace[3pt]
+ETTm2 & \model{} & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & OLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & S-Mamba & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & iTransformer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & TimeMixer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & PatchTST & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+ & DLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\\addlinespace[3pt]
+Weather, 96 steps & \model{} & \best{0.183} & \best{0.202} & 0.239 & 0.285 & 0.381 & \best{0.183} & \best{0.184} & \best{0.185} & 0.258 & 0.330 & 0.507 \\
+ & OLinear & \second{0.187} & 0.236 & 0.322 & 0.422 & 0.634 & \second{0.188} & \second{0.189} & \second{0.190} & 0.342 & 0.528 & 0.893 \\
+ & S-Mamba & 0.217 & \second{0.221} & \best{0.234} & \second{0.248} & 0.279 & 0.217 & 0.218 & 0.220 & \second{0.252} & 0.282 & 0.352 \\
+ & iTransformer & 0.219 & 0.226 & \second{0.238} & 0.251 & \second{0.276} & 0.219 & 0.220 & 0.222 & \second{0.252} & 0.283 & 0.352 \\
+ & TimeMixer & 0.209 & 0.223 & 0.248 & 0.278 & 0.341 & 0.209 & 0.210 & 0.211 & 0.298 & 0.376 & 0.532 \\
+ & PatchTST & 0.219 & 0.229 & \second{0.238} & \best{0.247} & \best{0.262} & 0.219 & 0.220 & 0.222 & \best{0.238} & \best{0.254} & \best{0.287} \\
+ & DLinear & 0.233 & 0.237 & 0.244 & 0.254 & \second{0.276} & 0.233 & 0.234 & 0.235 & 0.255 & \second{0.278} & \second{0.335} \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

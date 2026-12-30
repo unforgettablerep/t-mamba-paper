@@ -63,5 +63,5 @@ Our contributions are the following.
   \item A forecaster with one configuration, trained on four CPU cores, that is on a par with OLinear on average over
     \val{main.count} benchmarks with a look-back of 96 steps. Against vLinear, the successor of OLinear from 2026, its MSE is \val{main.vl.mse.words} and its MAE \val{main.vl.mae.words}.
   \item An ablation that includes the negative results. The carried calendar is essential for electricity and road
-    traffic, the relations pay where something travels, the selected input matrix helps on \val{parts.selection.up} sets, and the kind of the Mamba-3 scan hardly matters.
+    traffic, the relations pay where something travels, the selected input matrix helps on \val{parts.selection.up} sets, and the state of the Mamba-3 layer hardly matters. Cost and robustness are compared with six baselines that we trained.
 \end{enumerate}

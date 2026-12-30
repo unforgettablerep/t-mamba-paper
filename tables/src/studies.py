@@ -1,0 +1,696 @@
+"""Efficiency, ablation over all horizons, robustness, sensitivity and case studies: tables, numbers of the text and figure sources.
+Imported by make_tables.py."""
+import collections
+import itertools
+import math
+import os
+import statistics
+
+from baselines import BASELINES
+from common import FULL, METHOD, PEND, ROOT, WORDS, V, horizons, index, load, mean, missing, num, ranked, read, say, signed, table, write
+
+MODELS = {FULL: None, "OLinear": "yue2025olinear", "S-Mamba": "wang2025smamba", "iTransformer": "liu2024itransformer", "TimeMixer": "wang2024timemixer", "PatchTST": "nie2023patchtst",
+          "DLinear": "zeng2023dlinear"}
+own = index([r for r in load("benchmark") if r["model"] == FULL], "data", "pred_len")
+trained = index(load("baselines"), "model", "data", "pred_len")
+again = index(load("repeated"), "data", "pred_len")                      # the same runs of this model as in `own`, repeated next to the baselines: only their time is of interest
+
+
+def geometric(values):
+    """mean change in % of a list of ratios"""
+    values = list(values)
+    return None if not values or None in values else 100 * (math.exp(statistics.mean(map(math.log, values))) - 1)
+
+
+def ratio(a, b):
+    return None if None in (a, b) else a / b
+
+
+def label(name, cite=False):
+    return METHOD if name == FULL else name + (f" \\citep{{{MODELS[name]}}}" if cite else "")
+
+
+def source(name, body):
+    with open(os.path.join(ROOT, "figures", "src", name + ".tex"), "w") as f:
+        f.write("% written by tables/src/make_tables.py, do not edit\n\\documentclass[border=1pt]{standalone}\n\\input{preamble}\n"
+                "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + body.strip() + "\n\\end{tikzpicture}\n\\end{document}\n")
+
+
+# ------------------------------------------------------------------------------------------------ the baselines trained here and in their papers
+# Averages over the horizons 96, 192, 336 and 720 with a look-back of 96 steps (MSE, MAE), ETTm1 and ETTm2.  OLinear and S-Mamba: baselines.py.  iTransformer, PatchTST and DLinear: read
+# off table 3 of the paper of S-Mamba (arXiv 2403.11144).  TimeMixer: read off table 2 of the paper of MillGNN (arXiv 2509.03852), which quotes the paper of TimeMixer.
+quoted = {name: sets for name, _, _, _, _, sets in BASELINES}
+PUBLISHED = {**{k: (quoted[k]["ETTm1"], quoted[k]["ETTm2"]) for k in ("OLinear", "S-Mamba")}, "iTransformer": ((.407, .410), (.288, .332)), "TimeMixer": ((.381, .395), (.275, .323)),
+             "PatchTST": ((.387, .400), (.281, .326)), "DLinear": ((.403, .407), (.350, .401))}
+body, apart = [], []
+for k, sets in PUBLISHED.items():
+    cells = []
+    for d, known in zip(("ETTm1", "ETTm2"), sets):
+        here = [None if None in v else statistics.mean(v) for v in ([mean(trained[k, d, h], m) for h in horizons(d)] for m in ("mse", "mae"))]
+        cells += [num(v) for v in here] + [num(v) for v in known]
+        apart += [ratio(a, b) for a, b in zip(here, known)]
+        missing += [f"baseline {k} {d}"] if None in here else []
+    body.append(f"{label(k, cite=True)} & " + " & ".join(cells) + r" \\")
+for word, pick in (("least", min), ("most", max)):
+    say(f"base.{word}", None if None in apart else 100 * (pick(apart) - 1), 1)
+say("base.mean", geometric(apart), 1)
+# The same for 96 steps on the other sets.  S-Mamba, iTransformer, PatchTST and DLinear: table 4 of the paper of S-Mamba; TimeMixer: table 2 of the paper of MillGNN
+SHORTEST = {"Weather": {"S-Mamba": (.165, .210), "iTransformer": (.174, .214), "PatchTST": (.177, .218), "DLinear": (.196, .255), "TimeMixer": (.163, .209)},
+            "Exchange": {"S-Mamba": (.086, .207), "iTransformer": (.086, .206), "PatchTST": (.088, .205), "DLinear": (.088, .218)},
+            "ECL": {"S-Mamba": (.139, .235), "iTransformer": (.148, .240), "DLinear": (.197, .282)}}
+for words, sets in (("small", ("Weather", "Exchange")), ("ECL", ("ECL",))):
+    apart = {(k, d, m): ratio(mean(trained[k, d, 96], m), known[i]) for d in sets for k, known in SHORTEST[d].items() for i, m in enumerate(("mse", "mae"))}
+    missing += [f"baseline {k} {d}:96" for (k, d, m), v in apart.items() if v is None and m == "mse"]
+    for word, pick in (("least", min), ("most", max)):
+        say(f"base.{words}.{word}", None if None in apart.values() else 100 * (pick(apart.values()) - 1), 1)
+    say(f"base.{words}.mean", geometric(apart.values()), 1)
+write("tables/baselines.tex", table(
+    "tab:baselines", "The baselines trained for this section and in the literature: test errors, average over the four horizons. The published errors of iTransformer, PatchTST and DLinear are quoted from \\citet{wang2025smamba}, those of TimeMixer from \\citet{wu2025millgnn}.", "@{}l cc cc cc cc@{}",
+    r" & \multicolumn{4}{c}{ETTm1} & \multicolumn{4}{c}{ETTm2} \\" + "\n" + r" & \multicolumn{2}{c}{here} & \multicolumn{2}{c}{published} & \multicolumn{2}{c}{here} & \multicolumn{2}{c}{published} \\" + "\n"
+    + " & MSE & MAE" * 4 + r" \\", "\n".join(body), place="!htb", size="small", sep=5))
+
+# ------------------------------------------------------------------------------------------------ efficiency
+EFFICIENCY = ("ETTm1", "Weather", "ECL")
+passes = collections.defaultdict(list)
+for r in load("efficiency"):
+    passes[r["model"], r["data"]].append(r)
+
+
+def speed(model, data, key):
+    """median of the passes"""
+    v = [r[key] for r in passes[model, data] if key in r]
+    return statistics.median(v) if v else None
+
+
+def accuracy(model, data, h, m):
+    return mean(own[data, h] if model == FULL else trained[model, data, h], m)
+
+
+def minutes(model, data, h):
+    """from the start to the errors of the test part, first seed, on one core while four runs shared the four cores"""
+    return ratio(mean((again if model == FULL else trained)[(data, h) if model == FULL else (model, data, h)], "seconds", (0,)), 60)
+
+
+def size(params):
+    return PEND if params is None else f"{params / 1e6:.2f}M" if params >= 1e6 else f"{params / 1e3:.0f}k"
+
+
+def time(v):
+    return PEND if v is None else f"{v:.0f}" if v >= 100 else f"{v:.1f}"
+
+
+UNTRAINED = (("TimeMixer", "ECL"), ("PatchTST", "ECL"))                   # only their speed was measured
+body = []
+for d in EFFICIENCY:
+    n = (passes[FULL, d] or [dict(n_vars=0)])[0]["n_vars"]
+    best = {m: [accuracy(k, d, 96, m) for k in MODELS] for m in ("mse", "mae")}
+    for k in MODELS:
+        body.append(" & ".join([f"{d}, {n} variables" if k == FULL else "", label(k), size(speed(k, d, "params")), time(speed(k, d, "train_ms")), num(speed(k, d, "train_mb"), 0), time(speed(k, d, "forecast_ms")),
+                                num(speed(k, d, "forecast_mb"), 0), *(["--"] * 3 if (k, d) in UNTRAINED else [time(minutes(k, d, 96)), *(ranked(accuracy(k, d, 96, m), best[m]) for m in ("mse", "mae"))])]) + r" \\")
+        for key in ("train_ms", "forecast_ms", "train_mb", "forecast_mb", "closed_s", "closed_mb"):
+            v = speed(k, d, key)
+            if v is not None:
+                say(f"eff.{key}.{k}.{d}", v, 0 if v >= 20 else 1)
+        if minutes(k, d, 96) is not None:
+            say(f"eff.min.{k}.{d}", minutes(k, d, 96), 0 if minutes(k, d, 96) >= 10 else 1)
+    body[-1] += r"\addlinespace[3pt]" if d != EFFICIENCY[-1] else ""
+    for k in ("OLinear", "S-Mamba", "iTransformer", "PatchTST", "TimeMixer"):
+        for key in ("train_ms", "forecast_ms", "params"):
+            v = ratio(speed(k, d, key), speed(FULL, d, key))
+            say(f"eff.times.{key}.{k}.{d}", v, 1)
+    others = [speed(k, d, "train_ms") for k in MODELS if k not in (FULL, "DLinear")]
+    for word, pick in (("least", min), ("most", max)):                   # the models that are not linear, without this one
+        say(f"eff.others.{word}.{d}", None if None in others else pick(others))
+    say(f"eff.plain.{d}", ratio(speed("T-Mamba (PyTorch)", d, "train_ms"), speed(FULL, d, "train_ms")), 1)
+for word, pick in (("least", min), ("most", max)):
+    say(f"eff.plain.{word}", pick((V[f"eff.plain.{d}"] for d in EFFICIENCY), key=lambda v: -1 if v == PEND else float(v)))
+COUNT = min(len(passes[k, d]) for k in MODELS for d in EFFICIENCY)
+say("eff.passes", WORDS[COUNT])
+NONLINEAR = [k for k in MODELS if k not in (FULL, "DLinear")]
+for word, key in (("train", "train_ms"), ("forecast", "forecast_ms")):   # on ECL: the next model against this one, in every pass
+    margin = [min(passes[k, "ECL"][i][key] for k in NONLINEAR) / passes[FULL, "ECL"][i][key] for i in range(COUNT)]
+    say(f"eff.margin.{word}", " to ".join(sorted({f"{pick(margin):.1f}" for pick in (min, max)})) if margin else None)
+say("eff.vary", max(max(r[key] for r in passes[k, d]) / min(r[key] for r in passes[k, d]) for k in (FULL, *NONLINEAR) for d in EFFICIENCY for key in ("train_ms", "forecast_ms")) if COUNT else None, 1)
+write("tables/efficiency.tex", table(
+    "tab:efficiency", "Size, speed and errors on four CPU cores, look-back and horizon of 96 steps. Step: one training step with 16 windows; forecast: 16 windows; median of 40 steps (ECL: 12) and of " + V["eff.passes"] + " passes. Memory: peak of what the model "
+    "adds to the process. Training: minutes on one core until the end of the training of that model, including the closed form of \\model{}; on ECL, OLinear, S-Mamba and iTransformer were trained for four epochs only, TimeMixer and PatchTST not at all.",
+    "@{}llr rr rr r cc@{}", r" & & & \multicolumn{2}{c}{training step} & \multicolumn{2}{c}{forecast} & training & & \\" + "\n" + r" & model & parameters & ms & MB & ms & MB & min & MSE & MAE \\", "\n".join(body),
+    place="!htb", size="small", sep=5))
+
+parts = {r["data"]: r for r in load("efficiency_parts")}                 # the time that the parts of this model take of a forecast
+PARTS = ("carried state", "free response", "leaders", "exchange", "selection", "scan")
+for d in ("ETTm1", "ECL"):
+    for name in PARTS:
+        say(f"eff.part.{name}.{d}", 100 * parts[d]["parts_ms"][name] / parts[d]["parts_ms"]["all"] if d in parts else None)
+    say(f"eff.part.selecting.{d}", 100 * sum(parts[d]["parts_ms"][k] for k in ("selection", "scan")) / parts[d]["parts_ms"]["all"] if d in parts else None)
+    say(f"eff.part.weights.selection.{d}", 100 * parts[d]["parts_params"]["selection"] / sum(parts[d]["parts_params"].values()) if d in parts else None)
+
+# how the cost of a training step grows with the number of variables: the first N sensors of Traffic
+grown = {(r["model"], r["n_vars"]): r for r in load("scaling")}
+COUNTS = sorted({n for _, n in grown})
+for k in MODELS:
+    if (k, 100) in grown and (k, 862) in grown:                          # exponent between 100 and 862 variables
+        say(f"scale.power.{k}", math.log(grown[k, 862]["train_ms"] / grown[k, 100]["train_ms"]) / math.log(8.62), 1)
+        say(f"scale.ms.{k}", grown[k, 862]["train_ms"])
+        say(f"scale.gb.{k}", grown[k, 862]["train_mb"] / 1024, 1)
+closed = [r for (k, _), r in grown.items() if k == FULL] + [r for d in EFFICIENCY for r in passes[FULL, d]]
+for word, pick in (("least", min), ("most", max)):
+    say(f"scale.closed.{word}", pick(r["closed_s"] for r in closed) if closed else None)
+    say(f"scale.closed.gb.{word}", pick(r["closed_mb"] for r in closed) / 1024 if closed else None, 1)
+
+# ------------------------------------------------------------------------------------------------ ablation over all horizons
+everything = index([*load("ablation"), *(r for r in load("benchmark") if r["model"] == FULL),
+                    *(dict(r, model=f"{part} only", **r[part]) for r in load("benchmark") if r["model"] == FULL for part in ("carried", "reset", "start"))], "model", "data", "pred_len")
+ALL = ("ETTh2", "ETTm1", "Weather", "Exchange")                          # every horizon of these sets
+VARIANTS = [("reset only", "reset only"), ("carried only", "carried only"), ("closed form only", "start only"), None, ("no relations", "no relations"), ("no leaders", "no leaders"),
+            ("no sel. delays", "no delays"), ("no exchange", "no exchange"), None, ("no selection", "no selection"), ("no state", "no state"), ("static scan", "static scan"),
+            ("no rotation", "no rotation"), None, ("no clock", "no clock"), ("no mirroring", "no mirror")]
+
+
+def four(k, d, m, hs=None):
+    v = [mean(everything[(k, d, h)], m, (0,)) for h in hs or horizons(d)]
+    return None if None in v else statistics.mean(v)
+
+
+COLUMNS = [*((d, None) for d in ALL), ("Solar", (96,)), ("PEMS08", (12,))]
+effect = {(k, d, m): ratio(four(k, d, m, hs), four(FULL, d, m, hs)) for _, k in filter(None, VARIANTS) for d, hs in COLUMNS for m in ("mse", "mae")}
+
+
+def percent(r, digits=1):
+    """a ratio as a change in %"""
+    return PEND if r is None else signed(100 * (r - 1), digits)
+
+
+def joint(k, m, columns=COLUMNS):
+    return geometric(effect[k, d, m] for d, _ in columns)
+
+
+body = [f"full model & " + " & ".join(num(four(FULL, d, "mse", hs)).lstrip("0") for d, hs in COLUMNS) + r" & & \\\midrule"]
+for row in VARIANTS:
+    if row is None:
+        body[-1] += r"\addlinespace[2pt]"
+        continue
+    name, k = row
+    body.append(f"{name} & " + " & ".join(percent(effect[k, d, "mse"]) for d, _ in COLUMNS) + " & " + " & ".join(signed(joint(k, m)) for m in ("mse", "mae")) + r" \\")
+    missing += [f"ablation {k} {d}:{h}" for d, hs in COLUMNS for h in hs or horizons(d) if not everything[(k, d, h)]]
+    for m in ("mse", "mae"):
+        say(f"abo.{k}.{m}", joint(k, m), 1)
+        for d, _ in COLUMNS:
+            say(f"abo.{k}.{m}.{d}", None if effect[k, d, m] is None else 100 * (effect[k, d, m] - 1), 1)
+WHOLE = [d for d, hs in COLUMNS if hs is None]                           # the sets with every horizon: the change at a single one
+at = {(k, d, h, m): ratio(four(k, d, m, (h,)), four(FULL, d, m, (h,))) for _, k in filter(None, VARIANTS) for d in WHOLE for h in horizons(d) for m in ("mse", "mae")}
+SCAN = ("no state", "static scan", "no rotation")
+
+
+def extent(key, ratios):
+    """smallest and largest of some changes in %"""
+    for word, pick in (("least", min), ("most", max)):
+        say(f"{key}.{word}", None if None in ratios else signed(100 * (pick(ratios) - 1)))
+        say(f"{key}.{word}.plain", None if None in ratios else 100 * abs(pick(ratios) - 1), 1)      # without the sign
+
+
+for m in ("mse", "mae"):
+    for _, k in filter(None, VARIANTS):
+        for d in WHOLE:
+            extent(f"abh.{k}.{m}.{d}", [at[k, d, h, m] for h in horizons(d)])
+            for h in horizons(d):
+                say(f"abh.{k}.{m}.{d}.{h}", None if at[k, d, h, m] is None else signed(100 * (at[k, d, h, m] - 1)))
+    extent(f"abh.scan.{m}", [at[k, d, h, m] for k in SCAN for d in WHOLE for h in horizons(d)])
+    extent(f"abo.scan.{m}", [1 + joint(k, m) / 100 if joint(k, m) is not None else None for k in SCAN])
+    each_set, single = [effect[k, d, m] for k in SCAN for d, _ in COLUMNS], [at[k, d, h, m] for k in SCAN for d in WHOLE for h in horizons(d)]
+    say(f"abo.scan.{m}.set", None if None in each_set else 100 * max(abs(r - 1) for r in each_set), 1)
+    say(f"abh.scan.{m}.mean", None if None in single else 100 * statistics.mean(abs(r - 1) for r in single), 1)
+    pairs = [100 * abs(a[m] / b[m] - 1) for d in WHOLE for h in horizons(d) for a, b in itertools.combinations(own[(d, h)].values(), 2)]
+    say(f"seed.pair.{m}.mean", statistics.mean(pairs) if pairs else None, 1)      # how much two seeds of the full model differ on the same sets
+    say(f"seed.pair.{m}.most", max(pairs) if pairs else None, 1)
+LARGE = [("ECL", 96), ("Traffic", 96), ("PEMS04", 12), ("PEMS08", 96)]             # the scan without state on large sets
+for m in ("mse", "mae"):
+    for k in ("no state", "no selection"):
+        v = [ratio(four(k, d, m, (h,)), four(FULL, d, m, (h,))) for d, h in LARGE]
+        extent(f"large.{k}.{m}", v)
+        say(f"large.{k}.{m}", geometric(v), 1)
+    more = index([r for r in load("ablation") + load("ablation_seeds") + load("benchmark") if (r["data"], r["pred_len"]) == ("PEMS08", 96)], "model")     # the task with the largest change: three seeds
+    full, none = ([mean(more[(k,)], m, (s,)) for s in (0, 1, 2)] for k in (FULL, "no state"))
+    done = None not in full + none
+    say(f"large.three.{m}", 100 * (sum(none) / sum(full) - 1) if done else None, 1)
+    say(f"large.three.{m}.pair", 100 * max(abs(a / b - 1) for a, b in itertools.combinations(full, 2)) if done else None, 1)
+write("tables/onebyone.tex", table(
+    "tab:onebyone", "One change at a time: test MSE of the full model, and its change in \\%. ETTh2 to Exchange: averages over the four horizons; Solar and PEMS08: shortest horizon. Last columns: geometric means. One seed.",
+    "@{}l" + "c" * len(COLUMNS) + "cc@{}", " & " + " & ".join(d for d, _ in COLUMNS) + r" & MSE & MAE \\", "\n".join(body), size="scriptsize", sep=1.25))
+
+body = []                                                                # the same for every horizon, MSE and MAE
+rows, CELLS = [("full model", FULL), *VARIANTS], [(d, h) for d, hs in COLUMNS for h in hs or horizons(d)]
+for m in ("mse", "mae"):
+    body.append(f"\\multicolumn{{{1 + len(CELLS)}}}{{@{{}}l}}{{\\emph{{{m.upper()}}}}} \\\\")
+    for row in filter(None, rows):
+        name, k = row
+        body.append(f"{name} & " + " & ".join(num(mean(everything[(k, d, h)], m, (0,))).lstrip("0") for d, h in CELLS) + r" \\")
+    body[-1] += r"\midrule" if m == "mse" else ""
+write("tables/everyhorizon.tex", table(
+    "tab:everyhorizon", "Ablation at every horizon: test errors of the full model and of every variant. One seed.", "@{}l" + "".join(" " + "c" * len(hs or horizons(d)) for d, hs in COLUMNS) + "@{}",
+    "".join(f" & \\multicolumn{{4}}{{c}}{{{d}}}" if hs is None else f" & {d}" for d, hs in COLUMNS) + r" \\" + "\n & " + " & ".join(str(h) for _, h in CELLS) + r" \\", "\n".join(body), place="!htb", size="scriptsize", sep=3.2))
+
+# ------------------------------------------------------------------------------------------------ robustness
+robust = index(load("robustness"), "model", "data", "pred_len", "kind", "level")
+HURT = [("noise", (0.1, 0.2, 0.3, 0.5)), ("missing", (0.1, 0.3, 0.5)), ("spikes", (0.01, 0.02, 0.05))]
+LEVELS = [("clean", 0.0), *((k, v) for k, levels in HURT for v in levels)]
+ROBUST = {"ETTm1": horizons("ETTm1"), "ETTm2": horizons("ETTm2"), "Weather": (96,)}
+
+
+def hurt(k, d, kind, level, m):
+    """mean over the horizons (and the seeds)"""
+    v = [mean(robust[(k, d, h, kind, level)], m) for h in ROBUST[d]]
+    return None if None in v else statistics.mean(v)
+
+
+for m in ("mse", "mae"):
+    body = []
+    for d in ROBUST:
+        for k in MODELS:
+            values = [(hurt(k, d, *level, m), [hurt(o, d, *level, m) for o in MODELS]) for level in LEVELS]
+            body.append((d + (", 96 steps" if len(ROBUST[d]) == 1 else "") if k == FULL else "") + f" & {label(k)} & " + " & ".join(ranked(v, others) for v, others in values) + r" \\")
+            missing += [f"robustness {k} {d}"] if None in [v for v, _ in values] else []
+        body[-1] += r"\addlinespace[3pt]" if d != list(ROBUST)[-1] else ""
+    write(f"tables/robust_{m}.tex", table(
+        f"tab:robust_{m}", f"Test {m.upper()} on disturbed windows, models trained on clean data, average over the four horizons (Weather: 96 steps)." + (" Noise: standard deviation, in units of the training part. Missing: share of the values that are replaced by the last known one. Spikes: share of the values "
+        "that jump by five standard deviations. Bold: best, underlined: second. \\model{}: mean of three seeds." if m == "mse" else " Columns as in \\cref{tab:robust_mse}."),
+        "@{}ll c cccc ccc ccc@{}", r" & & & \multicolumn{4}{c}{noise} & \multicolumn{3}{c}{missing} & \multicolumn{3}{c}{spikes} \\" + "\n"
+        r"data & model & clean & 0.1 & 0.2 & 0.3 & 0.5 & 10\% & 30\% & 50\% & 1\% & 2\% & 5\% \\", "\n".join(body), place="!htb", size="small", sep=5))
+for d in ROBUST:
+    for k in MODELS:
+        for kind, level in LEVELS[1:]:
+            for m in ("mse", "mae"):
+                v = ratio(hurt(k, d, kind, level, m), hurt(k, d, "clean", 0.0, m))
+                say(f"rob.{k}.{d}.{kind}.{level}.{m}", None if v is None else 100 * (v - 1), 0 if v is not None and v > 1.2 else 1)
+strong = [ratio(hurt(k, "Weather", "noise", 0.5, "mse"), hurt(k, "Weather", "clean", 0.0, "mse")) for k in MODELS if k != FULL]
+for word, pick in (("least", min), ("most", max)):                       # of the baselines
+    say(f"rob.Weather.{word}", None if None in strong else 100 * (pick(strong) - 1))
+hit = [V[f"rob.{k}.Weather.spikes.0.05.mse"] for k in MODELS if k not in (FULL, "OLinear")]
+for word, pick in (("least", min), ("most", max)):                       # spikes on Weather: the baselines without OLinear
+    say(f"rob.Weather.spikes.{word}", None if PEND in hit else pick(map(float, hit)))
+variates = load("robustness_variates")                                   # Weather, every variable
+each = index([r for r in variates if "same" not in r], "model", "kind")
+for k in (FULL, "OLinear"):
+    known = 0 in each[k, "clean"] and 0 in each[k, "noise"]
+    rise = [b - a for a, b in zip(each[k, "clean"][0]["mse"], each[k, "noise"][0]["mse"])] if known else [0]
+    say(f"rob.pressure.{k}", 100 * rise[0] / sum(rise) if known else None)                             # variable 0: air pressure
+    say(f"rob.rest.{k}", 100 * sum(rise[1:]) / sum(each[k, "clean"][0]["mse"][1:]) if known else None)
+alike = [r["mse"][12] for r in variates if r.get("same") == [1, 2]]       # the same noise in temperature and potential temperature; 12: maximum wind speed
+wind = [each[FULL, kind][0]["mse"][12] if 0 in each[FULL, kind] else None for kind in ("clean", "noise")] + (alike or [None])
+for word, v in zip(("clean", "noise", "same"), wind):
+    say(f"rob.wind.{word}", v, 2)
+passed = {r["data"]: r["parts"] for r in load("robustness_parts")}       # what every part of this model passes on of noise with a standard deviation of 0.5
+for d in ROBUST:
+    whole = [sum(v) for v in zip(*passed[d].values())] if d in passed else None
+    for part in ("free response", "relations", "selection"):
+        say(f"rob.share.{part}.{d}", 100 * sum(passed[d][part]) / sum(whole) if whole else None)
+    say(f"rob.gain.{d}", statistics.mean(whole) / 0.25 if whole else None, 2)
+    if d == "Weather":
+        say("rob.gain.pressure", whole[0] / 0.25 if whole else None)
+gone = {k: [ratio(hurt(k, d, "missing", 0.5, "mse"), hurt(k, d, "clean", 0.0, "mse")) for d in ROBUST] for k in MODELS}
+say("rob.gone.own", None if None in gone[FULL] else 100 * (max(gone[FULL]) - 1), 1)                    # half of the values missing: largest rise on the three sets
+say("rob.gone.most", None if None in sum(gone.values(), []) else 100 * (max(sum(gone.values(), [])) - 1), 1)
+body = []
+for d, hs in ROBUST.items():                                             # every horizon, only this model
+    for h in hs:
+        cells = [num(mean(robust[(FULL, d, h, *level)], m)) for level in LEVELS[:5] for m in ("mse", "mae")]
+        first, last = (mean(robust[(FULL, d, h, *LEVELS[k])], "mse") for k in (0, 4))
+        body.append((d if h == hs[0] else "") + f" & {h} & " + " & ".join(cells) + f" & {percent(ratio(last, first), 0)}" + r" \\")
+    body[-1] += r"\addlinespace[3pt]" if d != list(ROBUST)[-1] else ""
+write("tables/noise.tex", table(
+    "tab:noise", "\\model{} with Gaussian noise of standard deviation $\\sigma$ added to the windows, every horizon, mean of three seeds. Last column: change of the MSE from $\\sigma=0$ to $\\sigma=0.5$ in \\%.", "@{}lr cc cc cc cc cc r@{}",
+    " & " + "".join(f" & \\multicolumn{{2}}{{c}}{{$\\sigma={v:g}$}}" for _, v in LEVELS[:5]) + r" & \\" + "\n" + r"data & $H$" + " & MSE & MAE" * 5 + r" & change \\", "\n".join(body), place="!htb", size="small", sep=5))
+
+# ------------------------------------------------------------------------------------------------ sensitivity to the hyperparameters
+SENSITIVE = ("ETTh1", "ETTh2", "ETTm1", "Weather", "Exchange")
+PARAMETERS = [("lr", "learning rate", (0.00025, 0.0005, 0.001, 0.002), 0.001), ("channels", "channels", (16, 32, 64, 128), 32), ("state", "state size", (4, 8, 16, 32), 8),
+              ("layers", "layers", (1, 2, 3, 4), 1), ("leaders", "leaders", (2, 4, 8, 16), 8), ("mirrored", "mirrored", (100, 300, 1000, 3000), 1000)]
+APART = {"ETTh1": 315, "ETTh2": 315, "ETTm1": 1260, "Weather": 4034, "Exchange": 221}                 # windows of 192 steps in the training part that do not overlap
+OTHERS = {"ETTh1": 6, "ETTh2": 6, "ETTm1": 6, "Weather": 20, "Exchange": 7}                            # largest number of leaders
+varied = index(load("sensitivity"), "model", "data")
+SEEDS = (0, 1, 2)
+
+
+def tried(p, v, default, d, m):
+    """-> errors of the seeds.  A value that changes nothing on a data set is the default there (more leaders than other variables, more mirrored windows than room)"""
+    same = {"leaders": lambda x: min(x, OTHERS[d]), "mirrored": lambda x: min(x, APART[d])}.get(p, lambda x: x)
+    group = own[d, 96] if same(v) == same(default) else varied[(f"{p}={v:g}" if p != "lr" else f"lr={v}"), d]
+    return [group[s][m] for s in SEEDS] if all(s in group for s in SEEDS) else None
+
+
+result = {(p, v, d, m): tried(p, v, default, d, m) for p, _, values, default in PARAMETERS for v in values for d in SENSITIVE for m in ("mse", "mae")}
+average = {key: None if x is None else statistics.mean(x) for key, x in result.items()}
+show = lambda p, v: f"{v:g}" if p != "lr" else {0.00025: "0.00025", 0.0005: "0.0005", 0.001: "0.001", 0.002: "0.002"}[v]
+body, spread, near = [], {}, {m: [] for m in ("mse", "mae")}
+for p, name, values, default in PARAMETERS:
+    for v in values:
+        cells = []
+        for m in ("mse", "mae"):
+            for d in SENSITIVE:
+                x, lowest = result[p, v, d, m], [average[p, u, d, m] for u in values]
+                if x is None or None in lowest:
+                    cells.append(PEND)
+                    missing.append(f"sensitivity {p}={v:g} {d}") if x is None else None
+                    continue
+                text = f"{statistics.mean(x):.3f}".lstrip("0") + f"\\,{{\\tiny$\\pm$\\,{statistics.stdev(x):.3f}}}".replace("0.", ".")
+                cells.append(f"\\underline{{{text}}}" if statistics.mean(x) > 1.01 * min(lowest) else text)
+            spread[p, v, m] = geometric(ratio(average[p, v, d, m], average[p, default, d, m]) for d in SENSITIVE)
+        body.append((name if v == values[0] else "") + f" & {show(p, v)}" + ("$^*$" if v == default else "") + " & " + " & ".join(cells) + r" \\")
+    body[-1] += r"\addlinespace[3pt]" if p != PARAMETERS[-1][0] else ""
+    for m in ("mse", "mae"):
+        changes = [spread[p, v, m] for v in values if v != default]
+        say(f"sens.{p}.{m}.most", None if None in changes else max(changes), 1)
+        say(f"sens.{p}.{m}.least", None if None in changes else min(changes), 1)
+        single = [ratio(average[p, v, d, m], average[p, default, d, m]) for v in values if v != default for d in SENSITIVE]
+        say(f"sens.{p}.{m}.single", None if None in single else 100 * max(abs(r - 1) for r in single), 1)
+        for d in SENSITIVE:
+            lowest = [average[p, u, d, m] for u in values]
+            near[m].append(None if None in lowest else average[p, default, d, m] <= 1.01 * min(lowest))
+            for v in values:
+                if v != default:                                         # the change at one value on one data set, with and without the sign
+                    r = ratio(average[p, v, d, m], average[p, default, d, m])
+                    say(f"sens.{p}.{show(p, v)}.{m}.{d}", None if r is None else signed(100 * (r - 1)))
+                    say(f"sens.{p}.{show(p, v)}.{m}.{d}.plain", None if r is None else 100 * abs(r - 1), 1)
+for m in ("mse", "mae"):
+    say(f"sens.near.{m}", None if None in near[m] else str(sum(near[m])))
+    all_changes = [spread[p, v, m] for p, _, values, default in PARAMETERS for v in values if v != default]
+    say(f"sens.span.{m}", None if None in all_changes else max(map(abs, all_changes)), 1)
+say("sens.cases", str(len(near["mse"])))
+moved = {(p, v, d, m): ratio(average[p, v, d, m], average[p, default, d, m]) for p, _, values, default in PARAMETERS for v in values if v != default for d in SENSITIVE for m in ("mse", "mae")}
+MORE = [("channels", 64), ("channels", 128), ("layers", 2), ("layers", 3), ("layers", 4), ("lr", 0.002)]                                   # what fits the training part more closely
+LIVELY = ("ETTm1", "Weather")                                                                                                             # the two sets that react most
+say("sens.calm", None if None in moved.values() else 100 * max(abs(r - 1) for (p, v, d, m), r in moved.items() if d not in LIVELY), 1)
+say("sens.gain", None if None in moved.values() else 100 * max(1 - moved[p, v, d, m] for p, v in MORE for d in LIVELY for m in ("mse", "mae")), 1)
+say("sens.state.any", None if None in moved.values() else 100 * max(abs(r - 1) for (p, v, d, m), r in moved.items() if p == "state"), 1)
+write("tables/sensitivity.tex", table(
+    "tab:sensitivity", "Sensitivity at a horizon of 96 steps: one hyperparameter is changed at a time, mean and standard deviation of three seeds. $^*$: default. Underlined: more than 1\\% above the best of the four values. Channels, state size and layers are those of the Mamba-3 scan, "
+    "leaders the candidates of every variable, mirrored the number of mirrored windows.",
+    "@{}lr" + " c" * 2 * len(SENSITIVE) + "@{}", f" & & \\multicolumn{{{len(SENSITIVE)}}}{{c}}{{MSE}} & \\multicolumn{{{len(SENSITIVE)}}}{{c}}{{MAE}} \\\\\n & & " + " & ".join(SENSITIVE * 2) + r" \\",
+    "\n".join(body), place="!htb", size="scriptsize", sep=2.2))
+
+# ------------------------------------------------------------------------------------------------ the figure with the three studies
+AXIS = ("scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, "
+        "xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false")
+STYLE = {FULL: "orange, line width=1.1pt", "OLinear": "blue, line width=1pt, dash pattern=on 3pt off 1.6pt"}
+GREY = "soft, line width=0.6pt"
+
+
+def nice(v):
+    """a round number near v"""
+    base = 10 ** math.floor(math.log10(v))
+    return min((1, 2, 5, 10), key=lambda k: abs(math.log(k * base / v))) * base
+
+
+def curve(points, style):
+    return f"\\addplot[{style}] coordinates {{" + " ".join(f"({x:.6g},{y:.6g})" for x, y in points) + "};"
+
+
+def spaced(ends, gap):
+    """heights of the labels at the line ends: as close to the ends as a minimum distance allows"""
+    order = sorted(ends, key=ends.get)
+    y = [ends[k] for k in order]
+    for _ in range(500):
+        for a in range(len(y) - 1):
+            if y[a + 1] - y[a] < gap:
+                middle = (y[a] + y[a + 1]) / 2
+                y[a], y[a + 1] = middle - gap / 2, middle + gap / 2
+    return dict(zip(order, y))
+
+
+def tags(ends, x, gap, width):
+    """names at the line ends, with a thin connector.  ends {name: height}, x: last value on the axis, width: length of the connector in cm"""
+    return [f"\\draw[hair, line width=0.4pt] (axis cs:{x:.6g},{ends[k]:.6g}) -- ([xshift={width}cm]axis cs:{x:.6g},{y:.6g}) node[anchor=west, text=ink, inner sep=1pt] {{{k}}};"
+            for k, y in spaced(ends, gap).items()]
+
+
+TASKS = [("ETTm1", 96), ("ETTm2", 96), ("Weather", 96), ("Exchange", 96)]
+SHORT = dict(lr="learning rate", channels="channels", state="state size", layers="layers", leaders="leaders", mirrored="mirroring")
+
+
+def named(points, width, height, letter=0.125, line=0.27):
+    """Where the names of points go: {name: (x, y) in cm} -> {name: anchor}.  The arrangement of all names with the least overlap among names, points and the outside; among equal ones the one with most names on the right"""
+    names = sorted(points, key=lambda k: points[k][0])
+    sides = {"west": (1, 0), "east": (-1, 0), "south": (0, 1), "north": (0, -1), "south west": (1, 1), "north west": (1, -1), "south east": (-1, 1), "north east": (-1, -1)}
+
+    def box(name, side):
+        (x, y), (h, v), w = points[name], sides[side], letter * len(name)
+        left, low = x + (0.12 if h > 0 else -0.12 - w if h < 0 else -w / 2), y + (0.1 if v > 0 else -0.1 - line if v < 0 else -line / 2)
+        return left, low, left + w, low + line
+
+    def common(a, b):
+        return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    dots = {k: (x - 0.18, y - 0.18, x + 0.18, y + 0.18) for k, (x, y) in points.items()}               # larger than the mark: a name keeps away from the points of others
+    options = {}
+    for name in names:
+        options[name] = []
+        for order, side in enumerate(sides):
+            b = box(name, side)
+            outside = (b[2] - b[0]) * (b[3] - b[1]) - common(b, (0, 0, width + 0.2, height))
+            options[name].append((10 * outside + 10 * sum(common(b, o) for k, o in dots.items() if k != name) + 0.001 * order + 0.01 * (order > 3), side, b))
+        options[name].sort()
+    best = [math.inf, None]
+
+    def search(i, cost, chosen):
+        if cost >= best[0]:
+            return
+        if i == len(names):
+            best[:] = cost, {k: side for k, (side, _) in chosen.items()}
+            return
+        for own, side, b in options[names[i]]:
+            search(i + 1, cost + own + 10 * sum(common(b, o) for _, o in chosen.values()), {**chosen, names[i]: (side, b)})
+    search(0, 0, {})
+    return best[1]
+
+
+def studies():
+    """four panels, 17 cm wide"""
+    panels, tall = [], 2.6
+    # (a) time of the training and error, geometric means over four tasks that every model was trained on here
+    points = {k: (geometric(minutes(k, d, h) for d, h in TASKS), geometric(ratio(accuracy(k, d, h, "mse"), accuracy(FULL, d, h, "mse")) for d, h in TASKS)) for k in MODELS}
+    if all(None not in p for p in points.values()):
+        points = {k: (1 + x / 100, y) for k, (x, y) in points.items()}
+        for k, (x, y) in points.items():
+            say(f"fig.min.{k}", x, 0 if x >= 10 else 1)
+            say(f"fig.mse.{k}", y, 1)
+        wide, lowest, highest = 2.9, min(0, *(y for _, y in points.values())), max(y for _, y in points.values())
+        low, high, left, right = lowest - 0.1 * (highest - lowest), highest + 0.2 * (highest - lowest), min(x for x, _ in points.values()) / 1.5, max(x for x, _ in points.values()) * 2.5
+        place = named({k: (wide * math.log(x / left) / math.log(right / left), tall * (y - low) / (high - low)) for k, (x, y) in points.items()}, wide, tall)
+        ticks = [t for t in (0.1, 0.3, 1, 3, 10, 30, 100) if left <= t <= right]
+        panels += [f"\\begin{{axis}}[{AXIS}, width={wide}cm, height={tall}cm, xmin={math.log10(left):.4f}, xmax={math.log10(right):.4f}, ymin={low:.4f}, ymax={high:.4f}, xtick={{{','.join(f'{math.log10(t):.4f}' for t in ticks)}}}, "
+                   f"xticklabels={{{','.join(f'{t:g}' for t in ticks)}}}, ytick distance={nice((highest - lowest) / 3):g}, grid=major, title={{(a) training and MSE}}, xlabel={{minutes on one core}}, yticklabel={{\\pgfmathprintnumber{{\\tick}}\\,\\%}}]"]
+        for k, (x, y) in points.items():
+            panels.append(f"\\fill[{'orange' if k == FULL else 'blue' if k == 'OLinear' else 'soft'}] (axis cs:{math.log10(x):.5f},{y:.5f}) circle (2pt);")
+            panels.append(f"\\node[anchor={place[k]}, text=ink, inner sep=3.4pt] at (axis cs:{math.log10(x):.5f},{y:.5f}) {{{k}}};")
+        panels.append(r"\end{axis}")
+    # (b) a training step and the number of variables
+    names = [k for k in MODELS if all((k, n) in grown for n in COUNTS)] if COUNTS else []
+    if names:
+        ends = {k: math.log10(grown[k, COUNTS[-1]]["train_ms"]) for k in names}
+        panels += [f"\\begin{{axis}}[{AXIS}, at={{(3.9cm,0)}}, width=2.4cm, height={tall}cm, xmin={math.log10(COUNTS[0]):.4f}, xmax={math.log10(COUNTS[-1]):.4f}, ymin=1.2, ymax=4.2, grid=major, title={{(b) training step}}, xlabel={{variables}}, "
+                   f"xtick={{1,2,{math.log10(862):.4f}}}, xticklabels={{10,100,862}}, ytick={{1.301,2,3,4}}, yticklabels={{20\\,ms,0.1\\,s,1\\,s,10\\,s}}]"]
+        for k in sorted(names, key=lambda k: k in STYLE):
+            panels.append(curve([(math.log10(n), math.log10(grown[k, n]["train_ms"])) for n in COUNTS], STYLE.get(k, GREY)))
+        panels += [*tags(ends, math.log10(COUNTS[-1]), 0.29, 0.13), r"\end{axis}"]
+    # (c) noise
+    sigma = (0.0, 0.1, 0.2, 0.3, 0.5)
+    rise = {k: [0.0, *(geometric(ratio(hurt(k, d, "noise", s, "mse"), hurt(k, d, "clean", 0.0, "mse")) for d in ("ETTm1", "ETTm2")) for s in sigma[1:])] for k in MODELS}
+    if not any(None in v for v in rise.values()):
+        top = max(v[-1] for v in rise.values())
+        for word, pick in (("least", min), ("most", max)):
+            say(f"rob.{word}.noise", pick(v[-1] for k, v in rise.items() if k != FULL))
+        for k, v in rise.items():
+            for s, x in zip(sigma[1:], v[1:]):
+                say(f"fig.noise.{k}.{s}", x, 0 if x >= 20 else 1)
+        panels += [f"\\begin{{axis}}[{AXIS}, at={{(8.5cm,0)}}, width=2.4cm, height={tall}cm, xmin=0, xmax=0.5, ymin=0, xtick={{0,0.1,0.3,0.5}}, xticklabels={{0,0.1,0.3,0.5}}, grid=major, title={{(c) noise in the window}}, xlabel={{standard deviation}}, "
+                   "yticklabel={\\pgfmathprintnumber{\\tick}\\,\\%}]"]
+        for k in sorted(MODELS, key=lambda k: k in STYLE):
+            panels.append(curve(zip(sigma, rise[k]), STYLE.get(k, GREY)))
+        panels += [*tags({k: v[-1] for k, v in rise.items()}, 0.5, top * 0.1, 0.13), r"\end{axis}"]
+    # (d) hyperparameters: change of the MSE, mean of five sets
+    if not any(spread[p, v, "mse"] is None for p, _, values, _ in PARAMETERS for v in values):
+        most = max(abs(spread[p, v, "mse"]) for p, _, values, _ in PARAMETERS for v in values)
+        panels += [f"\\begin{{axis}}[{AXIS}, at={{(13.9cm,0)}}, width=2.38cm, height={tall}cm, xmin={-1.15 * most:.3f}, xmax={1.15 * most:.3f}, ymin=-0.5, ymax={len(PARAMETERS) - 0.5}, y dir=reverse, xmajorgrids, title={{(d) hyperparameters}}, "
+                   f"xlabel={{change of the MSE in \\%}}, xtick distance={nice(0.8 * most):g}, ytick={{{','.join(map(str, range(len(PARAMETERS))))}}}, yticklabels={{{','.join(SHORT[p] for p, *_ in PARAMETERS)}}}]"]
+        for j, (p, _, values, default) in enumerate(PARAMETERS):
+            for v in values:
+                if v != default:
+                    panels.append(f"\\fill[orange] (axis cs:{spread[p, v, 'mse']:.3f},{j}) circle (1.6pt);")
+        panels.append(r"\end{axis}")
+    if panels:
+        source("studies", "\n".join(panels))
+    else:
+        missing.append("figure studies")
+
+
+studies()
+
+# ------------------------------------------------------------------------------------------------ case studies
+CASES = [("ETTm2", "oil temperature"), ("ETTm1", "high useful load"), ("ECL", "client 321"), ("Exchange", "last currency")]
+UNITS = {"ETTm2": "$^\\circ$C", "ETTm1": "", "ECL": "kW", "Exchange": ""}
+SHOWN = (FULL, "OLinear", "S-Mamba", "iTransformer", "DLinear")
+cases = {d: read(f"cases/{d}") for d, _ in CASES}
+cases = {d: c for d, c in cases.items() if c}
+W, H, STEP_X, STEP_Y = 3.17, 1.5, 4.1, 1.95                              # size and distance of the small panels in cm
+
+
+def small(column, row, low, high, content, title="", side="", note="", last=False, before=48):
+    """one panel of a grid: `before` steps of the window and the horizon"""
+    ticks = "xtick={-48,0,48,96}, " + ("" if last else "xticklabels={}, ")
+    room = 0.06 * (high - low)
+    lines = [f"\\begin{{axis}}[{AXIS}, at={{({column * STEP_X:.2f}cm,{-row * STEP_Y:.2f}cm)}}, width={W}cm, height={H}cm, xmin={-before}, xmax=96, ymin={low - room:.5g}, ymax={high + 4 * room:.5g}, {ticks}ytick distance={{{nice((high - low) / 2):g}}}, "
+             f"grid=major, scaled y ticks=false, yticklabel style={{/pgf/number format/fixed, /pgf/number format/precision=3}}" + (f", title={{{title}}}" if title else "") + "]",
+             "\\draw[soft, line width=0.4pt] ({axis cs:0,0}|-{rel axis cs:0,0}) -- ({axis cs:0,0}|-{rel axis cs:0,1});", *content]
+    if side:
+        lines.append(f"\\node[rotate=90, anchor=south, text=ink] at ([xshift=-0.95cm]rel axis cs:0,0.5) {{{side}}};")
+    if note:
+        lines.append(f"\\node[anchor=north east, text=soft, fill=white, inner sep=1pt, font=\\tiny] at (rel axis cs:1,1.02) {{{note}}};")
+    return [*lines, r"\end{axis}"]
+
+
+def ahead(values):
+    return list(enumerate(values, 1))
+
+
+def past(c, before=48):
+    return [(t - 95, v) for t, v in enumerate(c["window"]) if t - 95 >= -before]
+
+
+def limits(c, models, before=48):
+    v = [*[y for _, y in past(c, before)], *c["truth"], *[y for k in models for y in c["forecasts"][k]]]
+    return min(v), max(v)
+
+
+TRUTH = "soft, line width=0.6pt"
+
+
+def grid(kind, models):
+    """rows: models, columns: data sets, truth in grey"""
+    out = []
+    for j, (d, name) in enumerate(CASES):
+        c = cases[d]["windows"][kind]
+        low, high = limits(c, models)
+        for i, k in enumerate(models):
+            out += small(j, i, low, high, [curve([*past(c), *ahead(c["truth"])], TRUTH), curve(ahead(c["forecasts"][k]), STYLE[FULL] if k == FULL else "blue, line width=0.9pt")], f"{d}, {name}" if i == 0 else "", k if j == 0 else "",
+                         f"MSE {c['mse'][k]:.3f}, $r={c['correlation'][k]:.2f}$".replace("=-", "=-"), i == len(models) - 1)
+    return out
+
+
+stage = {}                                                               # the error after every part
+
+
+def built(kind):
+    """rows: the parts of the forecast, added one after another"""
+    out, terms = [], ("level", "calendar", "free response", "relations", "selection")
+    for j, (d, name) in enumerate(CASES):
+        c = cases[d]["windows"][kind]
+        std, total, stages = cases[d]["std"], [0.0] * 96, []
+        for t in terms:
+            total = [a + b for a, b in zip(total, c["parts"][t])]
+            stages.append(total)
+        v = [y for s in [[y for _, y in past(c)], c["truth"], *stages] for y in s]
+        for i, (t, s) in enumerate(zip(terms, stages)):
+            error = statistics.mean(((a - b) / std) ** 2 for a, b in zip(s, c["truth"]))
+            say(f"case.{d}.{kind}.after.{t}", error, 3 if error < 0.1 else 2)
+            stage[d, kind, t] = error
+            out += small(j, i, min(v), max(v), [curve([*past(c), *ahead(c["truth"])], TRUTH), curve(ahead(s), STYLE[FULL])], f"{d}, {name}" if i == 0 else "", ("" if t == "level" else "$+$ ") + t if j == 0 else "", f"MSE {error:.3f}", i == len(terms) - 1)
+    return out
+
+
+def extremes():
+    out = []
+    for j, (d, name) in enumerate(CASES):
+        for i, kind in enumerate(("good", "bad")):
+            c = cases[d]["windows"][kind]
+            out += small(j, i, *limits(c, (FULL, "OLinear")), [curve([*past(c), *ahead(c["truth"])], TRUTH), curve(ahead(c["forecasts"]["OLinear"]), STYLE["OLinear"]), curve(ahead(c["forecasts"][FULL]), STYLE[FULL])], f"{d}, {name}" if i == 0 else "",
+                         {"good": "gains", "bad": "loses"}[kind] if j == 0 else "", f"MSE {c['mse'][FULL]:.3f} / {c['mse']['OLinear']:.3f}", i == 1)
+    return out
+
+
+if len(cases) == len(CASES):
+    source("cases", "\n".join(grid("typical", SHOWN)))
+    source("casesparts", "\n".join(built("typical")))
+    source("casesextremes", "\n".join(extremes()))
+    body = []
+    for d, name in CASES:
+        c = cases[d]
+        known = [k for k in MODELS if k in c["variate_errors"]]
+        for k in MODELS:
+            if k in known:
+                cells = [ranked(c["variate_errors"][k][m], [c["variate_errors"][o][m] for o in known]) for m in (0, 1)] + [f"{c['lowest_error'][k]:.0f}"] + [num(c["windows"][w]["mse"][k]) for w in ("typical", "good", "bad")]
+                body.append((f"{d}, {name}" if k == FULL else "") + f" & {label(k)} & " + " & ".join(cells) + r" \\")
+        body[-1] += r"\addlinespace[3pt]" if d != CASES[-1][0] else ""
+        for w in ("typical", "good", "bad"):
+            for k in known:
+                say(f"case.{d}.{w}.{k}", c["windows"][w]["mse"][k], 3)
+        for k in known:
+            say(f"case.{d}.first.{k}", c["lowest_error"][k])
+    write("tables/cases.tex", table(
+        "tab:cases", "The four series of the case study: errors over all test windows, share of the windows in which a model has the lowest MSE of all models (in \\%), and MSE of the three windows that are shown.", "@{}ll cc r ccc@{}",
+        r" & & \multicolumn{2}{c}{all windows} & lowest & \multicolumn{3}{c}{MSE of the window} \\" + "\n" + r"series & model & MSE & MAE & error & typical & gains & loses \\", "\n".join(body), place="!htb", size="small", sep=6))
+else:
+    missing.append("case studies")
+
+DEEP = [k for k in MODELS if k not in (FULL, "DLinear")]
+both = lambda k, d: [at[k, d, h, m] for m in ("mse", "mae") for h in horizons(d)]
+CLAIMS = [
+    ("ablation: on Weather the carried stream alone is worse than the reset one at every horizon, on ETTm1 it is the other way round",
+     lambda: all(at["carried only", "Weather", h, "mse"] > max(1, at["reset only", "Weather", h, "mse"]) and at["reset only", "ETTm1", h, "mse"] > max(1, at["carried only", "ETTm1", h, "mse"]) for h in horizons("ETTm1"))),
+    ("ablation: on ETTh2 the closed form has a lower MSE than the trained model from 192 steps on", lambda: all(at["start only", "ETTh2", h, "mse"] < 1 for h in (192, 336, 720))),
+    ("ablation: the largest loss of the closed form in MAE is that on Weather, and less than one third of it remains without the selection",
+     lambda: max((v, d) for (k, d, h, m), v in at.items() if k == "start only" and m == "mae")[1] == "Weather" and joint("no selection", "mae") < joint("start only", "mae") / 3),
+    ("ablation: on Weather the relations are worth less with every longer horizon", lambda: (lambda v: v == sorted(v, reverse=True) and v[-1] > 1)([at["no relations", "Weather", h, "mse"] for h in horizons("Weather")])),
+    ("ablation: the selection lowers both errors of ETTm1 and Weather at every horizon, the MAE most at 96 steps, and raises the MSE of ETTh2 at every horizon",
+     lambda: min(both("no selection", "ETTm1") + both("no selection", "Weather")) > 1 and all(max(horizons(d), key=lambda h: at["no selection", d, h, "mae"]) == 96 for d in ("ETTm1", "Weather")) and max(at["no selection", "ETTh2", h, "mse"] for h in horizons("ETTh2")) < 1),
+    ("ablation: without the state, with a static scan or without rotation the errors change less than between two seeds, and on each of the six sets the MAE by less than 0.5 %",
+     lambda: all(float(V[f"abh.scan.{m}.mean"]) < float(V[f"seed.pair.{m}.mean"]) for m in ("mse", "mae")) and float(V["abo.scan.mae.set"]) < 0.5),
+    ("ablation: on the large sets the state of the layer contributes less than one quarter of what the selection does", lambda: all(abs(float(V[f"large.no state.{m}"])) < float(V[f"large.no selection.{m}"]) / 4 for m in ("mse", "mae"))),
+    ("ablation: the largest change of the large sets without the state is that on PEMS08, and over three seeds it is less than the difference between two seeds",
+     lambda: all(max(LARGE, key=lambda t: abs(ratio(four("no state", t[0], m, t[1:]), four(FULL, t[0], m, t[1:])) - 1)) == ("PEMS08", 96) and abs(float(V[f"large.three.{m}"])) < float(V[f"large.three.{m}.pair"]) for m in ("mse", "mae"))),
+    ("ablation: mirrored windows help Exchange more with every longer horizon and raise the MSE of ETTh2 at every horizon",
+     lambda: (lambda v: v == sorted(v) and v[0] > 1)([at["no mirror", "Exchange", h, "mse"] for h in horizons("Exchange")]) and max(at["no mirror", "ETTh2", h, "mse"] for h in horizons("ETTh2")) < 1),
+    ("ablation: selected delays and the clock change the errors of the first four sets by less than 1 %", lambda: max(abs(v - 1) for k in ("no delays", "no clock") for d in WHOLE for v in both(k, d)) < 0.01),
+    ("baselines: OLinear, S-Mamba and iTransformer were trained on ECL for four epochs and were best after the last one",
+     lambda: all(r["epoch"] == r["epochs"] == 4 for k in ("OLinear", "S-Mamba", "iTransformer") for r in trained[k, "ECL", 96].values()) and all(trained[k, "ECL", 96] for k in ("OLinear", "S-Mamba", "iTransformer"))),
+    ("cost: on ECL a training step and a forecast of every other nonlinear model take longer and a training step needs more memory",
+     lambda: all(speed(k, "ECL", key) > speed(FULL, "ECL", key) for k in DEEP for key in ("train_ms", "forecast_ms", "train_mb"))),
+    ("cost: the same in every pass, and on ETTm1 this model is neither the fastest nor the slowest of the nonlinear ones in any pass",
+     lambda: COUNT >= 3 and all(passes[k, "ECL"][i][key] > passes[FULL, "ECL"][i][key] for i in range(COUNT) for k in DEEP for key in ("train_ms", "forecast_ms", "train_mb"))
+     and all(min(v) < passes[FULL, "ETTm1"][i]["train_ms"] < max(v) for i in range(COUNT) for v in [[passes[k, "ETTm1"][i]["train_ms"] for k in DEEP]])),
+    ("cost: on ETTm1 this model is neither the fastest nor the slowest of the nonlinear ones", lambda: float(V["eff.others.least.ETTm1"]) < speed(FULL, "ETTm1", "train_ms") < float(V["eff.others.most.ETTm1"])),
+    ("cost: fewer parameters than OLinear and S-Mamba on all three sets, TimeMixer has the fewest of the nonlinear models",
+     lambda: all(speed(k, d, "params") > speed(FULL, d, "params") for k in ("OLinear", "S-Mamba") for d in EFFICIENCY) and all(speed("TimeMixer", d, "params") < speed(k, d, "params") for k in (FULL, *DEEP) if k != "TimeMixer" for d in EFFICIENCY)),
+    ("cost: DLinear is much cheaper than every other model", lambda: all(speed("DLinear", d, "train_ms") < 0.1 * speed(k, d, "train_ms") for k in (FULL, *DEEP) for d in EFFICIENCY)),
+    ("robustness: on ETTm1 and ETTm2 this model has the lowest MSE at every level", lambda: all(hurt(FULL, d, *level, "mse") < min(hurt(k, d, *level, "mse") for k in MODELS if k != FULL) for d in ("ETTm1", "ETTm2") for level in LEVELS)),
+    ("robustness: on Weather the three models with the lowest error on clean windows are the three that lose most under strong noise", lambda: len({frozenset(sorted(MODELS, key=key)[:3]) for key in (
+        lambda k: hurt(k, "Weather", "clean", 0.0, "mse"), lambda k: -hurt(k, "Weather", "noise", 0.5, "mse") / hurt(k, "Weather", "clean", 0.0, "mse"))}) == 1),
+    ("robustness: on Weather this model is the best up to noise of 0.1 and with missing values, and the last but one at 0.5, before OLinear", lambda: all(hurt(FULL, "Weather", *level, "mse") < min(hurt(k, "Weather", *level, "mse") for k in MODELS if k != FULL)
+        for level in LEVELS if level[0] in ("clean", "missing") or level == ("noise", 0.1)) and sorted(MODELS, key=lambda k: hurt(k, "Weather", "noise", 0.5, "mse"))[-2:] == [FULL, "OLinear"]),
+    ("robustness: on Weather spikes in 5 % of the values hurt only OLinear more than this model",
+     lambda: float(V["rob.Weather.spikes.most"]) < float(V[f"rob.{FULL}.Weather.spikes.0.05.mse"]) < float(V["rob.OLinear.Weather.spikes.0.05.mse"])),
+    ("robustness: on Weather the free response passes on more than one half of the noise, the relations more than one quarter", lambda: float(V["rob.share.free response.Weather"]) > 50 and float(V["rob.share.relations.Weather"]) > 25),
+    ("robustness: with the same noise in temperature and potential temperature the error of the wind speed rises by less than one fifth", lambda: wind[2] - wind[0] < 0.2 * (wind[1] - wind[0])),
+    ("robustness: the rise of the MSE on Weather is the mean squared change of the forecast (within 5 %)", lambda: abs(statistics.mean(sum(v) for v in zip(*passed["Weather"].values())) / (statistics.mean(each[FULL, "noise"][0]["mse"]) - statistics.mean(each[FULL, "clean"][0]["mse"])) - 1) < 0.05),
+    ("sensitivity: the default is within 1 % of the best value in every case for the MSE", lambda: all(near["mse"])),
+    ("sensitivity: Weather and ETTm1 react most, and among the five sets their MAE at 96 steps rises most without the selection",
+     lambda: all(max(abs(r - 1) for (p, v, d, m), r in moved.items() if d == lively) > float(V["sens.calm"]) / 100 for lively in LIVELY)
+     and set(sorted(SENSITIVE, key=lambda d: -ratio(four("no selection", d, "mae", (96,)), four(FULL, d, "mae", (96,))))[:2]) == set(LIVELY)),
+    ("sensitivity: with more channels, more layers or twice the learning rate both errors of ETTm1 and Weather are lower", lambda: all(moved[p, v, d, m] < 1 for p, v in MORE for d in LIVELY for m in ("mse", "mae"))),
+    ("sensitivity: the largest change of the MSE is that of the smallest learning rate on Weather, where the last epoch is the best one of both streams with every seed",
+     lambda: max((k for k in moved if k[3] == "mse"), key=lambda k: abs(moved[k] - 1)) == ("lr", 0.00025, "Weather", "mse") and all(varied["lr=0.00025", "Weather"][s]["epoch"] == [6, 6] for s in SEEDS)),
+    ("sensitivity: fewer mirrored windows lower both errors of ETTm1, and 100 of them raise both errors of Exchange",
+     lambda: all(moved["mirrored", v, "ETTm1", m] < 1 for v in (100, 300) for m in ("mse", "mae")) and all(moved["mirrored", 100, "Exchange", m] > 1 for m in ("mse", "mae"))),
+    ("sensitivity: two candidate leaders change no error by more than 1 %", lambda: all(abs(r - 1) < 0.01 for (p, v, d, m), r in moved.items() if p == "leaders")),
+    ("cases: this model has the lowest MSE over all windows of every series", lambda: len(cases) == len(CASES) and all(min(c["variate_errors"], key=lambda k: c["variate_errors"][k][0]) == FULL for c in cases.values())),
+    ("cases: it has the lowest error of the five models more often than by chance on every series, but iTransformer more often on Exchange",
+     lambda: len(cases) == len(CASES) and all(c["lowest_error"][FULL] > 20 for c in cases.values()) and cases["Exchange"]["lowest_error"]["iTransformer"] > cases["Exchange"]["lowest_error"][FULL]),
+    ("cases: in the typical window of ETTm2 this model has the lowest error, in those of ETTm1 and Exchange iTransformer",
+     lambda: [min(cases[d]["windows"]["typical"]["mse"], key=cases[d]["windows"]["typical"]["mse"].get) for d in ("ETTm2", "ETTm1", "Exchange")] == [FULL, "iTransformer", "iTransformer"]),
+    ("cases: in the typical window of ETTm2 every model foresees less than one half of the rise after the origin, this one most of it; on Exchange every model less than one half of the fall",
+     lambda: (lambda w: max(w["forecasts"], key=lambda k: max(w["forecasts"][k])) == FULL and max(w["forecasts"][FULL]) - w["window"][-1] < 0.5 * (max(w["truth"]) - w["window"][-1]))(cases["ETTm2"]["windows"]["typical"])
+     and (lambda w: all(w["window"][-1] - min(v) < 0.5 * (w["window"][-1] - min(w["truth"])) for v in w["forecasts"].values()))(cases["Exchange"]["windows"]["typical"])),
+    ("cases: in the typical window of ECL OLinear and S-Mamba are better than this model, by less than 0.02",
+     lambda: (lambda e: 0 < e[FULL] - e["S-Mamba"] < e[FULL] - e["OLinear"] < 0.02 and e[FULL] < min(e["iTransformer"], e["DLinear"]))(cases["ECL"]["windows"]["typical"]["mse"])),
+    ("cases: every part lowers the error of the typical window of ECL", lambda: (lambda v: v == sorted(v, reverse=True))([stage["ECL", "typical", t] for t in ("level", "calendar", "free response", "relations", "selection")])),
+    ("cases: the calendar contributes nothing to the exchange rate", lambda: max(abs(v) for v in cases["Exchange"]["windows"]["typical"]["parts"]["calendar"]) < 0.01 * cases["Exchange"]["std"]),
+    ("cost: only the attention of iTransformer grows clearly faster than N", lambda: float(V["scale.power.iTransformer"]) > 1.4 and all(float(V[f"scale.power.{k}"]) < 1.3 for k in MODELS if (k, 862) in grown and k != "iTransformer")),
+]

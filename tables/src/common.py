@@ -1,0 +1,95 @@
+"""What make_tables.py and studies.py share: reading the records, means over the seeds, the format of numbers and tables."""
+import collections
+import json
+import os
+import statistics
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+METHOD, PEND, FULL = r"\model{}", r"\pend", "T-Mamba"
+missing = []
+
+
+def load(name):
+    path = os.path.join(ROOT, "results", name + ".jsonl")
+    if not os.path.exists(path):
+        missing.append("file " + name)
+        return []
+    with open(path) as f:
+        return [json.loads(line) for line in f]
+
+
+def read(name):
+    path = os.path.join(ROOT, "results", name + ".json")
+    if not os.path.exists(path):
+        missing.append("file " + name)
+        return None
+    with open(path) as f:
+        return json.load(f)
+
+
+def horizons(data):
+    return (12, 24, 48, 96) if data.startswith("PEMS") else (96, 192, 336, 720)
+
+
+def index(items, *keys):
+    """-> {(value of every key): {seed: run}}"""
+    table = collections.defaultdict(dict)
+    for run in items:
+        table[tuple(run[k] for k in keys)][run.get("seed", 0)] = run
+    return table
+
+
+def mean(runs, metric="mse", seeds=None):
+    """mean over the seeds, None if there is no run (or not every seed of `seeds`)"""
+    if not runs or (seeds is not None and any(s not in runs for s in seeds)):
+        return None
+    return statistics.mean(run[metric] for s, run in runs.items() if seeds is None or s in seeds)
+
+
+def num(value, digits=3):
+    return PEND if value is None else f"{value:.{digits}f}"
+
+
+def pct(value, digits=0):
+    return PEND if value is None else f"{value:.{digits}f}".replace("-", "$-$")
+
+
+def signed(value, digits=1):
+    if value is None or round(value, digits) == 0:                      # neither -0.0 nor +0.0
+        return PEND if value is None else f"{0:.{digits}f}"
+    return f"$-${-value:.{digits}f}" if value < 0 else f"$+${value:.{digits}f}"
+
+
+def write(path, text):
+    with open(os.path.join(ROOT, path), "w") as f:
+        f.write("% written by tables/src/make_tables.py, do not edit\n" + text.strip() + "\n")
+
+
+def table(label, caption, columns, head, body, wide=False, size="small", sep=None, note="", place="t"):
+    star = "*" if wide else ""
+    gap = "" if sep is None else f"\\setlength{{\\tabcolsep}}{{{sep}pt}}\n"
+    return (f"\\begin{{table{star}}}[{place}]\n\\caption{{{caption}}}\n\\label{{{label}}}\n\\begin{{center}}\n\\begin{{{size}}}\n{gap}"
+            f"\\begin{{tabular}}{{{columns}}}\n\\toprule\n{head}\n\\midrule\n{body}\n\\bottomrule\n\\end{{tabular}}\n"
+            f"\\end{{{size}}}\n\\end{{center}}\n{note}\\end{{table{star}}}")
+
+
+V = {}                                                                   # the numbers of the text
+
+
+def say(key, value, digits=0):
+    if value is None:
+        missing.append("number " + key)
+    V[key] = PEND if value is None else value if isinstance(value, str) else f"{value:.{digits}f}"
+
+
+def ranked(value, others, digits=3, second=True):
+    """bold: best of the column, underlined: second"""
+    if value is None:
+        return PEND
+    order = sorted({round(o, digits) for o in others if o is not None})
+    text = f"{value:.{digits}f}"
+    return f"\\best{{{text}}}" if round(value, digits) == order[0] else (
+        f"\\second{{{text}}}" if second and len(order) > 1 and round(value, digits) == order[1] else text)
+
+
+WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen"]

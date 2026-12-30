@@ -1,0 +1,37 @@
+% written by tables/src/make_tables.py, do not edit
+\begin{table}[!htb]
+\caption{The four series of the case study: errors over all test windows, share of the windows in which a model has the lowest MSE of all models (in \%), and MSE of the three windows that are shown.}
+\label{tab:cases}
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}ll cc r ccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{all windows} & lowest & \multicolumn{3}{c}{MSE of the window} \\
+series & model & MSE & MAE & error & typical & gains & loses \\
+\midrule
+ETTm2, oil temperature & \model{} & \best{0.065} & \best{0.182} & 47 & 0.030 & 0.010 & 0.080 \\
+ & OLinear & \second{0.069} & \second{0.190} & 14 & 0.049 & 0.035 & 0.038 \\
+ & S-Mamba & 0.077 & 0.204 & 11 & 0.047 & 0.043 & 0.042 \\
+ & iTransformer & 0.085 & 0.217 & 12 & 0.043 & 0.051 & 0.040 \\
+ & DLinear & 0.094 & 0.231 & 15 & 0.057 & 0.130 & 0.025 \\\addlinespace[3pt]
+ETTm1, high useful load & \model{} & \best{0.576} & \second{0.466} & 35 & 0.293 & 0.151 & 0.556 \\
+ & OLinear & \second{0.590} & \best{0.465} & 21 & 0.257 & 0.203 & 0.464 \\
+ & S-Mamba & 0.619 & 0.507 & 10 & 0.508 & 0.290 & 0.493 \\
+ & iTransformer & 0.622 & 0.513 & 15 & 0.233 & 0.462 & 0.379 \\
+ & DLinear & 0.690 & 0.556 & 19 & 0.570 & 0.559 & 0.420 \\\addlinespace[3pt]
+ECL, client 321 & \model{} & \best{0.197} & \best{0.310} & 37 & 0.140 & 0.066 & 0.199 \\
+ & OLinear & \second{0.235} & \second{0.337} & 24 & 0.124 & 0.168 & 0.152 \\
+ & S-Mamba & \second{0.235} & 0.344 & 13 & 0.136 & 0.215 & 0.149 \\
+ & iTransformer & 0.264 & 0.359 & 17 & 0.169 & 0.147 & 0.183 \\
+ & DLinear & 0.415 & 0.457 & 9 & 0.393 & 0.596 & 0.159 \\\addlinespace[3pt]
+Exchange, last currency & \model{} & \best{0.066} & \best{0.194} & 26 & 0.037 & 0.027 & 0.075 \\
+ & OLinear & 0.069 & 0.198 & 14 & 0.059 & 0.040 & 0.049 \\
+ & S-Mamba & 0.070 & 0.203 & 10 & 0.061 & 0.051 & 0.054 \\
+ & iTransformer & \second{0.068} & 0.197 & 36 & 0.020 & 0.050 & 0.051 \\
+ & DLinear & \best{0.066} & \second{0.195} & 14 & 0.035 & 0.043 & 0.055 \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\end{table}

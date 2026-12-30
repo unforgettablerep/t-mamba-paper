@@ -1,0 +1,125 @@
+\FloatBarrier
+\section{Cost, Robustness, Sensitivity and Cases}
+\label{app:studies}
+
+\subsection{The Baselines of These Studies}
+\label{app:baselines}
+
+The studies of this section need trained models, not published numbers. We trained six baselines on the machine that also trained \model{}, four cores at 2.3\,GHz without a GPU: OLinear \citep{yue2025olinear}, S-Mamba \citep{wang2025smamba},
+iTransformer \citep{liu2024itransformer}, TimeMixer \citep{wang2024timemixer}, PatchTST \citep{nie2023patchtst} and DLinear \citep{zeng2023dlinear}. The model classes are those of the official code, the windows, the splits and the computation of the errors those of
+\model{}. Every baseline keeps its own loss, learning rate, schedule and early stopping. OLinear has its official settings for every data set. The others have one setting for all sets but ECL, which we did not tune: two layers (ECL: three, except TimeMixer) with 256 channels for S-Mamba and iTransformer, 128 for PatchTST and 16 for TimeMixer. On ECL we trained OLinear, S-Mamba and iTransformer for four epochs, because an epoch takes more than 40 minutes on one core, and measured only the speed of TimeMixer and PatchTST; the validation errors of the three were still falling, so longer training would lower their errors. There is one seed. On ETTm1 and ETTm2 the errors differ from the published ones by \val{base.least}\% to \val{base.most}\% (\cref{tab:baselines}). At 96 steps on Weather and Exchange they differ from those in the papers named in this table by \val{base.small.least}\% to \val{base.small.most}\%, on average
+by \val{base.small.mean}\%, and on ECL by \val{base.ECL.least}\% to \val{base.ECL.most}\%.
+
+\input{tables/baselines}
+
+PyTorch has no fast kernel for the scan of a Mamba layer on a CPU. \model{} runs its Mamba-3 layer through a compiled loop with a gradient written by hand. To be fair we wrote the same for the Mamba layers of S-Mamba; its outputs and gradients agree with those of the reference
+implementation to six digits.
+
+\FloatBarrier
+\subsection{Cost}
+\label{app:efficiency}
+
+\input{tables/efficiency}
+
+\paragraph{Protocol.} Every number of \cref{tab:efficiency} comes from a process of its own, and nothing else ran on the machine. The machine is a virtual one whose speed changes: between the three passes, the same time differs by up to a factor of \val{eff.vary}. A training step consists of the forecast, the loss, the gradient and the update by Adam, for \model{} also of the running average of the weights.
+The first ten steps are not counted (ECL: three). The memory is what the model adds to the process at its peak, after the libraries were loaded and used once. The training times were measured while four trainings shared the four cores, one thread each.
+
+\paragraph{Few and many variables.} With seven variables the nonlinear models are close to each other: a training step takes \val{eff.train_ms.T-Mamba.ETTm1}\,ms, that of the others \val{eff.others.least.ETTm1} to \val{eff.others.most.ETTm1}\,ms. With 321 variables \model{} is the fastest of them in every pass: the next one
+needs \val{eff.margin.train} times as long for a training step and \val{eff.margin.forecast} times as long for a forecast. It also needs the least memory for training. Its scan has 32 channels instead of 256 (S-Mamba, iTransformer) or 512 (OLinear). It has fewer parameters than OLinear and S-Mamba. TimeMixer has the fewest, but computes for longer. DLinear, a linear map for every variable, is far cheaper than all others. The number of steps matters as much as their duration:
+\model{} always takes at most 3000, while the baselines go through the data until their early stopping ends the training or for the number of epochs in their scripts. Without the compiled loop a training step of \model{} takes \val{eff.plain.least} to \val{eff.plain.most} times as long.
+
+\paragraph{Where the time goes.} Of a forecast on ECL, the selection takes \val{eff.part.selecting.ECL}\%, of which the scan of the Mamba-3 layer is \val{eff.part.scan.ECL}; the leaders take \val{eff.part.leaders.ECL}\%, the free response \val{eff.part.free response.ECL}\%, the carried state
+\val{eff.part.carried state.ECL}\% and the exchange \val{eff.part.exchange.ECL}\%.
+
+\paragraph{Scaling.} We measured the first 10, 25, 50, 100, 200, 400 and all 862 sensors of Traffic (\cref{fig:studies}b). Two parts of \model{} contain a product with a matrix of size $N\times N$, the exchange and the mixing of the variables before the scan. It is cheap:
+between 100 and 862 variables, the time of a step grows with the power \val{scale.power.T-Mamba} of $N$, as for OLinear (\val{scale.power.OLinear}) and S-Mamba (\val{scale.power.S-Mamba}); the attention of iTransformer needs a power of \val{scale.power.iTransformer}. The leaders
+do not contribute to this growth, because every variable has at most eight of them.
+
+\paragraph{The closed form} is computed once, before the training. It works on about a million series, however many variables there are, and takes between \val{scale.closed.least} and \val{scale.closed.most} seconds on four cores. It needs more memory than the training on small sets:
+\val{scale.closed.gb.least} to \val{scale.closed.gb.most}\,GB.
+
+\subsection{Ablation at Every Horizon}
+\label{app:everyhorizon}
+
+\Cref{tab:everyhorizon} gives the errors behind \cref{tab:onebyone}. The calendar is absent if only the second stream is used, and part of every forecast if only the first one is. The errors of both and of the closed form come from the runs of the full model; every other variant was identified
+and trained again. In a scan without state, every token is processed on its own; the segments of the horizon then see the window only through the linear summary that is part of their input.
+
+\input{tables/everyhorizon}
+
+\paragraph{Streams and training.} Which stream is missed more depends on the data, not on the horizon. On Weather the carried stream alone is the worse one at every horizon (MSE \val{abh.carried only.mse.Weather.least}\% to \val{abh.carried only.mse.Weather.most}\% against both together), on ETTm1 the reset one (\val{abh.reset only.mse.ETTm1.least}\% to \val{abh.reset only.mse.ETTm1.most}\%). The closed form, which is \model{} before its training, has an MSE that is \val{abo.start only.mse}\% higher on average.
+On ETTh2 it is lower than after the training from 192 steps on. The MAE of the closed form is \val{abo.start only.mae}\% higher, on Weather up to \val{abh.start only.mae.Weather.most.plain}\%. Most of this gain comes from training the linear parts on absolute errors, which their regressions do not minimize: the model without selection is trained in the same way and loses only \val{abo.no selection.mae}\%.
+
+\paragraph{Relations and selection.} On Weather the relations are worth most at short horizons: without them the MSE changes by \val{abh.no relations.mse.Weather.96}\% at 96 steps and by \val{abh.no relations.mse.Weather.720}\% at 720. The selection lowers the MSE and the MAE of ETTm1 and Weather at every horizon, the MAE most at 96 steps. On ETTh2 the model is better without it: the MSE changes by \val{abh.no selection.mse.ETTh2.most}\% to \val{abh.no selection.mse.ETTh2.least}\%.
+
+\paragraph{The scan.} The selection does not need the state of its Mamba-3 layer. If the state is removed, the parameters are constant or nothing rotates, the MSE at a single horizon of the first four sets changes by \val{abh.scan.mse.least}\% to \val{abh.scan.mse.most}\% and the MAE by \val{abh.scan.mae.least}\% to \val{abh.scan.mae.most}\%. The mean absolute change is \val{abh.scan.mse.mean}\% and \val{abh.scan.mae.mean}\%, less than between two seeds of the full model (\val{seed.pair.mse.mean}\% and \val{seed.pair.mae.mean}\%).
+The same holds on large sets: on ECL, Traffic, PEMS04 (shortest horizon) and PEMS08 (longest) the errors rise by \val{large.no selection.mse}\% (MSE) and \val{large.no selection.mae}\% (MAE) without the selection, but change by \val{large.no state.mse}\% and \val{large.no state.mae}\% without the state. The largest change is that of the MSE of PEMS08 (\val{large.no state.mse.most}\%); over three seeds it is \val{large.three.mse}\%, and two seeds of the full model differ by up to \val{large.three.mse.pair}\% there. The layer works as a gate that reads every token by itself. What carries the past over the origin in \model{} are the states that are written out in \cref{sec:method}, not the hidden state of this layer.
+
+\paragraph{Mirrored windows} pay on Exchange, the more the longer the horizon: without them the MSE rises by \val{abh.no mirror.mse.Exchange.least.plain}\% at 96 steps and by \val{abh.no mirror.mse.Exchange.most.plain}\% at 720. On ETTh2 it falls by \val{abh.no mirror.mse.ETTh2.most.plain}\% to \val{abh.no mirror.mse.ETTh2.least.plain}\%. Selected delays and the clock of the free response change the errors of the first four sets by less than 1\%.
+
+\subsection{Robustness}
+\label{app:robustness}
+
+\input{tables/robust_mse}
+\input{tables/robust_mae}
+\input{tables/noise}
+
+\paragraph{Protocol.} The models are trained and selected on clean data. In the test part we disturb the windows, not the horizons, in three ways: Gaussian noise with a standard deviation of 0.1 to 0.5, in units of the training part; values that are missing with a probability of 10 to 50\% and are replaced by the
+last one that is known; and values that jump up or down by five standard deviations with a probability of 1 to 5\%. The disturbance is drawn once for the whole series. Every window and every model sees the same one. \Cref{tab:robust_mse,tab:robust_mae} give the averages over the horizons, \cref{tab:noise} every horizon of \model{}.
+
+% DRAFT, not checked yet: the runs of ETTm1 and ETTm2 at 192, 336 and 720 steps are missing
+\paragraph{Results.} On ETTm1 and ETTm2 \model{} has the lowest MSE of all models at every level of every disturbance. On Weather it is the best only up to a noise of 0.1 and with missing values. Under stronger noise and under spikes it falls behind the models that are worse on clean windows; at 0.5 only OLinear has a larger error. Spikes in 5\% of the values raise its MSE by \val{rob.T-Mamba.Weather.spikes.0.05.mse}\%, that of OLinear by \val{rob.OLinear.Weather.spikes.0.05.mse}\% and that of the other models by \val{rob.Weather.spikes.least} to \val{rob.Weather.spikes.most}\%. The three models with the
+lowest error on clean windows, \model{}, OLinear and TimeMixer, are the three that lose most. Missing values hardly matter: if half of them are replaced by the last known one, the MSE of \model{} rises by at most \val{rob.gone.own}\% on the three sets.
+
+\paragraph{Where the noise passes.} Noise in the windows raises the MSE by about the mean squared change of the forecast, which can be split into the parts of \model{}. On Weather, at 96 steps and a noise of 0.5, the free response passes on \val{rob.share.free response.Weather}\%, the relations \val{rob.share.relations.Weather}\% and the selection \val{rob.share.selection.Weather}\%.
+Two habits that pay on clean windows are behind this. First, the free response continues the last steps of very smooth variables. In the forecast of the air pressure, the variance of the noise is \val{rob.gain.pressure} times that in the window, and this one of 21 variables causes \val{rob.pressure.T-Mamba}\% of the rise. Second, the relations use differences between
+variables that are almost the same. The forecast of the maximum wind speed uses the temperature and the potential temperature with opposite signs: noise raises its MSE from \val{rob.wind.clean} to \val{rob.wind.noise}, but only to \val{rob.wind.same} if these two receive the same noise. On ETTm1 and ETTm2 the forecast contains only \val{rob.gain.ETTm1} and \val{rob.gain.ETTm2} of the variance of the noise in the window.
+The penalties of the closed form are chosen on clean windows and do not guard against noise that comes later.
+
+\subsection{Sensitivity}
+\label{app:sensitivity}
+
+\input{tables/sensitivity}
+
+\paragraph{Protocol.} We change one hyperparameter at a time, with three seeds, on five data sets at a horizon of 96 steps, and keep everything else, including the number of steps. The default was not chosen on these runs. Where a value makes no difference by construction, the runs of the default are used: a set with seven
+variables has no more than six leaders, and mirrored windows never make up more than one half of all windows.
+
+\paragraph{Results.} On average over the five sets, no change moves the MSE by more than \val{sens.span.mse}\% or the MAE by more than \val{sens.span.mae}\%. The default is within 1\% of the best of its four values in all \val{sens.cases} cases for the MSE and in \val{sens.near.mae} for the MAE.
+On ETTh1, ETTh2 and Exchange no error changes by more than \val{sens.calm}\%. Weather and ETTm1 react more; among the five sets, they are the ones whose MAE needs the selection most (\cref{tab:parts}). The largest change is the \val{sens.lr.0.00025.mse.Weather.plain}\% on Weather with a quarter of the learning rate: the number of steps is fixed, and the last epoch was still the best one.
+For these two sets the default is not the best choice. With 64 or 128 channels, with two to four layers or with twice the learning rate both errors of both sets are lower, by up to \val{sens.gain}\%. We keep the default, which was fixed before these runs; to change it now would mean to choose by the test errors.
+
+The state size changes no error by more than \val{sens.state.any}\%, as one expects of a layer that does not need its state (\cref{app:everyhorizon}). On these sets of at most 21 variables, two candidate leaders do about as well as eight. A weaker prior helps ETTm1 and hurts Exchange: with 100 mirrored windows the MSE changes by \val{sens.mirrored.100.mse.ETTm1}\% and \val{sens.mirrored.100.mse.Exchange}\%.
+
+\FloatBarrier
+\subsection{Cases}
+\label{app:cases}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics{figures/cases}
+  \caption{Forecasts of four series by five models, 96 steps from 96 steps, in the units of the data. The last 48 steps of the window are shown. Grey: truth. One window per series, the one with the median error of all models.}
+  \label{fig:cases}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics{figures/casesparts}
+  \caption{How the forecasts of \model{} in \cref{fig:cases} come about: the terms are added one after another, from the level of the window (top) to the complete forecast (bottom). Grey: truth.}
+  \label{fig:casesparts}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics{figures/casesextremes}
+  \caption{Two more windows of every series: one in which \model{} gains on the other models (top) and one in which it loses (bottom). Grey: truth; orange: \model{}; blue, dashed: OLinear. The numbers are the MSE of \model{} and of OLinear.}
+  \label{fig:casesextremes}
+\end{figure}
+
+\input{tables/cases}
+
+\paragraph{Protocol.} The windows are picked by rules that favour no model. We order all test windows of a series by the geometric mean of the squared errors of all models and take the median. For \cref{fig:casesextremes} we look at the fifth of the windows around this median and take those whose ratio of the error of \model{} to the geometric mean of the others is at the 5\% and at the 95\% quantile. On ECL, the baselines are those that were trained for four epochs (\cref{app:baselines}).
+
+\paragraph{Results.} Over all test windows \model{} has the lowest MSE on each of the four series (\cref{tab:cases}). It is the best of the five models in \val{case.ETTm2.first.T-Mamba}\%, \val{case.ETTm1.first.T-Mamba}\%, \val{case.ECL.first.T-Mamba}\% and \val{case.Exchange.first.T-Mamba}\% of the windows, where 20\% would be chance;
+on the exchange rate iTransformer is the best more often (\val{case.Exchange.first.iTransformer}\%), but not on average. The typical windows of \cref{fig:cases} show both sides. On ETTm2 \model{} foresees less than one half of the rise of the temperature, but the others still less. On ETTm1 iTransformer and OLinear are closer to the truth, on ECL OLinear and S-Mamba, by a small margin, and on the exchange rate no model foresees one half of the fall.
+
+\Cref{fig:casesparts} takes the forecasts apart. On ETTm1 the calendar lowers the MSE of the level from \val{case.ETTm1.typical.after.level} to \val{case.ETTm1.typical.after.calendar}, the free response, which has seen how deep the load fell a day earlier, to \val{case.ETTm1.typical.after.free response}, and the selection to \val{case.ETTm1.typical.after.selection}. On ECL every part lowers the MSE, from \val{case.ECL.typical.after.level} with the level alone to \val{case.ECL.typical.after.selection}. The rise on ETTm2 comes from
+the calendar as well. For the exchange rate the calendar is empty, and the forecast stays near the last value. \Cref{fig:casesextremes} shows what the calendar costs: on a day on which the oil warms up less than usual, \model{} loses to OLinear.

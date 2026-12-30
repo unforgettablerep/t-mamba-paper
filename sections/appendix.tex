@@ -182,7 +182,8 @@ changes by $-1$, 0 or 1 every 30 steps. The columns are shuffled, so a model can
 
 \input{tables/full}
 
-\Cref{tab:found} lists what the rule finds. The level returns at all solar plants and airports, at half of the sensors of Traffic, and in none of the hourly ETT series. The variables of ETTh1, ETTh2, ETTm2 and Exchange move together or not at all, and
+\Cref{tab:found} lists what the rule finds. The calendar explains most of the variance of ECL, Traffic, Solar and the PEMS sets and nothing of
+the exchange rates. Leaders are accepted for most variables of these sets and of Weather, and for none of ETTh1, ETTh2, ETTm2 and Exchange. The mean weight of the carried state is largest on \val{belief.top} and smallest on \val{belief.bottom}. The level returns at all solar plants and airports, at half of the sensors of Traffic, and in none of the hourly ETT series. The variables of ETTh1, ETTh2, ETTm2 and Exchange move together or not at all, and
 no leader is accepted for them. The modes of the exchange rates do not persist, so the calendar explains nothing there and the two streams are little more than two runs of the same model.
 
 \Cref{tab:full} gives the errors at every horizon, also those of the closed form before any gradient descent, the number of parameters and the training time. The closed form is given for comparison only, no forecast in this paper uses it. The times include the identification and were measured
@@ -195,7 +196,7 @@ while four runs shared the four cores of the machine, one thread per run. TimeFi
 
 \input{tables/parts}
 
-\Cref{tab:parts} extends \cref{tab:ablation} to all data sets and to the longest horizon. No part helps everywhere. On Exchange the calendar explains nothing and no leader is accepted, so the two streams differ in their random
+\Cref{tab:parts} extends \cref{tab:onebyone} to all data sets and to the longest horizon. No part helps everywhere. On Exchange the calendar explains nothing and no leader is accepted, so the two streams differ in their random
 numbers only, and leaving out the relations changes little. The carried calendar matters most for electricity and road traffic: the stream that is reset is clearly worse alone on ECL, Traffic and PEMS04 at the shortest horizon, and on PEMS08 at the longest, where eight hours are forecast from eight hours.
 The selection lowers the MAE by more than 0.5\% on \val{parts.selection.up} sets at the shortest horizon, and it lowers it on all four at the longest. The relations matter on Solar at both horizons, and on PEMS04 and Weather at the shortest; the exception PEMS08 is explained in \cref{sec:ablation}.
 
@@ -238,11 +239,27 @@ training part. This change cannot be learned from a training part that is shorte
 
 \paragraph{Where and when they help.} If the gain comes from systems that travel eastwards, stations with more neighbours upstream should gain more, and most at the lead times that the
 systems need to arrive. \Cref{fig:pressure} shows both. The reduction of the MSE grows from \val{air.west}\% at the western end to \val{air.east}\% at
-the eastern end. Averaged over the stations it is largest \val{air.peak.hour} hours ahead, with \val{air.peak}\%. The example on the right was chosen by the size of the event and not by
+the eastern end. At 24 and 48 hours Denver, which has no station upstream, is the only one for which the rule accepts no leader. Averaged over the stations it is largest \val{air.peak.hour} hours ahead, with \val{air.peak}\%. The example on the right was chosen by the size of the event and not by
 the quality of the forecast: it is the largest fall at Boston in the test part. Both forecasts miss the depth of this low, and the relations do not help: the MSE of the window is
 \val{air.example.full} with them and \val{air.example.none} without. The low deepened at the coast. The pressure fell to 996\,hPa at Boston, but not below 1005\,hPa at any other station, so none of them showed how deep it would become.
 This window is not typical. Over the 5\% of the test windows with the largest falls at Boston, the relations lower the MSE there by \val{air.falls}\%, and over
 all windows they lower the squared error in \val{air.wins.boston}\% of the cases (first seed).
+
+\subsection{Does the Window Show the Delay?}
+\label{app:tracking}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/tracking}
+  \caption{The model finds the current delay. Synthetic series with drifting delays, one point per follower and test
+  window (every fifth window, five data sets). Left: the delay that the prior $\pi$ prefers. Right: the
+  delay with the largest weight $w$ in \cref{eq:delay}, given the window.}
+  \label{fig:tracking}
+\end{figure}
+
+\Cref{fig:tracking} compares the delay with the largest weight in \cref{eq:delay} with the true
+one. It lies within three steps of it in \val{track.within.selected}\% of the test windows, against \val{track.within.fixed}\% for the
+prior $\pi$ alone, which knows only which delays occurred in the training part.
 
 \subsection{What Must the State of a Leader Contain?}
 \label{app:states}

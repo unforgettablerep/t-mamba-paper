@@ -12,5 +12,5 @@
   \val{syn.smamba.fixed}\% for the best place inside S-Mamba, and on hourly air pressure the relations between the stations
   lower its MSE by \val{noaa.gain.24}\% at 24 hours. On \val{main.count} public benchmarks with a look-back of 96 steps, this
   one configuration, trained on four CPU cores, is on a par with OLinear (\val{main.wins}); against vLinear, its successor of 2026, the MSE is \val{main.vl.mse.words} and the MAE \val{main.vl.mae.words}. Without the input matrix that a Mamba-3 layer selects, the MAE at the shortest horizon rises by \val{parts.selection.short.mae}\% on average and
-  \val{parts.selection.short.mae.Weather}\% on Weather; the kind of scan hardly matters.
+  \val{parts.selection.short.mae.Weather}\% on Weather; the state of this layer itself hardly matters.
 \end{abstract}

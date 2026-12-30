@@ -1,5 +1,5 @@
-"""Writes every table (tables/*.tex), every number of the text (tables/numbers.tex) and the sources of Figures 3 to 5
-(figures/src/tracking.tex, leadshare.tex, pressure.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
+"""Writes every table (tables/*.tex), every number of the text (tables/numbers.tex) and the sources of the figures that show data
+(figures/src/*.tex except idea.tex and architecture.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
 
 Standard library only.  A run that is missing appears as a grey dash; the script lists what is missing.
 """
@@ -11,96 +11,7 @@ import re
 import statistics
 
 from baselines import BASELINES, NAMES
-
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-METHOD, PEND, FULL = r"\model{}", r"\pend", "T-Mamba"
-missing = []
-
-
-def load(name):
-    path = os.path.join(ROOT, "results", name + ".jsonl")
-    if not os.path.exists(path):
-        missing.append("file " + name)
-        return []
-    with open(path) as f:
-        return [json.loads(line) for line in f]
-
-
-def read(name):
-    path = os.path.join(ROOT, "results", name + ".json")
-    if not os.path.exists(path):
-        missing.append("file " + name)
-        return None
-    with open(path) as f:
-        return json.load(f)
-
-
-def horizons(data):
-    return (12, 24, 48, 96) if data.startswith("PEMS") else (96, 192, 336, 720)
-
-
-def index(items, *keys):
-    """-> {(value of every key): {seed: run}}"""
-    table = collections.defaultdict(dict)
-    for run in items:
-        table[tuple(run[k] for k in keys)][run.get("seed", 0)] = run
-    return table
-
-
-def mean(runs, metric="mse", seeds=None):
-    """mean over the seeds, None if there is no run (or not every seed of `seeds`)"""
-    if not runs or (seeds is not None and any(s not in runs for s in seeds)):
-        return None
-    return statistics.mean(run[metric] for s, run in runs.items() if seeds is None or s in seeds)
-
-
-def num(value, digits=3):
-    return PEND if value is None else f"{value:.{digits}f}"
-
-
-def pct(value, digits=0):
-    return PEND if value is None else f"{value:.{digits}f}".replace("-", "$-$")
-
-
-def signed(value, digits=1):
-    if value is None or round(value, digits) == 0:                      # neither -0.0 nor +0.0
-        return PEND if value is None else f"{0:.{digits}f}"
-    return f"$-${-value:.{digits}f}" if value < 0 else f"$+${value:.{digits}f}"
-
-
-def write(path, text):
-    with open(os.path.join(ROOT, path), "w") as f:
-        f.write("% written by tables/src/make_tables.py, do not edit\n" + text.strip() + "\n")
-
-
-def table(label, caption, columns, head, body, wide=False, size="small", sep=None, note=""):
-    star = "*" if wide else ""
-    gap = "" if sep is None else f"\\setlength{{\\tabcolsep}}{{{sep}pt}}\n"
-    return (f"\\begin{{table{star}}}[t]\n\\caption{{{caption}}}\n\\label{{{label}}}\n\\begin{{center}}\n\\begin{{{size}}}\n{gap}"
-            f"\\begin{{tabular}}{{{columns}}}\n\\toprule\n{head}\n\\midrule\n{body}\n\\bottomrule\n\\end{{tabular}}\n"
-            f"\\end{{{size}}}\n\\end{{center}}\n{note}\\end{{table{star}}}")
-
-
-V = {}                                                                   # the numbers of the text
-
-
-def say(key, value, digits=0):
-    if value is None:
-        missing.append("number " + key)
-    V[key] = PEND if value is None else value if isinstance(value, str) else f"{value:.{digits}f}"
-
-
-def ranked(value, others, digits=3, second=True):
-    """bold: best of the column, underlined: second"""
-    if value is None:
-        return PEND
-    order = sorted({round(o, digits) for o in others if o is not None})
-    text = f"{value:.{digits}f}"
-    return f"\\best{{{text}}}" if round(value, digits) == order[0] else (
-        f"\\second{{{text}}}" if second and len(order) > 1 and round(value, digits) == order[1] else text)
-
-
-WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen"]
+from common import FULL, METHOD, PEND, ROOT, V, WORDS, horizons, index, load, mean, missing, num, pct, ranked, read, say, signed, table, write
 
 # ------------------------------------------------------------------------------------------------ placement and exchange
 place = index([run for run in load("placement") if not run["window_normalization"]], "variant", "data")
@@ -521,10 +432,9 @@ for key, some in (("top", ranking[:3]), ("bottom", ranking[:-4:-1])):       # th
 own_runs = [r for r in load("benchmark") if r["model"] == FULL]
 abl = index([*load("ablation"), *own_runs, *(dict(r, model=f"{part} only", **r[part]) for r in own_runs for part in ("carried", "reset"))], "model", "data", "pred_len")
 SETS = (("ETTm1", 96), ("Weather", 96), ("Solar", 96), ("PEMS08", 12))
-ROWS = [("full model", FULL), ("carried only", "carried only"), ("reset only", "reset only"), ("both carried", "both carried"), ("no clock", "no clock"), ("no exchange", "no exchange"),
-        ("no leaders", "no leaders"), ("no relations", "no relations"), ("no selection", "no selection"), None,
-        ("static scan", "static scan"), ("no rotation", "no rotation"), ("no mirroring", "no mirror")]
-got = {(k, d, m): mean(abl[(k, d, h)], m, (0,)) for _, k in filter(None, ROWS) for d, h in SETS for m in ("mse", "mae")}
+CHANGED = ("carried only", "reset only", "both carried", "no clock", "no exchange", "no leaders", "no relations", "no selection", "static scan", "no rotation", "no mirror")
+got = {(k, d, m): mean(abl[(k, d, h)], m, (0,)) for k in (FULL, *CHANGED) for d, h in SETS for m in ("mse", "mae")}
+missing += [f"ablation {k} {d}" for k in CHANGED for d, _ in SETS if got[k, d, "mse"] is None]
 
 
 def worse(k, d, m="mse"):
@@ -536,30 +446,6 @@ def overall(k, m):
     """geometric mean over the sets of the change in %"""
     v = [worse(k, d, m) for d, _ in SETS]
     return None if None in v else 100 * (math.exp(statistics.mean(math.log(1 + x / 100) for x in v)) - 1)
-
-
-def whole(v):
-    """change in % without decimals"""
-    return PEND if v is None else "0" if abs(v) < 0.5 else signed(v, 0)
-
-
-body = []
-for row in ROWS:
-    if row is None:
-        body[-1] += r"\midrule"
-        continue
-    label, k = row
-    if k == FULL:
-        cells = [num(got[k, d, m]).lstrip("0") for d, _ in SETS for m in ("mse", "mae")] + ["", ""]
-    else:
-        cells = [whole(worse(k, d, m)) for d, _ in SETS for m in ("mse", "mae")] + [whole(overall(k, m)) for m in ("mse", "mae")]
-        missing += [f"ablation {k} {d}" for d, _ in SETS if got[k, d, "mse"] is None]
-    body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == FULL else ""))
-write("tables/ablation.tex", table(
-    "tab:ablation", "Ablation at the shortest horizon: test MSE and MAE of the full model, and their change in \\% when only one stream is used or one part is removed; last two columns: "
-    "geometric mean. One seed.",
-    "@{}l" + "cc" * (len(SETS) + 1) + "@{}", "".join(f" & \\multicolumn{{2}}{{c}}{{{d}}}" for d in (*(d for d, _ in SETS), "mean")) + r" \\" + "\n" + " & MSE & MAE" * (len(SETS) + 1) + r" \\",
-    "\n".join(body), size="scriptsize", sep=1.9))
 
 
 def span(k, m="mse", digits=0):
@@ -612,7 +498,7 @@ say("parts.selection.up", None if None in short.values() else WORDS[sum(v > 0.5 
 rest = [d for d, v in short.items() if v is not None and v <= 0.5]                                 # where the MAE does not rise by more than 0.5 %
 say("parts.selection.rest", None if None in short.values() else ", ".join(rest[:-1]) + " and " + rest[-1])
 write("tables/parts.tex", table(
-    "tab:parts", "Change of the test errors in \\% when only one stream is used or one of the other main parts is removed: shortest horizon on all sets, and longest horizon on the sets of \\cref{tab:ablation}. Geometric mean in the last row of each block. One seed.",
+    "tab:parts", "Change of the test errors in \\% when only one stream is used or one of the other main parts is removed: shortest horizon on all sets, and longest horizon on four of them. Geometric mean in the last row of each block. One seed.",
     "@{}lr cc cc cc cc@{}", "".join(f" & \\multicolumn{{2}}{{c}}{{{t}}}" for t in ("carried only", "reset only", "no relations", "no selection")).replace(" & ", " & & ", 1) + r" \\" + "\n"
     r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), wide=True, size="small", sep=4.5))
 
@@ -721,6 +607,9 @@ write("tables/full.tex", table(
     r" & & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{carried} & \multicolumn{2}{c}{reset} & \multicolumn{2}{c}{closed form} & & & & \\" + "\n"
     r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & belief & seeds & parameters & time \\", "\n".join(body), wide=True, size="footnotesize", sep=3.6))
 
+# ------------------------------------------------------------------------------------------------ cost, all horizons of the ablation, robustness, sensitivity, cases
+import studies                                                           # noqa: E402
+
 minus = lambda v: v if not re.fullmatch(r"-[0-9.]+", v) else v[1:] if float(v) == 0 else "$-$" + v[1:]            # a minus sign, not a hyphen; no negative zero
 write("tables/numbers.tex", "\n".join(f"\\expandafter\\def\\csname val@{k}\\endcsname{{{minus(v)}}}" for k, v in V.items()))
 for k, v in V.items():
@@ -780,6 +669,7 @@ CLAIMS = [
     ("on Solar the exchange contributes most, on Weather the leaders", lambda: float(V["abl.exchange.mse.Solar"]) > float(V["abl.leaders.mse.Solar"]) and float(V["abl.leaders.mse.Weather"]) > float(V["abl.exchange.mse.Weather"])),
     ("rolling origins: mirrored windows help on Exchange, ETTh1 and ETTh2", lambda: all(float(V[f"roll.{d}.{m}"]) > 0 for d in ("Exchange", "ETTh1", "ETTh2") for m in ("mse", "mae"))),
     ("the order of the gains over OLinear is " + ", ".join(order), lambda: True),
+    *studies.CLAIMS,
 ]
 print("\nclaims of the text:")
 for text, check in CLAIMS:
