@@ -10,21 +10,21 @@
  & & & \multicolumn{4}{c}{noise} & \multicolumn{3}{c}{missing} & \multicolumn{3}{c}{spikes} \\
 data & model & clean & 0.1 & 0.2 & 0.3 & 0.5 & 10\% & 30\% & 50\% & 1\% & 2\% & 5\% \\
 \midrule
-ETTm1 & \model{} & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & OLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & S-Mamba & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & iTransformer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & TimeMixer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & PatchTST & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & DLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\\addlinespace[3pt]
-ETTm2 & \model{} & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & OLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & S-Mamba & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & iTransformer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & TimeMixer & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & PatchTST & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
- & DLinear & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\\addlinespace[3pt]
-Weather, 96 steps & \model{} & \best{0.142} & \best{0.154} & 0.188 & 0.247 & 0.424 & \best{0.143} & \best{0.143} & \best{0.145} & 0.393 & 0.650 & 1.453 \\
+ETTm1 & \model{} & \best{0.368} & \best{0.369} & \best{0.371} & \best{0.377} & \best{0.393} & \best{0.368} & \best{0.372} & \best{0.378} & \best{0.388} & \best{0.412} & \best{0.481} \\
+ & OLinear & \second{0.374} & \second{0.376} & \second{0.381} & \second{0.392} & 0.432 & \second{0.375} & \second{0.378} & \second{0.386} & \second{0.424} & 0.489 & 0.731 \\
+ & S-Mamba & 0.402 & 0.402 & 0.407 & 0.418 & 0.466 & 0.402 & 0.404 & 0.409 & 0.468 & 0.554 & 0.871 \\
+ & iTransformer & 0.408 & 0.408 & 0.414 & 0.429 & 0.482 & 0.408 & 0.411 & 0.417 & 0.480 & 0.572 & 0.902 \\
+ & TimeMixer & 0.386 & 0.388 & 0.399 & 0.423 & 0.511 & 0.387 & 0.390 & 0.401 & 0.540 & 0.696 & 1.093 \\
+ & PatchTST & 0.383 & 0.385 & 0.390 & 0.399 & \second{0.425} & 0.383 & 0.387 & 0.397 & 0.461 & 0.520 & 0.656 \\
+ & DLinear & 0.413 & 0.414 & 0.418 & 0.425 & 0.446 & 0.414 & 0.418 & 0.426 & 0.445 & \second{0.481} & \second{0.587} \\\addlinespace[3pt]
+ETTm2 & \model{} & \best{0.271} & \best{0.271} & \best{0.275} & \best{0.279} & \best{0.294} & \best{0.271} & \best{0.272} & \best{0.274} & \best{0.293} & \best{0.316} & \best{0.378} \\
+ & OLinear & \best{0.271} & \second{0.272} & \second{0.278} & \second{0.284} & \second{0.304} & \best{0.271} & \second{0.273} & \second{0.276} & \second{0.306} & \second{0.348} & \second{0.448} \\
+ & S-Mamba & 0.294 & 0.294 & 0.303 & 0.317 & 0.377 & 0.294 & 0.295 & 0.297 & 0.376 & 0.476 & 0.794 \\
+ & iTransformer & 0.292 & 0.291 & 0.298 & 0.309 & 0.361 & 0.292 & 0.293 & 0.295 & 0.364 & 0.459 & 0.770 \\
+ & TimeMixer & \second{0.279} & 0.283 & 0.296 & 0.316 & 0.376 & \second{0.279} & 0.280 & 0.283 & 0.420 & 0.548 & 0.953 \\
+ & PatchTST & 0.284 & 0.284 & 0.287 & 0.292 & 0.311 & 0.285 & 0.286 & 0.289 & 0.367 & 0.435 & 0.567 \\
+ & DLinear & 0.286 & 0.287 & 0.293 & 0.300 & 0.324 & 0.286 & 0.287 & 0.290 & 0.323 & 0.362 & 0.476 \\\addlinespace[3pt]
+Weather, 96 steps & \model{} & \best{0.142} & \best{0.154} & 0.189 & 0.248 & 0.429 & \best{0.143} & \best{0.144} & \best{0.145} & 0.397 & 0.657 & 1.477 \\
  & OLinear & \second{0.150} & 0.180 & 0.261 & 0.395 & 0.812 & \second{0.151} & \second{0.152} & \second{0.154} & 0.348 & 0.695 & 1.770 \\
  & S-Mamba & 0.175 & 0.176 & \best{0.181} & \best{0.189} & \second{0.208} & 0.176 & 0.177 & 0.180 & 0.199 & 0.224 & 0.299 \\
  & iTransformer & 0.179 & 0.180 & 0.186 & 0.193 & \second{0.208} & 0.180 & 0.181 & 0.184 & \second{0.198} & \second{0.219} & \second{0.278} \\
