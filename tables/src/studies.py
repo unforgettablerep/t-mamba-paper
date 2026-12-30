@@ -331,11 +331,11 @@ varied = index(load("sensitivity"), "model", "data")
 SEEDS = (0, 1, 2)
 
 
-def tried(p, v, default, d, m):
-    """-> errors of the seeds.  A value that changes nothing on a data set is the default there (more leaders than other variables, more mirrored windows than room)"""
+def tried(p, v, default, d, m, part="test"):
+    """-> errors of the seeds (test or validation part).  A value that changes nothing on a data set is the default there (more leaders than other variables, more mirrored windows than room)"""
     same = {"leaders": lambda x: min(x, OTHERS[d]), "mirrored": lambda x: min(x, APART[d])}.get(p, lambda x: x)
     group = own[d, 96] if same(v) == same(default) else varied[(f"{p}={v:g}" if p != "lr" else f"lr={v}"), d]
-    return [group[s][m] for s in SEEDS] if all(s in group for s in SEEDS) else None
+    return [(group[s]["val"] if part == "val" else group[s])[m] for s in SEEDS] if all(s in group for s in SEEDS) else None
 
 
 result = {(p, v, d, m): tried(p, v, default, d, m) for p, _, values, default in PARAMETERS for v in values for d in SENSITIVE for m in ("mse", "mae")}
@@ -381,6 +381,11 @@ MORE = [("channels", 64), ("channels", 128), ("layers", 2), ("layers", 3), ("lay
 LIVELY = ("ETTm1", "Weather")                                                                                                             # the two sets that react most
 say("sens.calm", None if None in moved.values() else 100 * max(abs(r - 1) for (p, v, d, m), r in moved.items() if d not in LIVELY), 1)
 say("sens.gain", None if None in moved.values() else 100 * max(1 - moved[p, v, d, m] for p, v in MORE for d in LIVELY for m in ("mse", "mae")), 1)
+validated = {(p, v): geometric(ratio(*(None if x is None else statistics.mean(x) for x in (tried(p, u, default, d, "mse", "val") for u in (v, default)))) for d in SENSITIVE)
+             for p, _, values, default in PARAMETERS for v in values if v != default}                                                     # the same change on the validation parts
+BEST = ("channels", 64)                                                                                                                   # the best single change for all five sets
+say("sens.best.val", None if None in validated.values() else -validated[BEST], 1)
+say("sens.best.test", None if spread[(*BEST, "mse")] is None else -spread[(*BEST, "mse")], 1)
 say("sens.state.any", None if None in moved.values() else 100 * max(abs(r - 1) for (p, v, d, m), r in moved.items() if p == "state"), 1)
 write("tables/sensitivity.tex", table(
     "tab:sensitivity", "Sensitivity at a horizon of 96 steps: one hyperparameter is changed at a time, mean and standard deviation of three seeds. $^*$: default. Underlined: more than 1\\% above the best of the four values. Channels, state size and layers are those of the Mamba-3 scan, "
@@ -675,6 +680,8 @@ CLAIMS = [
      lambda: all(max(abs(r - 1) for (p, v, d, m), r in moved.items() if d == lively) > float(V["sens.calm"]) / 100 for lively in LIVELY)
      and set(sorted(SENSITIVE, key=lambda d: -ratio(four("no selection", d, "mae", (96,)), four(FULL, d, "mae", (96,))))[:2]) == set(LIVELY)),
     ("sensitivity: with more channels, more layers or twice the learning rate both errors of ETTm1 and Weather are lower", lambda: all(moved[p, v, d, m] < 1 for p, v in MORE for d in LIVELY for m in ("mse", "mae"))),
+    ("sensitivity: of all changes, 64 channels lower the MSE over the five sets most, on the validation parts and on the test parts",
+     lambda: min(validated, key=validated.get) == BEST and min(validated, key=lambda k: spread[(*k, "mse")]) == BEST and validated[BEST] < 0),
     ("sensitivity: the largest change of the MSE is that of the smallest learning rate on Weather, where the last epoch is the best one of both streams with every seed",
      lambda: max((k for k in moved if k[3] == "mse"), key=lambda k: abs(moved[k] - 1)) == ("lr", 0.00025, "Weather", "mse") and all(varied["lr=0.00025", "Weather"][s]["epoch"] == [6, 6] for s in SEEDS)),
     ("sensitivity: fewer mirrored windows lower both errors of ETTm1, and 100 of them raise both errors of Exchange",

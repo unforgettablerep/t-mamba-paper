@@ -80,12 +80,12 @@ The penalties of the closed form are chosen on clean windows and do not guard ag
 
 \input{tables/sensitivity}
 
-\paragraph{Protocol.} We change one hyperparameter at a time, with three seeds, on five data sets at a horizon of 96 steps, and keep everything else, including the number of steps. The default was not chosen on these runs. Where a value makes no difference by construction, the runs of the default are used: a set with seven
+\paragraph{Protocol.} We change one hyperparameter at a time, with three seeds, on five data sets at a horizon of 96 steps, and keep everything else, including the number of steps. Where a value makes no difference by construction, the runs of the default are used: a set with seven
 variables has no more than six leaders, and mirrored windows never make up more than one half of all windows.
 
 \paragraph{Results.} On average over the five sets, no change moves the MSE by more than \val{sens.span.mse}\% or the MAE by more than \val{sens.span.mae}\%. The default is within 1\% of the best of its four values in all \val{sens.cases} cases for the MSE and in \val{sens.near.mae} for the MAE.
 On ETTh1, ETTh2 and Exchange no error changes by more than \val{sens.calm}\%. Weather and ETTm1 react more; among the five sets, they are the ones whose MAE needs the selection most (\cref{tab:parts}). The largest change is the \val{sens.lr.0.00025.mse.Weather.plain}\% on Weather with a quarter of the learning rate: the number of steps is fixed, and the last epoch was still the best one.
-For these two sets the default is not the best choice. With 64 or 128 channels, with two to four layers or with twice the learning rate both errors of both sets are lower, by up to \val{sens.gain}\%. We keep the default, which was fixed before these runs; to change it now would mean to choose by the test errors.
+For these two sets the default is not the best choice. With 64 or 128 channels, with two to four layers or with twice the learning rate both errors of both sets are lower, by up to \val{sens.gain}\%. Of all changes, 64 channels lower the MSE over the five sets most, by \val{sens.best.val}\% on the validation parts and by \val{sens.best.test}\% on the test parts. We keep the default, which was fixed before these runs.
 
 The state size changes no error by more than \val{sens.state.any}\%, as one expects of a layer that does not need its state (\cref{app:everyhorizon}). On these sets of at most 21 variables, two candidate leaders do about as well as eight. A weaker prior helps ETTm1 and hurts Exchange: with 100 mirrored windows the MSE changes by \val{sens.mirrored.100.mse.ETTm1}\% and \val{sens.mirrored.100.mse.Exchange}\%.
 
