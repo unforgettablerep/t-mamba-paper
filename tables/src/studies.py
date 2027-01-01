@@ -7,7 +7,7 @@ import os
 import statistics
 
 from baselines import BASELINES
-from common import FULL, METHOD, OURS, PEND, ROOT, WORDS, V, horizons, index, load, mean, missing, num, ranked, read, say, shown, signed, table, write
+from common import FULL, METHOD, OURS, PEND, ROOT, WORDS, V, horizons, index, load, mean, missing, num, on_gpu, ranked, read, say, shown, signed, table, write
 
 MODELS = {FULL: None, "OLinear": "yue2025olinear", "S-Mamba": "wang2025smamba", "iTransformer": "liu2024itransformer", "TimeMixer": "wang2024timemixer", "PatchTST": "nie2023patchtst",
           "DLinear": "zeng2023dlinear"}
@@ -583,8 +583,44 @@ def studies():
         missing.append("figure studies")
 
 
+def lookback():
+    """windows of different lengths at a horizon of 96 steps: one panel for every set, the lengths evenly spaced, and a table with all numbers.  Only if results/lookback.jsonl
+    exists; the errors with windows of 96 steps are those of the other studies"""
+    lengths, sets, wide, tall, panels, body = (48, 96, 192, 336, 720), ("ETTm1", "Weather", "ECL"), 4.5, 2.9, [], []
+    runs = index([r for name in ("benchmark", "baselines", "lookback") for r in load(name) if r["pred_len"] == 96], "model", "data", "seq_len")
+    marks = {FULL: "*", "OLinear": "square*", "S-Mamba": "triangle*", "iTransformer": "diamond*", "TimeMixer": "pentagon*", "PatchTST": "star", "DLinear": "x"}
+    style = {k: f"{BUBBLE[k]}, line width={1.3 if k == FULL else 0.7}pt, mark={marks[k]}, mark size={1.7 if k == FULL else 1.5}pt, mark options={{solid}}" for k in MODELS}
+    for j, d in enumerate(sets):
+        cell = {(k, n, m): mean(runs[k, d, n], m) for k in MODELS for n in lengths for m in ("mse", "mae")}
+        missing.extend(f"look-back {k} {d} {n}" for k in MODELS for n in lengths if cell[k, n, "mse"] is None)
+        for k in MODELS:
+            body.append((d if k == FULL else "") + f" & {label(k)} & " + " & ".join(ranked(cell[k, n, m], [cell[o, n, m] for o in MODELS]) for m in ("mse", "mae") for n in lengths) + r" \\")
+        body[-1] += r"\addlinespace[3pt]" if d != sets[-1] else ""
+        for n in lengths:
+            for m in ("mse", "mae"):
+                say(f"look.{d}.{n}.{m}", 100 * (ratio(cell[FULL, n, m], cell[FULL, 96, m]) - 1) if cell[FULL, n, m] and cell[FULL, 96, m] else None, 1)
+        known = [v for (_, _, m), v in cell.items() if m == "mse" and v is not None]
+        span = max(known) - min(known)
+        panels.append(f"\\begin{{axis}}[{AXIS.replace(', no markers', '')}, at={{({j * 5.76:.2f}cm,0)}}, width={wide}cm, height={tall}cm, xmin=-0.15, xmax=4.15, ymin={min(known) - 0.08 * span:.5f}, ymax={max(known) + 0.08 * span:.5f}, grid=major, "
+                      f"xtick={{0,...,4}}, xticklabels={{{','.join(map(str, lengths))}}}, ytick distance={nice(span / 4):g}, yticklabel style={{/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}}, "
+                      f"title={{{d}}}, xlabel={{length of the window (steps)}}" + (", ylabel={MSE}, y label style={text=soft, yshift=2pt}" if j == 0 else "") + "]")
+        panels += [curve([(i, cell[k, n, "mse"]) for i, n in enumerate(lengths) if cell[k, n, "mse"] is not None], style[k]) for k in sorted(MODELS, key=lambda k: k == FULL)]
+        panels.append(r"\end{axis}")
+    widths = {k: 0.78 + 0.145 * len(shown(k)) + 0.35 for k in MODELS}
+    x = (2 * 5.76 + wide - sum(widths.values())) / 2
+    for k in MODELS:                                                     # the legend, one line below the panels
+        panels += [f"\\draw[{style[k]}] plot[mark repeat=2, mark phase=2] coordinates {{({x:.2f},-1.2) ({x + 0.28:.2f},-1.2) ({x + 0.56:.2f},-1.2)}};", f"\\node[anchor=west, text=ink, inner sep=2pt] at ({x + 0.6:.2f},-1.2) {{{strong(k)}}};"]
+        x += widths[k]
+    source("lookback", "\n".join(panels))
+    write("tables/lookback.tex", table(
+        "tab:lookback", f"Windows of different lengths at a horizon of 96 steps. {METHOD}: mean of three seeds, baselines: one seed. Lowest error of a set and length in bold, second lowest underlined.", "@{}ll" + " c" * 2 * len(lengths) + "@{}",
+        f" & & \\multicolumn{{{len(lengths)}}}{{c}}{{MSE}} & \\multicolumn{{{len(lengths)}}}{{c}}{{MAE}} \\\\\n & & " + " & ".join(map(str, lengths * 2)) + r" \\", "\n".join(body), place="!htb", size="scriptsize", sep=3))
+
+
 bubbles()
 studies()
+if on_gpu("lookback"):
+    lookback()
 
 # ------------------------------------------------------------------------------------------------ case studies
 CASES = [("ETTm2", "oil temperature"), ("ETTm1", "high useful load"), ("ECL", "client 321"), ("Exchange", "last currency")]

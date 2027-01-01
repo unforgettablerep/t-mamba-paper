@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 names=("$@")
-[ $# -eq 0 ] && names=(idea architecture tracking leadshare pressure efficiency studies cases casesparts casesextremes)
+[ $# -eq 0 ] && names=(idea architecture tracking leadshare pressure efficiency studies cases casesparts casesextremes $([ ! -f lookback.tex ] || echo lookback))
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export tmp

@@ -2,7 +2,8 @@
 (figures/src/*.tex except idea.tex and architecture.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
 
 Standard library only.  A run that is missing appears as a grey dash; the script lists what is missing.  results/ holds the records from a GPU, results/cpu/ those
-that exist only from a CPU.  A file of the same name in results/ is used first, so a study that is repeated on a GPU replaces the one from the CPU.
+that exist only from a CPU.  The names and the format are those of results/gpu/ of the code.  A run in results/ takes the place of the same run in results/cpu/, and what
+the paper says about CPUs follows from the records that are left.
 """
 import collections
 import json
@@ -12,14 +13,13 @@ import re
 import statistics
 
 from baselines import BASELINES, NAMES
-from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, horizons, index, load, mean, missing, num, on_gpu, pct, ranked, read, say, signed, table, write
+from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, from_cpu, horizons, index, load, mean, merged, missing, num, pct, ranked, read, say, signed, table, write
 
 # ------------------------------------------------------------------------------------------------ placement and exchange
-place = index([run for run in load("placement") if not run["window_normalization"]], "variant", "data")
-placed = index(load("placement"), "variant", "window_normalization", "data")
-synth = index(load("synthetic"), "variant", "data")
-# air pressure: the records from a GPU (this model in the benchmark, its variants in noaa.jsonl) take the place of those from the CPU with the same horizon and seed
-air = index([*load("pressure"), *(dict(r, variant=r["model"]) for name in ("noaa", "benchmark") if on_gpu(name) for r in load(name) if r["data"] == "NOAA")], "variant", "pred_len")
+place = index([run for run in merged("placement") if not run["window_normalization"]], "place", "data")
+placed = index(merged("placement"), "place", "window_normalization", "data")
+synth = index([run for run in merged("synthetic", "relations") if run["data"] != "NOAA"], "model", "data")
+air = index([run for run in merged("noaa", "relations", "benchmark") if run["data"] == "NOAA"], "model", "pred_len")
 SEEDS, AIR_SEEDS = range(5), range(3)
 start = {d: mean(place[("none", d)], seeds=SEEDS) for d in ("fixed", "drift")}
 best = {d: mean(synth[("best possible", d)], seeds=SEEDS) for d in ("fixed", "drift")}
@@ -38,13 +38,20 @@ LIFT = [("LIFT, inside the window", "LightMTS, window"), ("LIFT, older history$^
 values, lines = {}, []
 for label, key in HOST:
     v = {d: mean(place[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
-    v["air"] = None if "true" in key else mean(place[(key, "noaa")], seeds=AIR_SEEDS)
+    v["air"] = None if "true" in key else mean(place[(key, "NOAA")], seeds=AIR_SEEDS)
     values["host", key] = v
 for kind, group in (("ours", OURS), ("lift", LIFT)):
     for label, key in group:
         v = {d: mean(synth[(key, d)], seeds=SEEDS) for d in ("fixed", "drift")}
         v["air"] = mean(air[(key, 48)], seeds=(0,) if "vector" in key else AIR_SEEDS)
         values[kind, key] = v
+
+
+def trained_on_cpu(**where):
+    """-> the sentence about the rows that do not come from a GPU; the regression has no training"""
+    if all(where.values()):
+        return "Trained on a CPU, except the full model on air pressure."
+    return "Trained on a CPU: " + ", ".join(name for name, cpu in where.items() if cpu) + "." if any(where.values()) else ""
 
 
 def placement_row(label, v, no_air=False, bold=()):
@@ -81,7 +88,8 @@ write("tables/placement.tex", table(
     "tab:placement", "Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the "
     "attainable gain that is recovered, in \\%; all rows are measured from the host without lag information. Synthetic "
     "series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\\dagger}$~Delays are estimated with "
-    "observations from before the window. Best in bold. " + ("Trained on a CPU, except " + ("the full model" if not on_gpu("noaa") else "\\model{}") + " on air pressure." if {"placement", "synthetic"} & CPU else ""),
+    "observations from before the window. Best in bold. " + trained_on_cpu(host=from_cpu(place.values()), **{
+        "synthetic series": from_cpu(synth[key, d] for _, key in LIFT[:2] + OURS for d in ("fixed", "drift")), "air pressure": from_cpu(air[key, 48] for _, key in LIFT[:2] + OURS[:3])}),
     "@{}lccccc@{}",
     r" & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & air" + "\n" + r"\\ & MSE & gain & MSE & gain & pressure \\",
     "\n".join(lines), size="small", sep=2.6))
@@ -116,7 +124,7 @@ ours_air = values["ours", FULL]["air"]
 say("pos.noaa.ours", None if None in (base, ours_air) else 100 * (1 - ours_air / base))
 
 # ------------------------------------------------------------------------------------------------ does the window find the delay?
-track = read("delaytrack")                                               # {seed: origins, true and selected delays}
+track = read("synthetic_delays")                                         # {seed: origins, true and selected delays}
 if track:
     plot = [r"\begin{groupplot}[group style={group size=2 by 1, horizontal sep=9pt, y descriptions at=edge left}, width=2.9cm, height=2.9cm, scale only axis,",
             r"  xmin=0, xmax=49, ymin=0, ymax=49, xtick={0,20,40}, ytick={0,20,40}, xticklabel style={text=soft}, yticklabel style={text=soft},",
@@ -139,22 +147,25 @@ if track:
                 "\\begin{document}\n\\scriptsize\n\\begin{tikzpicture}\n" + "\n".join(plot) + "\n\\end{tikzpicture}\n\\end{document}\n")
 
 # ------------------------------------------------------------------------------------------------ air pressure
-ROWS = [("OLinear", "OLinear"), ("\\quad raw windows", "OLinear, no window normalization"), ("LIFT$^{\\dagger}$", "LightMTS"),
+ROWS = [("OLinear", "OLinear"), ("\\quad raw windows", "OLinear-raw"), ("LIFT$^{\\dagger}$", "LightMTS"),
         ("vector autoregression", "vector autoregression"), (METHOD, FULL), ("\\quad no selected delays", "no selected delays"),
         ("\\quad exchange only", "exchange only"), ("\\quad no relations", "no relations")]
 cell = {(k, h, m): mean(air[(k, h)], m, (0,) if "vector" in k else AIR_SEEDS) for _, k in ROWS for h in (24, 48, 96) for m in ("mse", "mae")}
+TRAINED = [(label, k) for label, k in ROWS if k not in (FULL, "vector autoregression")]
+slow_rows = [from_cpu(air[k, h] for h in (24, 48, 96)) for _, k in TRAINED]
 body = []
 for label, k in ROWS:
     cells = [ranked(cell[k, h, m], [cell[o, h, m] for _, o in ROWS], second=False) for h in (24, 48, 96) for m in ("mse", "mae")]
     body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "vector autoregression" else ""))
 write("tables/noaa.tex", table(
     "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours, mean of three seeds. Below the line: \\model{} and the same "
-    "model without some of its relations between the variables." + ("" if on_gpu("noaa") else " All rows but that of \\model{} were trained on a CPU."),
+    "model without some of its relations between the variables." + ("" if not any(slow_rows) else " All rows but that of \\model{} were trained on a CPU." if all(slow_rows) else
+                                                                   " Trained on a CPU: " + ", ".join(label.replace("\\quad ", "") for (label, k), cpu in zip(TRAINED, slow_rows) if cpu) + "."),
     "@{}lcccccc@{}", r" & \multicolumn{2}{c}{24 hours} & \multicolumn{2}{c}{48 hours} & \multicolumn{2}{c}{96 hours} \\" + "\n"
     r" & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), size="small", sep=2.6))
 var = []
 for h in (24, 48, 96):
-    p, n, o, s, w, v = (cell[k, h, "mse"] for k in (FULL, "no relations", "OLinear", "exchange only", "OLinear, no window normalization", "vector autoregression"))
+    p, n, o, s, w, v = (cell[k, h, "mse"] for k in (FULL, "no relations", "OLinear", "exchange only", "OLinear-raw", "vector autoregression"))
     say(f"noaa.olraw.{h}", None if None in (p, w) else 100 * (1 - p / w))
     var.append(None if None in (p, v) else 100 * (p / v - 1))
     say(f"noaa.gain.{h}", None if None in (p, n) else 100 * (1 - p / n))
@@ -166,7 +177,7 @@ say("noaa.var", None if None in var else ("{:.0f}\\%, {:.0f}\\% and {:.0f}\\% lo
 for key, variant in (("noaa.params", FULL), ("noaa.varparams", "vector autoregression")):
     say(key, f"{round(air[variant, 48][0]['params'], -3):,}".replace(",", "\\,") if air[variant, 48] else None)
 
-study = read("air")                                                      # shares, errors by station and hour, one example
+study = read("air_pressure")                                             # shares, errors by station and hour, one example
 nice = {"NorthPlatte": "North Platte", "DesMoines": "Des Moines"}
 FAR = 24
 if study:
@@ -229,9 +240,8 @@ if study:
     say("air.peak.hour", str(by_hour.index(max(by_hour)) + 1))
     for k in ("full", "none"):
         say("air.example." + k, example["mse"][k], 2)
-    wins = read("airwins")                                               # share of the test windows in which the relations help, first seed
-    say("air.wins.boston", wins and 100 * wins["wins"][boston])
-    say("air.falls", wins and 100 * wins["gain_big"][0])                 # MSE at Boston, windows with the 5 % largest falls there
+    say("air.wins.boston", 100 * study["wins"][boston])                  # share of the test windows in which the relations help, first seed
+    say("air.falls", 100 * study["falls"])                               # MSE at Boston, windows with the 5 % largest falls there
 
     def curve(points, style):
         return f"\\addplot[{style}] coordinates {{" + " ".join(f"({x},{y:.4g})" if abs(y) < 100 else f"({x},{y:.1f})" for x, y in points) + "};"
@@ -283,9 +293,9 @@ if state:
     say("ls.shared", max(1, math.ceil(10 * max(abs(100 * (shared[h] / seven[h] - 1)) for h in (24, 48, 96)))) / 10, 1)                 # rounded up
 
 # the host with and without the normalization of every window
-SETS_NORM = (("fixed", SEEDS), ("drift", SEEDS), ("noaa", AIR_SEEDS))
+SETS_NORM = (("fixed", SEEDS), ("drift", SEEDS), ("NOAA", AIR_SEEDS))
 both_ways = {(k, w, d): mean(placed[(k, w, d)], seeds=seeds) for _, k in HOST for w in (True, False) for d, seeds in SETS_NORM}
-body = [label + " & " + " & ".join("" if d == "noaa" and "true" in k else num(both_ways[k, w, d]) for d, _ in SETS_NORM for w in (True, False)) + r" \\" for label, k in HOST]
+body = [label + " & " + " & ".join("" if d == "NOAA" and "true" in k else num(both_ways[k, w, d]) for d, _ in SETS_NORM for w in (True, False)) + r" \\" for label, k in HOST]
 write("tables/normalization.tex", table(
     "tab:normalization", "The host of \\cref{tab:placement} with its usual normalization of every window (norm.) and without it (raw). MSE, mean of five "
     "seeds (synthetic series) and of three seeds (air pressure, 48 hours).",
@@ -295,8 +305,8 @@ changes = {d: [100 * (both_ways[k, False, d] / both_ways[k, True, d] - 1) for _,
 say("norm.lower", None if not all(changes.values()) else str(sum(v < 0 for c in changes.values() for v in c)))
 say("norm.count", None if not all(changes.values()) else str(sum(map(len, changes.values()))))
 for d, _ in SETS_NORM:
-    say(f"norm.{d}", statistics.mean(-v for v in changes[d]) if changes[d] else None)
-normalized = {k: both_ways[k, True, "noaa"] for _, k in HOST if "true" not in k}
+    say(f"norm.{d.lower()}", statistics.mean(-v for v in changes[d]) if changes[d] else None)
+normalized = {k: both_ways[k, True, "NOAA"] for _, k in HOST if "true" not in k}
 say("norm.noaa.max", None if None in normalized.values() else 100 * (1 - min(v for k, v in normalized.items() if k not in ("none", "identity")) / normalized["none"]))
 
 # ------------------------------------------------------------------------------------------------ public benchmarks
@@ -451,7 +461,7 @@ belief = {d: statistics.mean(statistics.mean(r["belief"] for r in runs[d, h].val
 for d in NAMES:
     say(f"belief.{d}", None if belief[d] is None else 100 * belief[d])
 ranking = [] if None in belief.values() else sorted(NAMES, key=lambda d: -belief[d])
-listed = lambda some: f"{', '.join(some[:-1])} and {some[-1]}"
+listed = lambda some: ", ".join(some[:-1]) + " and " * (len(some) > 1) + "".join(some[-1:])           # a, b and c
 for key, some in (("top", ranking[:3]), ("bottom", ranking[:-4:-1])):       # the three sets that rely most (least) on the carried state
     say(f"belief.{key}", listed([f"{d} ({100 * belief[d]:.0f}\\%)" for d in some]) if some else None)
 
@@ -570,7 +580,7 @@ TRAINING = dict(ETTh1=(8640, 7), ETTh2=(8640, 7), Exchange=(5311, 8), ECL=(18412
 apart = {d: steps * n / (96 + horizons(d)[0]) for d, (steps, n) in TRAINING.items()}      # windows that do not overlap, all variables together
 say("windows.small", max(apart[d] for d in ("ETTh1", "ETTh2", "Exchange")))
 say("windows.large", f"{min(apart[d] for d in ('ECL', 'Traffic', 'Solar', 'PEMS04', 'PEMS08')) // 1000:.0f}\\,000")
-rolling = index(load("rolling"), "model", "data", "pred_len", "fold")
+rolling = index(merged("rolling"), "model", "data", "pred_len", "fold")
 for d in ("Exchange", "ETTh1", "ETTh2", "ETTm1", "ETTm2"):
     folds = sorted({key[1:] for key in rolling if key[1] == d and key[0] == FULL and ("no mirror", *key[1:]) in rolling})
     say(f"roll.{d}.count", WORDS[len(folds)] if folds else None)
@@ -586,7 +596,7 @@ for d in ("Weather", "Solar"):
 say("season.variables", season and WORDS[season["Weather"]["variables"]])
 ups = [change("no selection", d, h, "mae") for d, h in LONGEST]
 say("parts.selection.long.span", None if None in ups else f"{min(ups):.1f} to {max(ups):.1f}")
-sensors = read("sensors")                                                # test errors of every sensor of PEMS08 at 12 steps
+sensors = read("pems08_sensors")                                         # test errors of every sensor of PEMS08 at 12 steps
 if sensors:
     one = max(range(170), key=lambda i: sensors[FULL]["mse"][i])
     others = lambda k, m: sum(sensors[k][m]) - sensors[k][m][one]
@@ -643,6 +653,20 @@ write("tables/full.tex", table(
 # ------------------------------------------------------------------------------------------------ cost, all horizons of the ablation, robustness, sensitivity, cases
 import studies                                                           # noqa: E402
 
+# ------------------------------------------------------------------------------------------------ what was computed on CPUs
+series_cpu, host_cpu = from_cpu(synth[key, d] for _, key in LIFT[:2] + OURS for d in ("fixed", "drift")), from_cpu(place.values())
+air_cpu = [name for name, keys in ((r"the variants of \model{}", ("no selected delays", "exchange only", "no relations")), ("OLinear", ("OLinear", "OLinear-raw")), ("LIFT", ("LightMTS", "LightMTS, window")),
+                                   ("the vector autoregression", ("vector autoregression",))) if from_cpu(air[key, h] for key in keys for h in (24, 48, 96))]
+analyses = [label for name, label in (("air_pressure", "app:air"), ("synthetic_delays", "app:tracking")) if name in CPU]
+say("hardware.cpu", listed([phrase for phrase, there in (
+    (listed([name for name, cpu in (("the synthetic series", series_cpu), (r"the host with its variants (\cref{tab:placement})", host_cpu)) if cpu]), series_cpu or host_cpu),
+    (listed(air_cpu) + r" on air pressure (\cref{tab:noaa})", air_cpu), (r"the analyses in \cref{" + ",".join(analyses) + "}", analyses),
+    (r"the errors of single sensors of PEMS08 in \cref{sec:ablation}", "pems08_sensors" in CPU), (r"the rolling origins of \cref{app:parts}", from_cpu(rolling.values())),
+    (r"the controls of \cref{app:control}", True)) if there]))
+elsewhere = ["the synthetic series"] * (series_cpu or host_cpu) + ["the variants and competitors on air pressure"] * bool(air_cpu)
+say("hardware.main", (r"The benchmarks and \cref{sec:ablation,sec:studies} were computed on one " + V["eff.gpu"] + " GPU, " + listed(elsewhere) + r" on CPUs (\cref{app:hardware})." if elsewhere else
+                      "All experiments of this section were computed on one " + V["eff.gpu"] + r" GPU (\cref{app:hardware})."))
+
 minus = lambda v: v if not re.fullmatch(r"-[0-9.]+", v) else v[1:] if float(v) == 0 else "$-$" + v[1:]            # a minus sign, not a hyphen; no negative zero
 write("tables/numbers.tex", "\n".join(f"\\expandafter\\def\\csname val@{k}\\endcsname{{{minus(v)}}}" for k, v in V.items()))
 for k, v in V.items():
@@ -674,9 +698,9 @@ CLAIMS = [
     ("inside the window LIFT is no better than the host without lag information", lambda: all(g["LightMTS, window", d] < 1 for d in both)),
     ("the model is better than LIFT with older history", lambda: all(g[FULL, d] > g["LightMTS", d] for d in both)),
     ("a vector autoregression is the strongest baseline on air pressure",
-     lambda: all(cell["vector autoregression", h, "mse"] < min(cell[k, h, "mse"] for k in ("OLinear", "OLinear, no window normalization", "LightMTS")) for h in (24, 48, 96))),
+     lambda: all(cell["vector autoregression", h, "mse"] < min(cell[k, h, "mse"] for k in ("OLinear", "OLinear-raw", "LightMTS")) for h in (24, 48, 96))),
     ("air pressure: more than half of the gap in the MSE to OLinear is its window normalization",
-     lambda: all(cell["OLinear", h, "mse"] - cell["OLinear, no window normalization", h, "mse"] > 0.5 * (cell["OLinear", h, "mse"] - cell[FULL, h, "mse"]) for h in (24, 48, 96))),
+     lambda: all(cell["OLinear", h, "mse"] - cell["OLinear-raw", h, "mse"] > 0.5 * (cell["OLinear", h, "mse"] - cell[FULL, h, "mse"]) for h in (24, 48, 96))),
     ("air pressure: LIFT stays behind OLinear", lambda: all(cell["LightMTS", h, "mse"] > cell["OLinear", h, "mse"] for h in (24, 48, 96))),
     ("abstract: first value of each range is the smaller one", lambda: g[FULL, "drift"] <= g[FULL, "fixed"] and g[best_host["drift"], "drift"] <= g[best_host["fixed"], "fixed"]),
     ("air pressure: selected delays add little to the transfer functions",

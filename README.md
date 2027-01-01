@@ -43,7 +43,7 @@ GPU 结果改变了两处结论：
 |---|---|
 | `main.tex`、`sections/` | 正文与附录 |
 | `results/` | GPU 上的实验结果，每行一次运行；来自 `t-mamba` 的脚本 |
-| `results/cpu/` | 只在 CPU 上跑过的实验。`results/` 里出现同名文件时优先用 GPU 的，表格和正文数字自动更新 |
+| `results/cpu/` | 只在 CPU 上跑过的实验。`results/` 里有了同一次运行的 GPU 结果，就不再用这里的那一次，见下面“换上新的 GPU 结果” |
 | `tables/src/make_tables.py` | 由 `results/` 生成全部表格、正文里的数字（`tables/numbers.tex`，正文用 `\val{...}` 引用）和数据图的源文件；它会导入同目录的 `studies.py`（效率、消融、鲁棒性、敏感性、个例）和 `common.py`，并逐条检查正文里的结论是否还成立 |
 | `tables/src/baselines.py` | 其他模型的公开结果，逐项注明来源 |
 | `tables/src/agreement.py` | 比较同一批运行在 GPU 和 CPU 上的误差 |
@@ -58,10 +58,26 @@ bash figures/src/build.sh                # 需要 pdflatex、TikZ、pgfplots、s
 latexmk -pdf main.tex
 ```
 
+## 换上新的 GPU 结果
+
+`t-mamba` 的 `scripts/gpu.sh` 把结果写到 `results/gpu/`。把里面的文件按原来的名字复制到这里的 `results/`（不用带 `weights/`），再运行上面三条命令：
+
+| 新文件 | 代替 / 增加什么 |
+|---|---|
+| `lookback.jsonl` | 新增回看长度一节（附录 D）：三个面板的图和一张表。文件不存在时论文里没有这一节 |
+| `ablation.jsonl` | 里面多出 PEMS03、PEMS07 之后，消融表自动加上这两个数据集 |
+| `synthetic.jsonl`、`synthetic_delays.json`、`placement.jsonl`、`relations.jsonl` | 表 1、合成数据的图和时滞追踪 |
+| `noaa.jsonl`、`relations.jsonl`、`air_pressure.json` | 表 2 里除 T-Mamba 完整模型以外的各行，气压的逐站分析 |
+| `rolling.jsonl`、`pems08_sensors.json` | 滚动起点验证、PEMS08 逐传感器误差 |
+
+- `*.jsonl` 逐次运行地替换：某一次运行有 GPU 结果就用 GPU 的，没有就仍用 `results/cpu/` 里的。`*.json` 整个文件替换。
+- 正文和附录里“哪些在 CPU 上算”的句子也由记录生成，会跟着变；全部换完之后正文写“全部实验在一块 GPU 上完成”。
+- 正文里的结论由 `make_tables.py` 逐条检查，不再成立的会标成 `WRONG`，那些句子要人工改写。
+
 ## 数字的来源
 
 - **GPU（NVIDIA L4）**：公开基准、气压上的完整模型、全部消融、效率、鲁棒性、敏感性、个例和六个基线，原始记录在 `results/`。
-- **CPU**：表 1 的全部合成实验和 S-Mamba 放置实验、表 2 里除 T-Mamba 完整模型以外的各行（OLinear、LIFT、向量自回归、T-Mamba 的变体）、气压的逐站分析、时滞追踪、滚动起点验证、PEMS08 逐传感器误差，以及附录 D.6、D.7 的对照，原始记录在 `results/cpu/`。
+- **CPU**：表 1 的全部合成实验和 S-Mamba 放置实验、表 2 里除 T-Mamba 完整模型以外的各行（OLinear、LIFT、向量自回归、T-Mamba 的变体）、气压的逐站分析、时滞追踪、滚动起点验证、PEMS08 逐传感器误差，以及附录 D.6、D.7 的对照，原始记录在 `results/cpu/`，文件和 `t-mamba` 的 `results/cpu/` 相同；其中 `control.jsonl`、`leaderstates.json`、`liftleaders.json`、`memory.json`、`season.json`、`agreement.json` 是只为论文附录做的对照，`t-mamba` 里没有。
 - **第 5.4 节和附录 E 的六个基线**：在 GPU 上自己训练的。模型代码来自公开仓库（OLinear、S-Mamba、PatchTST 用作者的仓库，iTransformer、TimeMixer、DLinear 用 Time-Series-Library；S-Mamba 用 mamba-ssm 的 CUDA 核）。OLinear 用官方脚本里每个数据集各自的设置，其余每个模型一套设置，没有调参（DLinear 多了一步窗口归一化，记录里的 `DLinear-raw` 是不加这一步的官方原版），记录在 `results/baselines.jsonl`、`robustness.jsonl`、`efficiency.jsonl`、`scaling.jsonl` 和 `cases/`。附录 E.1 的表把它们和论文公布的误差放在一起；其中 iTransformer、PatchTST、DLinear 的公布值抄自 S-Mamba 论文的表 3 和表 4，TimeMixer 的抄自 MillGNN 论文的表 2，都不是直接抄自这几个模型自己的论文。
 - **表 3 的其他模型**：引用论文，没有重跑。
   - OLinear、TimeMixer++：对照过 OLinear 论文的表；TimeFilter：对照过 PMLR 上的原文；TimePro：对照过其官方仓库的结果图；S-Mamba：对照过 S-Mamba 论文的表。
@@ -72,7 +88,7 @@ latexmk -pdf main.tex
 
 ## 投稿前要做的事
 
-- 补齐还没有在 GPU 上跑的实验，见 [t-mamba 的说明](https://github.com/unforgettablerep/t-mamba#在-gpu-上跑全部实验)。
+- 补齐还没有在 GPU 上跑的实验：清单和命令见 [t-mamba 的说明](https://github.com/unforgettablerep/t-mamba#还缺的-gpu-实验)，其中回看长度的实验从来没有跑过，应当最先补。
 - 对照原文核对 vLinear、GTR、PEMS03 和 PEMS07 的公布值。
 - 表 3 的基线是引用的。自己重跑的六个基线只覆盖 ETTm1、ETTm2（四个长度）和 Weather、Exchange、ECL（96 步），1 个种子。
 - 测试误差在开发过程中是可见的。配置按验证集选，但稳妥的做法是在没参与开发的数据集上再验证一次。

@@ -106,8 +106,7 @@ both agree to four decimals in the forecast.
 
 \paragraph{Hardware.}
 \label{app:hardware}
-The public benchmarks, the full model on air pressure and all studies of \cref{sec:ablation,sec:studies} were computed on one \val{eff.gpu} GPU with 24\,GB (PyTorch 2.8, CUDA 12.8); the closed form always runs on the CPU, in double precision. The following were computed on CPUs: the synthetic series and the host with its variants (\cref{tab:placement}), the variants of \model{}, OLinear, LIFT and the vector autoregression on air
-pressure (\cref{tab:noaa}), the analyses in \cref{app:air,app:tracking}, the errors of single sensors of PEMS08 in \cref{sec:ablation}, the rolling origins of \cref{app:parts} and the controls of \cref{app:control}. The device matters little: \val{agree.runs} runs of \model{} on eleven benchmarks, made on both with the same seeds, differ by \val{agree.mse.size}\% in MSE and \val{agree.mae.size}\% in MAE on average, and by \val{agree.mse.most}\% and \val{agree.mae.most}\% at most, less than two seeds on one device (\val{seed.pair.mse.mean}\% and \val{seed.pair.mae.mean}\%).
+The public benchmarks, the full model on air pressure and all studies of \cref{sec:ablation,sec:studies} were computed on one \val{eff.gpu} GPU with 24\,GB (PyTorch 2.8, CUDA 12.8); the closed form always runs on the CPU, in double precision. The following were computed on CPUs: \val{hardware.cpu}. The device matters little: \val{agree.runs} runs of \model{} on eleven benchmarks, made on both with the same seeds, differ by \val{agree.mse.size}\% in MSE and \val{agree.mae.size}\% in MAE on average, and by \val{agree.mse.most}\% and \val{agree.mae.most}\% at most, less than two seeds on one device (\val{seed.pair.mse.mean}\% and \val{seed.pair.mae.mean}\%).
 
 \paragraph{Configuration.}
 \label{app:config}
@@ -278,6 +277,23 @@ means of \cref{eq:pair} give an MSE that is \val{ls.seven.24} than that of all 9
 \val{ls.seven.96} at 96 hours, where the many weights of the full regression overfit. Sharing 16 responses between all pairs changes it by less than \val{ls.shared}\%. The level matters. If the means are
 taken relative to the mean of the window, the error rises by \val{ls.level}\%. This is what a normalization of every window does.
 
+% Appears as soon as results/lookback.jsonl (scripts/gpu.sh lookback of the code) is there and the tables and figures are built again; then also say here and in the discussion what it shows.
+\IfFileExists{figures/lookback.pdf}{%
+\subsection{The Length of the Window}
+\label{app:lookback}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics{figures/lookback}
+\caption{Test MSE at a horizon of 96 steps with windows of 48 to 720 steps. \model{}: mean of three seeds, baselines: one seed.}
+\label{fig:lookback}
+\end{figure}
+
+\input{tables/lookback}
+
+\Cref{fig:lookback,tab:lookback} compare windows of different lengths. Only the window changes; the configuration of every model and the forecasts of the test part that are scored stay the same. In windows of more than 96 steps the part of the free response that depends on the clock reads the last 96 steps, which keeps its regression small.
+
+}{}
 \subsection{The Host With and Without Window Normalization}
 \label{app:norm}
 
@@ -293,10 +309,10 @@ on air pressure the best place lowers the MSE of the host by only \val{norm.noaa
 \label{app:control}
 
 \paragraph{OLinear.} We trained OLinear in our loop with the architecture of its official code (width 512, two layers), 10 epochs of 400 steps with 32 windows, our data loader and
-the epoch with the lowest validation MAE. At 96 steps it reaches an MSE/MAE of \val{ctl.ol.ETTm1} on ETTm1 and \val{ctl.ol.Weather} on Weather; with the official settings and schedule of \cref{app:baselines} these are \val{ctl.official.ETTm1} and \val{ctl.official.Weather}. On air pressure the same loop was used, once with the window normalization of OLinear and once on raw windows.
+the epoch with the lowest validation MAE. At 96 steps it reaches an MSE/MAE of \val{ctl.ol.ETTm1} on ETTm1 and \val{ctl.ol.Weather} on Weather; with the official settings and schedule of \cref{app:baselines} these are \val{ctl.official.ETTm1} and \val{ctl.official.Weather}. On air pressure, which is not among its data sets, it was trained as in \cref{app:baselines}, with width 256, two layers and ten passes over all training windows, once with its window normalization and once on raw windows.
 
 \paragraph{LIFT.} We trained LightMTS from the official repository in our loop: on the synthetic series with the squared error and 900 updates like the host (\model{}: 1152), with
-the best of six validations, on air pressure with 10 epochs of 400 steps like OLinear. Settings were chosen by the validation error on the first
+the best of six validations, on air pressure with the loop of the previous paragraph, 10 epochs of 400 steps. Settings were chosen by the validation error on the first
 data set of each regime and on the 48-hour horizon: 36 combinations of learning rate, number of leaders, number of states and temperature with the exact estimator and 8 with the
 estimator inside the window, on air pressure 12 and 4. Three times as many updates did not lower the test error on the first two synthetic sets of each regime. The exact estimator compares the window of the follower with segments of the other variables that start up to 96
 steps earlier. The estimator inside the window uses a circular correlation, in which a follower also looks like a leader with a long delay: the first leader and its delay (within three steps) are

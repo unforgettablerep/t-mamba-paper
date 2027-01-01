@@ -8,7 +8,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 METHOD, PEND, FULL = r"\model{}", r"\pend", "T-Mamba"
 OURS = "Ours"                                                            # the name of this model in every figure
 missing = []
-CPU = set()                                                              # the files that were read from results/cpu, because there are no records from a GPU
+CPU = set()                                                              # the .json files that were read from results/cpu, because there are no records from a GPU
 
 
 def on_gpu(name):
@@ -32,6 +32,22 @@ def load(name):
         return []
     with f:
         return [json.loads(line) for line in f]
+
+
+def merged(*names):
+    """The records of several files, those from a CPU first: index() puts a run on a GPU in the place of the same run on a CPU.  cpu: where a record comes from"""
+    out = []
+    for folder in (os.path.join("results", "cpu"), "results"):
+        for path in (os.path.join(ROOT, folder, name + ".jsonl") for name in names):
+            if os.path.exists(path):
+                with open(path) as f:
+                    out += [dict(json.loads(line), cpu=folder != "results") for line in f]
+    return out
+
+
+def from_cpu(groups):
+    """does a run of these {seed: run} come from a CPU?"""
+    return any(run["cpu"] for runs in groups for run in runs.values())
 
 
 def read(name):

@@ -6,7 +6,7 @@ The public benchmarks are the four ETT sets \citep{zhou2021informer}, Weather an
 \citep{wu2021autoformer}, Traffic, Exchange and Solar \citep{lai2018lstnet}, and the road sensors PEMS03, 04, 07 and 08
 \citep{guo2019astgcn,song2020stsgcn}. The horizons are 96, 192, 336 and 720 steps, for PEMS 12, 24, 48 and 96. Errors are measured on
 standardized series. \model{} reads the time of day and week from the time stamps; OLinear does not. No observation from before the window is used at test time. One configuration, chosen by validation errors (\cref{app:config}), holds for all runs of this section, and every forecast comes from the complete, trained model.
-The benchmarks and \cref{sec:ablation,sec:studies} were computed on one \val{eff.gpu} GPU, the synthetic series and the variants and competitors on air pressure on CPUs (\cref{app:hardware}). On \val{agree.runs} runs made on both, the MSE of \model{} differs by \val{agree.mse.size}\% on average.
+\val{hardware.main} On \val{agree.runs} runs made on both, the MSE of \model{} differs by \val{agree.mse.size}\% on average.
 
 \input{tables/noaa}
 \input{tables/main}
