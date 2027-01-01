@@ -4,71 +4,55 @@
 \begin{document}
 \scriptsize
 \begin{tikzpicture}
-\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, width=2.9cm, height=2.6cm, xmin=-0.7806, xmax=1.8086, ymin=-1.5904, ymax=19.0844, xtick={-0.5229,0.0000,0.4771,1.0000,1.4771}, xticklabels={0.3,1,3,10,30}, ytick distance=5, grid=major, title={(a) training and MSE}, xlabel={minutes on one core}, yticklabel={\pgfmathprintnumber{\tick}\,\%}]
-\fill[orange] (axis cs:0.71857,0.00000) circle (2pt);
-\node[anchor=west, text=ink, inner sep=3.4pt] at (axis cs:0.71857,0.00000) {T-Mamba};
-\fill[blue] (axis cs:0.97293,3.15946) circle (2pt);
-\node[anchor=west, text=ink, inner sep=3.4pt] at (axis cs:0.97293,3.15946) {OLinear};
-\fill[soft] (axis cs:1.07832,12.69159) circle (2pt);
-\node[anchor=west, text=ink, inner sep=3.4pt] at (axis cs:1.07832,12.69159) {S-Mamba};
-\fill[soft] (axis cs:0.74222,15.12311) circle (2pt);
-\node[anchor=north east, text=ink, inner sep=3.4pt] at (axis cs:0.74222,15.12311) {iTransformer};
-\fill[soft] (axis cs:1.22517,8.72780) circle (2pt);
-\node[anchor=north, text=ink, inner sep=3.4pt] at (axis cs:1.22517,8.72780) {TimeMixer};
-\fill[soft] (axis cs:1.41067,9.90702) circle (2pt);
-\node[anchor=east, text=ink, inner sep=3.4pt] at (axis cs:1.41067,9.90702) {PatchTST};
-\fill[soft] (axis cs:-0.60450,15.90365) circle (2pt);
-\node[anchor=west, text=ink, inner sep=3.4pt] at (axis cs:-0.60450,15.90365) {DLinear};
+\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, width=3.5cm, height=2.15cm, xmin=1.0000, xmax=2.9355, ymin=0.8587, ymax=2.6584, grid=major, title={(a) training step (ms)}, xlabel={variables}, xtick={1,2,2.9355}, xticklabels={10,100,862}, ytick={1.0000,1.4771,2.0000,2.4771}, yticklabels={10,30,100,300}]
+\addplot[soft, line width=0.6pt] coordinates {(1,1.22141) (1.39794,1.23274) (1.69897,1.22505) (2,1.23198) (2.30103,1.22891) (2.60206,1.43136) (2.93551,1.8055)};
+\addplot[soft, line width=0.6pt] coordinates {(1,1.031) (1.39794,1.031) (1.69897,1.0461) (2,1.02938) (2.30103,1.07555) (2.60206,1.58081) (2.93551,2.17423)};
+\addplot[soft, line width=0.6pt] coordinates {(1,1.39428) (1.39794,1.39794) (1.69897,1.39724) (2,1.41162) (2.30103,1.5867) (2.60206,1.94959) (2.93551,2.32926)};
+\addplot[soft, line width=0.6pt] coordinates {(1,1.04218) (1.39794,1.04218) (1.69897,1.21112) (2,1.5001) (2.30103,1.8589) (2.60206,2.21551) (2.93551,2.56372)};
+\addplot[blue, line width=1pt, dash pattern=on 3pt off 1.6pt] coordinates {(1,0.992111) (1.39794,0.994317) (1.69897,0.984977) (2,1.00561) (2.30103,1.23325) (2.60206,1.5437) (2.93551,1.9834)};
+\addplot[orange, line width=1.1pt] coordinates {(1,1.79176) (1.39794,1.78944) (1.69897,1.79071) (2,1.79644) (2.30103,1.79204) (2.60206,1.79948) (2.93551,2.04001)};
+\draw[hair, line width=0.4pt] (axis cs:2.93551,1.8055) -- ([xshift=0.13cm]axis cs:2.93551,1.62617) node[anchor=west, text=ink, inner sep=1pt] {S-Mamba};
+\draw[hair, line width=0.4pt] (axis cs:2.93551,1.9834) -- ([xshift=0.13cm]axis cs:2.93551,1.83544) node[anchor=west, text=ink, inner sep=1pt] {OLinear};
+\draw[hair, line width=0.4pt] (axis cs:2.93551,2.04001) -- ([xshift=0.13cm]axis cs:2.93551,2.04472) node[anchor=west, text=ink, inner sep=1pt] {\textbf{Ours}};
+\draw[hair, line width=0.4pt] (axis cs:2.93551,2.17423) -- ([xshift=0.13cm]axis cs:2.93551,2.25399) node[anchor=west, text=ink, inner sep=1pt] {iTransformer};
+\draw[hair, line width=0.4pt] (axis cs:2.93551,2.32926) -- ([xshift=0.13cm]axis cs:2.93551,2.46327) node[anchor=west, text=ink, inner sep=1pt] {TimeMixer};
+\draw[hair, line width=0.4pt] (axis cs:2.93551,2.56372) -- ([xshift=0.13cm]axis cs:2.93551,2.67254) node[anchor=west, text=ink, inner sep=1pt] {PatchTST};
 \end{axis}
-\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(3.9cm,0)}, width=2.4cm, height=2.6cm, xmin=1.0000, xmax=2.9355, ymin=1.2, ymax=4.2, grid=major, title={(b) training step}, xlabel={variables}, xtick={1,2,2.9355}, xticklabels={10,100,862}, ytick={1.301,2,3,4}, yticklabels={20\,ms,0.1\,s,1\,s,10\,s}]
-\addplot[soft, line width=0.6pt] coordinates {(1,1.77822) (1.39794,1.91121) (1.69897,2.16867) (2,2.40192) (2.30103,2.74901) (2.60206,3.0971) (2.93551,3.39369)};
-\addplot[soft, line width=0.6pt] coordinates {(1,1.51943) (1.39794,1.70278) (1.69897,1.94131) (2,2.25008) (2.30103,2.631) (2.60206,3.11003) (2.93551,3.7048)};
-\addplot[soft, line width=0.6pt] coordinates {(1,1.81391) (1.39794,1.99603) (1.69897,2.25322) (2,2.58753) (2.30103,2.81232) (2.60206,3.17939) (2.93551,3.56247)};
-\addplot[soft, line width=0.6pt] coordinates {(1,2.00372) (1.39794,2.33568) (1.69897,2.62646) (2,2.8843) (2.30103,3.22868) (2.60206,3.62662) (2.93551,3.9817)};
-\addplot[orange, line width=1.1pt] coordinates {(1,1.61289) (1.39794,1.80223) (1.69897,1.97937) (2,2.25154) (2.30103,2.54982) (2.60206,2.83699) (2.93551,3.24996)};
-\addplot[blue, line width=1pt, dash pattern=on 3pt off 1.6pt] coordinates {(1,1.65408) (1.39794,1.88315) (1.69897,2.19929) (2,2.39978) (2.30103,2.68982) (2.60206,3.02552) (2.93551,3.43001)};
-\draw[hair, line width=0.4pt] (axis cs:2.93551,3.24996) -- ([xshift=0.13cm]axis cs:2.93551,2.82877) node[anchor=west, text=ink, inner sep=1pt] {T-Mamba};
-\draw[hair, line width=0.4pt] (axis cs:2.93551,3.39369) -- ([xshift=0.13cm]axis cs:2.93551,3.11877) node[anchor=west, text=ink, inner sep=1pt] {S-Mamba};
-\draw[hair, line width=0.4pt] (axis cs:2.93551,3.43001) -- ([xshift=0.13cm]axis cs:2.93551,3.40877) node[anchor=west, text=ink, inner sep=1pt] {OLinear};
-\draw[hair, line width=0.4pt] (axis cs:2.93551,3.56247) -- ([xshift=0.13cm]axis cs:2.93551,3.69877) node[anchor=west, text=ink, inner sep=1pt] {TimeMixer};
-\draw[hair, line width=0.4pt] (axis cs:2.93551,3.7048) -- ([xshift=0.13cm]axis cs:2.93551,3.98877) node[anchor=west, text=ink, inner sep=1pt] {iTransformer};
-\draw[hair, line width=0.4pt] (axis cs:2.93551,3.9817) -- ([xshift=0.13cm]axis cs:2.93551,4.27877) node[anchor=west, text=ink, inner sep=1pt] {PatchTST};
+\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(6.2cm,0)}, width=3.5cm, height=2.15cm, xmin=0, xmax=0.5, ymin=0, xtick={0,0.1,0.2,0.3,0.5}, xticklabels={0,0.1,0.2,0.3,0.5}, grid=major, title={(b) noise in the window: rise of the MSE}, xlabel={standard deviation}, yticklabel={\pgfmathprintnumber{\tick}\,\%}]
+\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.145561) (0.2,2.31215) (0.3,6.13848) (0.5,22.0886)};
+\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,-0.13107) (0.2,1.7876) (0.3,5.77774) (0.5,22.0858)};
+\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.458602) (0.2,3.60727) (0.3,9.56054) (0.5,28.9942)};
+\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.271386) (0.2,1.37384) (0.3,3.4504) (0.5,10.0283)};
+\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.357502) (0.2,1.66142) (0.3,3.76325) (0.5,10.1539)};
+\addplot[blue, line width=1pt, dash pattern=on 3pt off 1.6pt] coordinates {(0,0) (0.1,0.462179) (0.2,2.09044) (0.3,4.76606) (0.5,13.7597)};
+\addplot[orange, line width=1.1pt] coordinates {(0,0) (0.1,0.261939) (0.2,1.22785) (0.3,2.79673) (0.5,7.72608)};
+\draw[hair, line width=0.4pt] (axis cs:0.5,7.72608) -- ([xshift=0.13cm]axis cs:0.5,6.06785) node[anchor=west, text=ink, inner sep=1pt] {\textbf{Ours}};
+\draw[hair, line width=0.4pt] (axis cs:0.5,10.0283) -- ([xshift=0.13cm]axis cs:0.5,8.96727) node[anchor=west, text=ink, inner sep=1pt] {PatchTST};
+\draw[hair, line width=0.4pt] (axis cs:0.5,10.1539) -- ([xshift=0.13cm]axis cs:0.5,11.8667) node[anchor=west, text=ink, inner sep=1pt] {DLinear};
+\draw[hair, line width=0.4pt] (axis cs:0.5,13.7597) -- ([xshift=0.13cm]axis cs:0.5,14.7661) node[anchor=west, text=ink, inner sep=1pt] {OLinear};
+\draw[hair, line width=0.4pt] (axis cs:0.5,22.0858) -- ([xshift=0.13cm]axis cs:0.5,20.6375) node[anchor=west, text=ink, inner sep=1pt] {iTransformer};
+\draw[hair, line width=0.4pt] (axis cs:0.5,22.0886) -- ([xshift=0.13cm]axis cs:0.5,23.5369) node[anchor=west, text=ink, inner sep=1pt] {S-Mamba};
+\draw[hair, line width=0.4pt] (axis cs:0.5,28.9942) -- ([xshift=0.13cm]axis cs:0.5,28.9942) node[anchor=west, text=ink, inner sep=1pt] {TimeMixer};
 \end{axis}
-\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(8.5cm,0)}, width=2.4cm, height=2.6cm, xmin=0, xmax=0.5, ymin=0, xtick={0,0.1,0.3,0.5}, xticklabels={0,0.1,0.3,0.5}, grid=major, title={(c) noise in the window}, xlabel={standard deviation}, yticklabel={\pgfmathprintnumber{\tick}\,\%}]
-\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.0815536) (0.2,2.21533) (0.3,6.06782) (0.5,22.0155)};
-\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,-0.0445698) (0.2,1.70607) (0.3,5.47015) (0.5,20.9899)};
-\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.947297) (0.2,4.80466) (0.3,11.4392) (0.5,33.6106)};
-\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.256582) (0.2,1.3161) (0.3,3.45336) (0.5,10.206)};
-\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.380966) (0.2,1.7237) (0.3,3.91068) (0.5,10.546)};
-\addplot[orange, line width=1.1pt] coordinates {(0,0) (0.1,0.262531) (0.2,1.23889) (0.3,2.7902) (0.5,7.70265)};
-\addplot[blue, line width=1pt, dash pattern=on 3pt off 1.6pt] coordinates {(0,0) (0.1,0.45411) (0.2,2.0998) (0.3,4.75758) (0.5,13.7541)};
-\draw[hair, line width=0.4pt] (axis cs:0.5,7.70265) -- ([xshift=0.13cm]axis cs:0.5,5.51061) node[anchor=west, text=ink, inner sep=1pt] {T-Mamba};
-\draw[hair, line width=0.4pt] (axis cs:0.5,10.206) -- ([xshift=0.13cm]axis cs:0.5,8.87167) node[anchor=west, text=ink, inner sep=1pt] {PatchTST};
-\draw[hair, line width=0.4pt] (axis cs:0.5,10.546) -- ([xshift=0.13cm]axis cs:0.5,12.2327) node[anchor=west, text=ink, inner sep=1pt] {DLinear};
-\draw[hair, line width=0.4pt] (axis cs:0.5,13.7541) -- ([xshift=0.13cm]axis cs:0.5,15.5938) node[anchor=west, text=ink, inner sep=1pt] {OLinear};
-\draw[hair, line width=0.4pt] (axis cs:0.5,20.9899) -- ([xshift=0.13cm]axis cs:0.5,19.8222) node[anchor=west, text=ink, inner sep=1pt] {iTransformer};
-\draw[hair, line width=0.4pt] (axis cs:0.5,22.0155) -- ([xshift=0.13cm]axis cs:0.5,23.1832) node[anchor=west, text=ink, inner sep=1pt] {S-Mamba};
-\draw[hair, line width=0.4pt] (axis cs:0.5,33.6106) -- ([xshift=0.13cm]axis cs:0.5,33.6106) node[anchor=west, text=ink, inner sep=1pt] {TimeMixer};
-\end{axis}
-\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(13.9cm,0)}, width=2.38cm, height=2.6cm, xmin=-0.724, xmax=0.724, ymin=-0.5, ymax=5.5, y dir=reverse, xmajorgrids, title={(d) hyperparameters}, xlabel={change of the MSE in \%}, xtick distance=0.5, ytick={0,1,2,3,4,5}, yticklabels={learning rate,channels,state size,layers,leaders,mirroring}]
-\fill[orange] (axis cs:0.630,0) circle (1.6pt);
-\fill[orange] (axis cs:0.286,0) circle (1.6pt);
-\fill[orange] (axis cs:-0.108,0) circle (1.6pt);
-\fill[orange] (axis cs:0.288,1) circle (1.6pt);
-\fill[orange] (axis cs:-0.333,1) circle (1.6pt);
-\fill[orange] (axis cs:-0.104,1) circle (1.6pt);
-\fill[orange] (axis cs:0.102,2) circle (1.6pt);
-\fill[orange] (axis cs:-0.009,2) circle (1.6pt);
-\fill[orange] (axis cs:0.075,2) circle (1.6pt);
-\fill[orange] (axis cs:-0.071,3) circle (1.6pt);
-\fill[orange] (axis cs:-0.210,3) circle (1.6pt);
-\fill[orange] (axis cs:-0.241,3) circle (1.6pt);
-\fill[orange] (axis cs:0.067,4) circle (1.6pt);
-\fill[orange] (axis cs:-0.051,4) circle (1.6pt);
-\fill[orange] (axis cs:0.098,4) circle (1.6pt);
-\fill[orange] (axis cs:-0.057,5) circle (1.6pt);
-\fill[orange] (axis cs:-0.060,5) circle (1.6pt);
-\fill[orange] (axis cs:0.043,5) circle (1.6pt);
+\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(13.4cm,0)}, width=3.2cm, height=2.15cm, xmin=-0.796, xmax=0.796, ymin=-0.5, ymax=5.5, y dir=reverse, xmajorgrids, title={(c) hyperparameters}, xlabel={change of the MSE in \%}, xtick distance=0.5, ytick={0,1,2,3,4,5}, yticklabels={learning rate,channels,state size,layers,leaders,mirroring}]
+\fill[orange] (axis cs:0.692,0) circle (1.6pt);
+\fill[orange] (axis cs:0.289,0) circle (1.6pt);
+\fill[orange] (axis cs:-0.122,0) circle (1.6pt);
+\fill[orange] (axis cs:0.256,1) circle (1.6pt);
+\fill[orange] (axis cs:-0.224,1) circle (1.6pt);
+\fill[orange] (axis cs:-0.158,1) circle (1.6pt);
+\fill[orange] (axis cs:0.035,2) circle (1.6pt);
+\fill[orange] (axis cs:0.070,2) circle (1.6pt);
+\fill[orange] (axis cs:0.004,2) circle (1.6pt);
+\fill[orange] (axis cs:-0.123,3) circle (1.6pt);
+\fill[orange] (axis cs:-0.082,3) circle (1.6pt);
+\fill[orange] (axis cs:-0.314,3) circle (1.6pt);
+\fill[orange] (axis cs:0.169,4) circle (1.6pt);
+\fill[orange] (axis cs:-0.035,4) circle (1.6pt);
+\fill[orange] (axis cs:0.070,4) circle (1.6pt);
+\fill[orange] (axis cs:0.047,5) circle (1.6pt);
+\fill[orange] (axis cs:-0.020,5) circle (1.6pt);
+\fill[orange] (axis cs:0.051,5) circle (1.6pt);
 \end{axis}
 \end{tikzpicture}
 \end{document}

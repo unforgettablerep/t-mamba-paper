@@ -1,36 +1,36 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[!htb]
-\caption{Size, speed and errors on four CPU cores, look-back and horizon of 96 steps. Step: one training step with 16 windows; forecast: 16 windows; median of 40 steps (ECL: 12) and of three passes. Memory: peak of what the model adds to the process. Training: minutes on one core until the end of the training of that model, including the closed form of \model{}; on ECL, OLinear, S-Mamba and iTransformer were trained for four epochs only, TimeMixer and PatchTST not at all.}
+\caption{Size, speed and errors on one NVIDIA L4 GPU, look-back and horizon of 96 steps. Step: one training step with 16 windows; forecast: 16 windows; median of 100 steps and of three passes. Memory: peak of the tensors on the GPU, with parameters, gradients and the state of the optimizer. Updates: steps until the end of the training of that model with its own batch size. Errors: \model{} three seeds, the others one.}
 \label{tab:efficiency}
 \begin{center}
 \begin{small}
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}llr rr rr r cc@{}}
 \toprule
- & & & \multicolumn{2}{c}{training step} & \multicolumn{2}{c}{forecast} & training & & \\
- & model & parameters & ms & MB & ms & MB & min & MSE & MAE \\
+ & & & \multicolumn{2}{c}{training step} & \multicolumn{2}{c}{forecast} & & & \\
+ & model & parameters & ms & MiB & ms & MiB & updates & MSE & MAE \\
 \midrule
-ETTm1, 7 variables & \model{} & 250k & 30.0 & 71 & 5.8 & 62 & 5.7 & \best{0.299} & \best{0.333} \\
- & OLinear & 4.52M & 34.9 & 93 & 7.8 & 31 & 30.1 & \second{0.303} & \second{0.335} \\
- & S-Mamba & 1.41M & 27.4 & 48 & 7.2 & 21 & 12.8 & 0.331 & 0.366 \\
- & iTransformer & 1.10M & 20.3 & 35 & 4.5 & 18 & 8.4 & 0.332 & 0.370 \\
- & TimeMixer & 75k & 40.9 & 55 & 12.0 & 28 & 16.8 & 0.322 & 0.361 \\
- & PatchTST & 416k & 46.5 & 58 & 6.9 & 24 & 27.0 & 0.323 & 0.359 \\
- & DLinear & 19k & 1.1 & 6 & 0.4 & 6 & 0.2 & 0.354 & 0.374 \\\addlinespace[3pt]
-Weather, 21 variables & \model{} & 297k & 47.4 & 96 & 9.9 & 73 & 12.2 & \best{0.142} & \best{0.183} \\
- & OLinear & 4.52M & 53.1 & 108 & 13.1 & 45 & 49.6 & \second{0.150} & \second{0.187} \\
- & S-Mamba & 1.41M & 40.9 & 72 & 10.4 & 25 & 40.2 & 0.175 & 0.217 \\
- & iTransformer & 1.10M & 26.6 & 48 & 5.1 & 20 & 23.6 & 0.179 & 0.219 \\
- & TimeMixer & 76k & 82.7 & 140 & 27.5 & 54 & 85.5 & 0.163 & 0.209 \\
- & PatchTST & 416k & 121 & 149 & 18.7 & 51 & 116 & 0.178 & 0.219 \\
- & DLinear & 19k & 1.6 & 7 & 0.8 & 7 & 0.9 & 0.194 & 0.233 \\\addlinespace[3pt]
-ECL, 321 variables & \model{} & 1.69M & 534 & 530 & 108 & 203 & 35.8 & \best{0.131} & \best{0.221} \\
- & OLinear & 5.94M & 859 & 668 & 257 & 266 & 193 & \second{0.141} & \second{0.229} \\
- & S-Mamba & 2.23M & 875 & 838 & 214 & 157 & 180 & 0.143 & 0.240 \\
- & iTransformer & 1.63M & 962 & 924 & 149 & 253 & 168 & 0.153 & 0.244 \\
- & TimeMixer & 78k & 1169 & 1852 & 441 & 568 & -- & -- & -- \\
- & PatchTST & 549k & 2669 & 2902 & 560 & 560 & -- & -- & -- \\
- & DLinear & 19k & 8.5 & 33 & 5.0 & 32 & 4.2 & 0.198 & 0.274 \\
+ETTm1, 7 variables & \model{} & 250k & 47.4 & 29 & 12.5 & 21 & 3\,000 & \best{0.298} & \best{0.333} \\
+ & OLinear & 4.52M & 8.1 & 103 & 2.2 & 37 & 12\,888 & \second{0.303} & \second{0.336} \\
+ & S-Mamba & 1.41M & 12.1 & 53 & 4.1 & 25 & 6\,444 & 0.332 & 0.367 \\
+ & iTransformer & 1.10M & 7.8 & 45 & 2.3 & 24 & 6\,444 & 0.333 & 0.370 \\
+ & TimeMixer & 75k & 24.6 & 53 & 7.4 & 28 & 4\,296 & 0.332 & 0.368 \\
+ & PatchTST & 416k & 7.9 & 46 & 2.3 & 26 & 6\,444 & 0.324 & 0.359 \\
+ & DLinear & 19k & 1.8 & 17 & 0.6 & 17 & 5\,370 & 0.354 & 0.374 \\\addlinespace[3pt]
+Weather, 21 variables & \model{} & 297k & 54.4 & 49 & 14.6 & 28 & 3\,000 & \best{0.142} & \best{0.183} \\
+ & OLinear & 4.52M & 7.5 & 109 & 2.2 & 43 & 10\,314 & \second{0.153} & \second{0.190} \\
+ & S-Mamba & 1.41M & 12.1 & 66 & 4.1 & 27 & 11\,460 & 0.175 & 0.217 \\
+ & iTransformer & 1.10M & 8.0 & 53 & 2.3 & 26 & 10\,314 & 0.180 & 0.220 \\
+ & TimeMixer & 76k & 25.2 & 119 & 7.6 & 46 & 10\,314 & 0.163 & 0.211 \\
+ & PatchTST & 416k & 7.9 & 94 & 2.3 & 41 & 11\,460 & 0.179 & 0.219 \\
+ & DLinear & 19k & 1.8 & 18 & 0.6 & 17 & 10\,314 & 0.194 & 0.233 \\\addlinespace[3pt]
+ECL, 321 variables & \model{} & 1.69M & 61.6 & 427 & 16.5 & 148 & 3\,000 & \best{0.131} & \best{0.221} \\
+ & OLinear & 5.94M & 28.6 & 508 & 9.2 & 186 & 17\,070 & \best{0.131} & \best{0.221} \\
+ & S-Mamba & 2.23M & 24.2 & 498 & 6.9 & 86 & 11\,380 & \second{0.143} & \second{0.240} \\
+ & iTransformer & 1.63M & 27.0 & 648 & 7.6 & 211 & 11\,380 & 0.151 & 0.242 \\
+ & TimeMixer & 78k & 67.8 & 1558 & 25.4 & 452 & 11\,380 & 0.157 & 0.248 \\
+ & PatchTST & 549k & 128 & 1738 & 35.2 & 432 & 11\,380 & 0.182 & 0.265 \\
+ & DLinear & 19k & 1.9 & 35 & 0.6 & 31 & 11\,380 & 0.197 & 0.274 \\
 \bottomrule
 \end{tabular}
 \end{small}

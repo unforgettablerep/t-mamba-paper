@@ -1,34 +1,28 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{State-space models for forecasting.} Structural time series models and exponential smoothing are linear
-state-space models whose state is filtered along the whole series \citep{harvey1990,taylor2003double,delivera2011tbats}.
-Deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. S4 \citep{gu2022s4},
+\paragraph{State-space models for forecasting.} Exponential smoothing is a linear state-space model whose state is filtered along the whole series \citep{hyndman2021fpp}; Prophet \citep{taylor2018prophet} writes level and calendar as
+components of a regression, and deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. S4 \citep{gu2022s4},
 Mamba \citep{gu2023mamba}, Mamba-2 \citep{dao2024mamba2} and Mamba-3 \citep{lahoti2026mamba3} were
 developed for long sequences. Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
 \citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba}. Closer to our reading are
-SpaceTime \citep{zhang2023spacetime}, which runs its states in closed loop over the horizon, and FlowState
-\citep{graf2025flowstate}, whose state-space encoder produces the coefficients of continuous basis functions. KOSS
-\citep{wang2025koss} and Chameleon \citep{wu2026chameleon} learn a Kalman gain from an innovation. We found no forecaster that uses
-Mamba-3, and no Mamba forecaster in which a part of the state is running before the window starts. \model{} returns to the classical reading,
-a state that is corrected by an innovation with an observer gain in closed form, and keeps selection from Mamba.
+SpaceTime \citep{zhang2023spacetime}, which runs its states in closed loop over the horizon, FlowState
+\citep{graf2025flowstate}, whose state-space encoder produces the coefficients of continuous basis functions, and KOSS
+\citep{wang2025koss} and Chameleon \citep{wu2026chameleon}, which learn a Kalman gain from an innovation. We found no forecaster that uses
+Mamba-3, and no Mamba forecaster in which a part of the state is running before the window starts.
 
 \paragraph{Lead--lag relations.} LIFT \citep{zhao2024lift} estimates leading indicators in every window by
 cross-correlation, shifts them and refines the forecast of a backbone in the frequency domain; it is the closest to our
 selected delays, and we compare with it in \cref{sec:exp-lag}. VCformer
-\citep{yang2024vcformer} builds lagged correlation into attention, LagTS \citep{liu2025lagts} learns the lags with a
-separate module and an auxiliary loss, MillGNN \citep{wu2025millgnn} passes lead--lag messages in a graph at several
-grouping scales, and LagLLM \citep{wu2026lagllm} builds the graph with the help of a language model. Among the models based on Mamba, TimePro
+\citep{yang2024vcformer} builds lagged correlation into attention, LagTS \citep{liu2025lagts} learns the lags with an auxiliary loss, MillGNN \citep{wu2025millgnn} and LagLLM \citep{wu2026lagllm} pass lead--lag messages in a graph. Among the models based on Mamba, TimePro
 \citep{ma2025timepro} selects time points per variable to adjust the hidden state, and DeMa \citep{an2026dema} adds a
-delay-aware linear attention between variables. These methods attach the relation to one place of one architecture. We
-compare the places first and then give every pair of variables its own transfer function, as in distributed-lag models
-\citep{almon1965}, but on states that continue into the horizon.
+delay-aware linear attention between variables. We
+compare the places for such a relation first and then give every pair of variables its own transfer function, as in distributed-lag models
+\citep{gasparrini2017lag}, but on states that continue into the horizon.
 
 \paragraph{Linear and periodic forecasters.} Linear maps from window to horizon are strong baselines
 \citep{zeng2023dlinear,toner2024linear}. OLinear \citep{yue2025olinear} applies them in a decorrelated basis and mixes the
-variables with a normalized weight matrix. CycleNet \citep{lin2024cyclenet} learns a recurring cycle and forecasts the
+variables with a normalized weight matrix, which vLinear \citep{vlinear2026} replaces by a cheaper module. Our exchange between all variables is close to this matrix, but acts on the states at the origin. CycleNet \citep{lin2024cyclenet} learns a recurring cycle and forecasts the
 remainder; TQNet \citep{lin2025tqnet} and GTR \citep{cao2026gtr} let the model query periodic information from outside the
-window. Our calendar state plays the same role, with two differences: the window corrects its amplitude through an
-observer gain, and every harmonic counts only as far as it has persisted in the training part, so that no data set has to be told
-whether it has a cycle. vLinear \citep{vlinear2026} replaces the weight matrix between the variables by a cheaper module. Our exchange between all variables is close to the normalized matrix of OLinear, but it acts on the states at the
-forecast origin and starts from nothing.
+window. In our calendar state, which plays the same role, the window corrects the amplitude through an
+observer gain, and every harmonic counts only as far as it has persisted in the training part.

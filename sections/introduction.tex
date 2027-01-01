@@ -10,58 +10,36 @@ the forecast is made (\cref{fig:idea}).
 \begin{figure}[t]
   \centering
   \includegraphics{figures/idea}
-  \caption{Why lead--lag information belongs to the forecast origin. The follower repeats the leader $d$ steps later. The
-  last $d$ steps of the leader (orange) are what the follower will do next. Aligning the two series \emph{inside} the
-  window discards exactly this part; a state that keeps running after the last observation carries it into the horizon.}
+  \caption{Why lead--lag information belongs to the forecast origin. The follower repeats the leader $d$ steps later, so the
+  last $d$ steps of the leader (orange) are what it will do next. Aligning the series \emph{inside} the
+  window discards this part; a state that keeps running carries it into the horizon.}
   \label{fig:idea}
 \end{figure}
 
 Selective state-space models \citep{gu2023mamba,dao2024mamba2,lahoti2026mamba3} look like the natural host for such
 relations, because a state-space model describes how the past acts on the future. In current forecasters, however, Mamba
 mostly serves as a faster replacement for attention. S-Mamba \citep{wang2025smamba} turns the window of every variable into
-one token and scans over the variables; others scan over patches or over decomposed and frequency-gated components
-\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba,jiang2026adamamba,li2026asgmamba}. In all of them, as far
-as we can see, the state starts from zero in every window, and a linear head turns the last hidden vectors into the
-forecast. Models that address
-delays add lag-dependent offsets or attention weights to the scan \citep{ma2025timepro,an2026dema}. This leaves two
+one token and scans over the variables; others scan over patches, decomposed or frequency-gated components
+\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba,jiang2026adamamba,li2026asgmamba}, and models that address delays add lag-dependent offsets or attention weights to the scan \citep{ma2025timepro,an2026dema}. In all of them, as far
+as we can see, the state starts from zero in every window. This leaves two
 questions open. Where in such a model should a lead--lag relation enter? And what does a forecaster look like that takes
 the state seriously?
 
-We answer the first question with a controlled experiment (\cref{sec:placement}). One Mamba forecaster receives the same
-lag-aligned signal at different places, on synthetic series whose delays, and hence the best attainable error, are known.
-Extending the aligned leader across the forecast origin recovers \val{pos.pre.drift}\% to \val{pos.pre.fixed}\% of the
-attainable gain, aligning it inside the window at most \val{pos.lb.max}\%, and it hardly matters whether the extended signal
-enters before or after the scan. On measured air pressure, even the best place lowers the error by only \val{pos.noaa.max}\%:
-the forecaster has compressed the window into one token per variable, and the time axis on which a delay could act is gone.
+We answer the first question with a controlled experiment (\cref{sec:placement}): one Mamba forecaster receives the same
+lag-aligned signal at different places, on synthetic series whose best attainable error is known. What counts is not the layer but the time axis. Extending the aligned leader across
+the forecast origin recovers \val{pos.pre.drift}\% to \val{pos.pre.fixed}\% of the attainable gain, aligning it inside the window at most \val{pos.lb.max}\%. On measured air pressure even the best place lowers the error by only \val{pos.noaa.max}\%:
+every window has become one token, and the time axis on which a delay could act is gone.
 
-The second question leads to \model{}, for time-lag Mamba (\cref{sec:method}). Every part follows from a property of the
-state-space recursion:
-\begin{itemize}
-  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
-  \item \emph{The state is already running.} Undamped modes that follow the calendar, and the level, do not start with the
-    window. The window only corrects them, with an observer gain in closed form.
-  \item \emph{The state keeps running.} After the last observation it evolves freely, which gives all steps of the horizon
-    at once.
-  \item \emph{The state rotates, and a delay is a rotation} (\cref{prop:delay}). Lead--lag is therefore an exchange of
-    states at the forecast origin: leaders write their states into the running states of their followers.
-  \item \emph{The parameters are selected by the input.} The data select the input matrix and, where delays drift, the delay.
-  \item \emph{The state can be carried over or reset.} \model{} runs one stream of each kind, and every variable weighs the two.
-\end{itemize}
-Data sets differ: exchange rates have no calendar, the level of a transformer load drifts, the sensors of a road network move at the same time.
-The usual answer is a set of hyperparameters for every data set. \model{} uses one configuration. Its linear parts are identified in closed form, and one
-cross-validation rule on the training part decides how strong each of them is, down to zero.
+The second question leads to \model{}, for time-lag Mamba (\cref{sec:method}), whose parts follow from properties of the state-space recursion. The state is \emph{already running} when a window starts: undamped modes follow the calendar, and the window only
+corrects them. It \emph{keeps running} after the last observation, which gives the whole horizon at once. It \emph{rotates}, and a delay is a rotation (\cref{prop:delay}): leaders write their states into those of their followers. Its parameters are \emph{selected by the input}: the input matrix
+and, where delays drift, the delay. And it can be \emph{carried over or reset}: \model{} runs one stream of each kind, and every variable weighs the two.
+Data sets differ, exchange rates have no calendar and the level of a transformer load drifts, but \model{} has one configuration for all of them: one
+rule decides on the training part how strong each part is.
 
-Our contributions are the following.
-\begin{enumerate}
-  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
-  \item A controlled study of where lead--lag information should enter a Mamba forecaster, measured against the optimal
-    predictor of the generating process.
-  \item An exchange of states at the forecast origin with transfer functions, selected delays and a part that all variables
-    share. On synthetic series it recovers \val{syn.sel.fixed}\% (fixed delays) and
-    \val{syn.sel.drift}\% (drifting delays) of the attainable gain, more than S-Mamba recovers when it is told the true
-    delays. On air pressure it lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
-  \item A forecaster with one configuration, trained on four CPU cores, that is on a par with OLinear on average over
-    \val{main.count} benchmarks with a look-back of 96 steps. Against vLinear, the successor of OLinear from 2026, its MSE is \val{main.vl.mse.words} and its MAE \val{main.vl.mae.words}.
-  \item An ablation that includes the negative results. The carried calendar is essential for electricity and road
-    traffic, the relations pay where something travels, the selected input matrix helps on \val{parts.selection.up} sets, and the state of the Mamba-3 layer hardly matters. Cost and robustness are compared with six baselines that we trained.
-\end{enumerate}
+\paragraph{Contributions.} \emph{Where a relation belongs.} Measured against the optimal predictor of the generating process, lead--lag information has to be carried across the forecast origin; at which layer it enters is secondary.
+
+\emph{States are exchanged, not tokens.} \model{} recovers \val{syn.sel.fixed}\% (fixed delays) and \val{syn.sel.drift}\% (drifting delays) of the
+attainable gain, more than S-Mamba recovers when it is told the true delays. On air pressure the exchange lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
+
+\emph{One configuration, and what it rests on.} It is on a par with OLinear over \val{main.count} benchmarks and within \val{main.vl.mse.size}\% of vLinear. Ablations at all horizons separate the parts that carry this result, two
+streams and a selected input matrix, from one that does not, the recurrent state of the Mamba-3 layer; six baselines trained on one GPU show cost and robustness.

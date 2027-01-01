@@ -1,0 +1,27 @@
+{
+ "commit": "00fe77b",
+ "runs": 92,
+ "sets": [
+  "ECL",
+  "ETTh1",
+  "ETTh2",
+  "ETTm1",
+  "ETTm2",
+  "Exchange",
+  "PEMS04",
+  "PEMS08",
+  "Solar",
+  "Traffic",
+  "Weather"
+ ],
+ "mse": {
+  "mean": 0.0436,
+  "mean_size": 0.2272,
+  "largest": 1.7282
+ },
+ "mae": {
+  "mean": -0.0059,
+  "mean_size": 0.0911,
+  "largest": 0.4778
+ }
+}

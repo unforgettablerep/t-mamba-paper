@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[t]
-\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; all rows are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\dagger}$~Delays are estimated with observations from before the window. Best in bold.}
+\caption{Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the attainable gain that is recovered, in \%; all rows are measured from the host without lag information. Synthetic series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\dagger}$~Delays are estimated with observations from before the window. Best in bold. Trained on a CPU, except the full model on air pressure.}
 \label{tab:placement}
 \begin{center}
 \begin{small}
@@ -26,8 +26,8 @@ vector autoregression & 0.472 & 86 & 0.701 & 37 & 0.369 \\
 \multicolumn{6}{@{}l}{\emph{\model{}, states exchanged at the origin:}} \\
 \quad no relations & 0.856 & 0 & 0.851 & 7 & 0.435 \\
 \quad exchange only & 0.596 & 58 & 0.690 & 39 & 0.407 \\
-\quad no selected delays & 0.459 & 89 & 0.659 & 45 & 0.366 \\
-\quad full model & \best{0.438} & \best{93} & \best{0.456} & \best{86} & \best{0.366} \\
+\quad no selected delays & 0.459 & 89 & 0.659 & 45 & \best{0.366} \\
+\quad full model & \best{0.438} & \best{93} & \best{0.456} & \best{86} & 0.366 \\
 \midrule
 best possible forecast & 0.408 & 100 & 0.385 & 100 & \\
 \bottomrule

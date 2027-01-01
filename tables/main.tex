@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table*}[t]
-\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). \model{}: one configuration, three seeds (ECL, Traffic, Solar and PEMS: one). The other results are quoted from the papers and from \citet{yue2025olinear}; a dash means not reported for these horizons. Last row: error divided by that of \model{}, geometric mean over the sets that both report. $^*$~From secondary sources, to be checked against the paper.}
+\caption{Test errors with a look-back of 96 steps, averaged over the four horizons (best \textbf{bold}, second \underline{underlined}). \model{}: one configuration, three seeds; the others are quoted from the papers and from \citet{yue2025olinear}, a dash: not reported. Last row: error divided by that of \model{}, geometric mean over the sets that both report. $^*$~From secondary sources, to be checked.}
 \label{tab:main}
 \begin{center}
 \begin{footnotesize}
@@ -13,17 +13,19 @@
  & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
 \midrule
 ETTh1 & 0.428 & \best{0.418} & \best{0.416} & \second{0.420} & 0.424 & 0.424 & 0.439 & 0.434 & 0.420 & 0.428 & \second{0.419} & 0.432 & 0.438 & 0.438 & 0.455 & 0.450 \\
-ETTh2 & 0.375 & 0.395 & \second{0.358} & \second{0.385} & 0.367 & 0.388 & 0.372 & 0.400 & 0.364 & 0.397 & \best{0.339} & \best{0.380} & 0.377 & 0.403 & 0.381 & 0.405 \\
-ETTm1 & \second{0.368} & \best{0.374} & 0.369 & 0.378 & 0.374 & \second{0.377} & \best{0.367} & 0.389 & 0.377 & 0.393 & 0.369 & 0.378 & 0.391 & 0.400 & 0.398 & 0.405 \\
+ETTh2 & 0.375 & 0.394 & \second{0.358} & \second{0.385} & 0.367 & 0.388 & 0.372 & 0.400 & 0.364 & 0.397 & \best{0.339} & \best{0.380} & 0.377 & 0.403 & 0.381 & 0.405 \\
+ETTm1 & \best{0.367} & \best{0.374} & \second{0.369} & 0.378 & 0.374 & \second{0.377} & \best{0.367} & 0.389 & 0.377 & 0.393 & \second{0.369} & 0.378 & 0.391 & 0.400 & 0.398 & 0.405 \\
 ETTm2 & 0.271 & \second{0.313} & \best{0.268} & \best{0.310} & 0.270 & \second{0.313} & \best{0.268} & 0.315 & 0.272 & 0.321 & \second{0.269} & 0.320 & 0.281 & 0.326 & 0.288 & 0.332 \\
 Weather & \second{0.229} & \second{0.258} & 0.233 & \best{0.256} & 0.237 & 0.260 & 0.239 & 0.268 & 0.239 & 0.269 & \best{0.226} & 0.262 & 0.251 & 0.276 & 0.251 & 0.276 \\
 Exchange & \best{0.339} & \best{0.389} & -- & -- & 0.355 & \second{0.399} & -- & -- & -- & -- & 0.357 & 0.409 & \second{0.352} & \second{0.399} & 0.367 & 0.408 \\
 ECL & 0.161 & 0.250 & \best{0.153} & \best{0.245} & 0.159 & \second{0.248} & 0.166 & 0.260 & \second{0.158} & 0.256 & 0.165 & 0.253 & 0.169 & 0.262 & 0.170 & 0.265 \\
 Traffic & 0.445 & 0.262 & 0.440 & \second{0.252} & 0.451 & \best{0.247} & 0.470 & 0.280 & \best{0.407} & 0.268 & 0.416 & 0.264 & -- & -- & \second{0.414} & 0.276 \\
 Solar & 0.213 & \best{0.217} & 0.209 & \second{0.226} & 0.215 & \best{0.217} & \best{0.194} & 0.245 & 0.223 & 0.250 & \second{0.203} & 0.258 & 0.232 & 0.266 & 0.240 & 0.273 \\
-PEMS04 & \best{0.081} & \best{0.178} & -- & -- & 0.091 & 0.190 & \second{0.087} & \second{0.189} & -- & -- & 0.136 & 0.251 & -- & -- & 0.103 & 0.211 \\
-PEMS08 & \best{0.108} & \best{0.182} & \second{0.111} & 0.195 & 0.113 & \second{0.194} & 0.142 & 0.222 & -- & -- & 0.200 & 0.279 & -- & -- & 0.148 & 0.224 \\\midrule
-ratio & 1 & 1 & 0.987 & 1.003 & 1.022 & 1.009 & 1.040 & 1.064 & 0.995 & 1.043 & 1.091 & 1.101 & 1.050 & 1.067 & 1.100 & 1.102 \\
+PEMS03 & 0.101 & 0.202 & -- & -- & \second{0.095} & \second{0.199} & \best{0.087} & \best{0.189} & -- & -- & 0.165 & 0.263 & -- & -- & 0.122 & 0.228 \\
+PEMS04 & \best{0.081} & \best{0.179} & -- & -- & 0.091 & 0.190 & \second{0.087} & \second{0.189} & -- & -- & 0.136 & 0.251 & -- & -- & 0.103 & 0.211 \\
+PEMS07 & \best{0.072} & \best{0.161} & -- & -- & 0.077 & \second{0.164} & \second{0.076} & 0.169 & -- & -- & 0.152 & 0.258 & -- & -- & 0.089 & 0.188 \\
+PEMS08 & \best{0.110} & \best{0.182} & \second{0.111} & 0.195 & 0.113 & \second{0.194} & 0.142 & 0.222 & -- & -- & 0.200 & 0.279 & -- & -- & 0.148 & 0.224 \\\midrule
+ratio & 1 & 1 & 0.985 & 1.003 & 1.017 & 1.008 & 1.023 & 1.052 & 0.995 & 1.043 & 1.182 & 1.148 & 1.050 & 1.067 & 1.116 & 1.109 \\
 \bottomrule
 \end{tabular}
 \end{footnotesize}

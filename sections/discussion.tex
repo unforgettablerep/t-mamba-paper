@@ -1,0 +1,16 @@
+\section{Discussion and Conclusion}
+\label{sec:discussion}
+
+\paragraph{What was found.} Lead--lag information improves forecasts when it crosses the forecast origin, and hardly at all when series are only aligned inside the window. Exchanging
+states at the origin recovers \val{syn.sel.drift}\% to \val{syn.sel.fixed}\% of what a known optimum allows. A forecaster built on this reading of Mamba, a filter whose state runs before and after the window, is on a par with OLinear, with one configuration.
+
+\paragraph{Comparison with the literature.} LIFT \citep{zhao2024lift} also moves leaders across the origin, but gains only if it may read further back than the window; inside it, its circular correlation takes followers for leaders. S-Mamba \citep{wang2025smamba} lets the variables meet after every window has become one token.
+Our experiment suggests that this is too late for a delay. OLinear and vLinear \citep{yue2025olinear,vlinear2026} reach errors similar to ours with linear maps, and most of the accuracy of \model{} comes from linear parts as well: before any training, its MSE is \val{stream.start.mse.plain}\% and its MAE \val{stream.start.mae.plain}\% higher. Linear forecasters are hard to beat \citep{zeng2023dlinear,toner2024linear}. That the recurrent state of the Mamba-3 layer can go agrees with vision models \citep{yu2025mambaout}, where such layers pay only for long or autoregressive sequences; ours has twelve tokens. Rankings on these benchmarks change with the protocol \citep{brigato2026champions}, so we read the
+comparison with OLinear and vLinear as a tie.
+
+\paragraph{Research value.} The results suggest treating a state-space model in forecasting as a system that is already running, not as a cheaper way to mix tokens. What crosses the origin can then be identified in closed form and inspected: how far a calendar persists, which station leads, how much a variable relies on
+its past. A known optimum shows what an average over benchmarks hides, whether a model uses a relation at all. And one rule in place of settings for every data set makes comparisons cheaper and fairer. This may help most where things travel, as in weather and road traffic.
+
+\paragraph{Limitations and future directions.} The baselines in \cref{tab:main} are quoted, vLinear from secondary sources; those that we trained have one seed and mostly no tuning. The configuration was chosen on validation parts, but the test errors were visible during development, and only one look-back was tested. \model{} needs time stamps and passes on noise where it extrapolates. The relations change little on ETT, ECL and Traffic, and selected delays pay only on synthetic series. Next steps are a compiled GPU kernel, penalties chosen on disturbed windows, a belief that adapts in operation, and longer token sequences, where the state of the layer may matter.
+
+\paragraph{Conclusion.} Lead--lag relations belong to the forecast origin. Exchanging states there, instead of tokens inside the window, uses most of what they offer and gives a small forecaster with one configuration for all data sets.

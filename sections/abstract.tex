@@ -1,16 +1,11 @@
 \begin{abstract}
   The variables of a time series often move one after another: a pressure system or a traffic jam reaches one sensor
-  before the next. We ask where such lead--lag relations should enter a forecaster built on Mamba, and find that what
-  counts is not the layer but the time axis: the part of a leader's past that its follower has not reached yet must be
-  carried across the forecast origin, which is what the state of a state-space model does. We therefore build a
-  forecaster, \model{}, from the state itself. Calendar and level are states that are running when a window starts and
-  keep running after its last observation; what they do not explain continues as a free response; a delay is a rotation of
-  the state, so leaders write their states into those of their followers; and the data select the input matrix and, where
-  it drifts, the delay. Whether what ran before a window can be trusted is not decided in advance: one stream carries its state over, a second one
-  resets it, and every variable weighs the two. All data sets use the same modules and the same hyperparameters. On synthetic series with a known optimum, \model{} recovers
+  before the next. Mamba forecasters have no natural place for such lead--lag relations, because every window starts from an empty state and is compressed into tokens.
+  We ask where they should enter, and propose \model{}, a forecaster built from the state itself. (i) Variables exchange their \emph{states} at the forecast origin, where a delay is a rotation of the state; this carries
+  into the horizon what the leader has shown and its follower has not reached yet. (ii) The state runs before and after the window: calendar and level are carried in, what
+  they do not explain continues as a free response, and every variable weighs this stream against one that starts from an empty state. (iii) One rule reads the strength of every
+  part from the training data, so all data sets share one configuration. The experiments support these claims. On synthetic series with a known optimum, \model{} recovers
   \val{syn.sel.drift}\% to \val{syn.sel.fixed}\% of the attainable gain, against \val{syn.smamba.drift}\% to
-  \val{syn.smamba.fixed}\% for the best place inside S-Mamba, and on hourly air pressure the relations between the stations
-  lower its MSE by \val{noaa.gain.24}\% at 24 hours. On \val{main.count} public benchmarks with a look-back of 96 steps, this
-  one configuration, trained on four CPU cores, is on a par with OLinear (\val{main.wins}); against vLinear, its successor of 2026, the MSE is \val{main.vl.mse.words} and the MAE \val{main.vl.mae.words}. Without the input matrix that a Mamba-3 layer selects, the MAE at the shortest horizon rises by \val{parts.selection.short.mae}\% on average and
-  \val{parts.selection.short.mae.Weather}\% on Weather; the state of this layer itself hardly matters.
+  \val{syn.smamba.fixed}\% for the best place inside S-Mamba; on hourly air pressure the relations lower its MSE by \val{noaa.gain.24}\% at 24 hours. On \val{main.count} public benchmarks it is on a par with OLinear (\val{main.wins}) and close to vLinear, its successor of 2026 (MSE \val{main.vl.mse.words}, MAE \val{main.vl.mae.words}).
+  Ablations confirm the two streams and the input matrix that a Mamba-3 layer selects, but not the recurrent state of this layer. On a GPU it needs little memory and few updates, but its steps are slow if there are few variables.
 \end{abstract}

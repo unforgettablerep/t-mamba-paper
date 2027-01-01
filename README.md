@@ -13,11 +13,21 @@
    状态会旋转而时滞就是旋转（变量之间在预测起点交换状态）、参数由输入选择（输入矩阵、时滞）。窗口之前的状态该沿用还是清零，不事先规定：
    两条流各取一种，预测是两者的加权平均，每个变量一个权重（第 4.5 节）。
 3. **一套配置**（第 4.6 节）：所有数据集用同样的模块、同样的超参数、同样的训练过程，预测一律来自完整的、训练好的模型。每一部分有多强，由训练集上的同一条交叉验证规则决定；第 5.2 节和附录 D.1 列出这条规则在每个数据集上找到了什么。
-4. **实验**（第 5 节）：合成时滞、气压、11 个公开数据集（L = 96）、消融，以及在同一个训练循环里重跑的 OLinear（ETTm1、Weather）。
-   第 5.4 节和附录 E 是在同一台 4 核机器上和六个自己训练的基线比较的效率、鲁棒性、超参数敏感性和个例。
+4. **实验**（第 5 节）：合成时滞、气压、13 个公开数据集（L = 96）、消融；第 5.4 节和附录 E 是与六个自己训练的基线在同一块 GPU 上比较的效率、鲁棒性、超参数敏感性和个例。
    时滞实验里还有两个对照：LIFT（官方代码）和经典的向量自回归。
+5. **讨论**（第 6 节）：依次是核心结果回顾、与已有工作的比较和差异原因、研究价值、局限与后续方向。
 
-**状态：** 11 个数据集 × 4 个预测长度全部跑完，ETTh1、ETTh2、ETTm1、ETTm2、Weather、Exchange 各 3 个种子，ECL、Traffic、Solar、PEMS04、PEMS08 各 1 个种子。消融是 1 个种子：主要部分在最短的预测长度上覆盖全部数据集；全部 13 个变体在 ETTh2、ETTm1、Weather、Exchange 上跑了四个预测长度，在 Solar 和 PEMS08 上跑了最短的一个。敏感性是 3 个种子。附录 E 的基线是 1 个种子。表 3 是已有种子的平均。
+**状态（2027 年 1 月 1 日）：** 公开基准、消融、效率、鲁棒性、敏感性、个例和气压上的完整模型都已换成 GPU 结果（NVIDIA L4，PyTorch 2.8）。
+
+- 13 个公开数据集（新增 PEMS03、PEMS07）和气压，每个预测长度 3 个种子。
+- 消融是 1 个种子：主要部分在最短的预测长度上覆盖 11 个数据集（PEMS03、PEMS07 还没有跑“去掉关系”和“去掉选择”）；全部 13 个变体在 ETTh2、ETTm1、Weather、Exchange 上有四个预测长度，在 Solar 和 PEMS08 上有最短的一个。
+- 敏感性是 3 个种子，附录 E 的基线是 1 个种子。
+- 仍然来自 CPU 的部分列在下面“数字的来源”里。同一批 92 次运行在 GPU 和 CPU 上的 MSE 平均相差 0.23%，最大 1.7%，比换一个随机种子的差别小。
+
+GPU 结果改变了两处结论：
+
+- **效率。** 在 4 核 CPU 上，T-Mamba 在 ECL 上是每步最快的非线性模型；在 GPU 上，变量少时它是每步最慢的模型（很多小运算，Mamba-3 层没有编译好的 CUDA 核），在 ECL 上居中。它仍然是训练显存最少的非线性模型，更新步数也最少。论文按 GPU 的结果写。
+- **与 OLinear 的比较。** 加入 PEMS03（更差）和 PEMS07（更好）后，13 个数据集上的符号秩检验分不出两个模型（MSE 的 p = 0.17，MAE 的 p = 0.31），论文写成“相当”，不写“更好”。
 
 和之前版本的区别：最早的 CarryMamba 按数据集选择开关和学习率，还有一种“跨窗口不清零”的协议，这两样早已去掉。上一版 T-Mamba 还会按验证误差在“闭式解”和“训练后的模型”之间二选一，
 等于在部分任务上没有用训练过的模型；现在这个选择也去掉了，改为两条各有自己权重的流的加权平均；训练里加入取反的窗口作为先验，份量对所有数据集都固定。全部数字用唯一的一套配置重新跑过。
@@ -32,10 +42,12 @@
 | 路径 | 内容 |
 |---|---|
 | `main.tex`、`sections/` | 正文与附录 |
-| `results/` | 实验结果，每行一次运行；来自 `t-mamba` 的训练脚本 |
+| `results/` | GPU 上的实验结果，每行一次运行；来自 `t-mamba` 的脚本 |
+| `results/cpu/` | 只在 CPU 上跑过的实验。`results/` 里出现同名文件时优先用 GPU 的，表格和正文数字自动更新 |
 | `tables/src/make_tables.py` | 由 `results/` 生成全部表格、正文里的数字（`tables/numbers.tex`，正文用 `\val{...}` 引用）和数据图的源文件；它会导入同目录的 `studies.py`（效率、消融、鲁棒性、敏感性、个例）和 `common.py`，并逐条检查正文里的结论是否还成立 |
 | `tables/src/baselines.py` | 其他模型的公开结果，逐项注明来源 |
-| `figures/src/` | 图的 TikZ / pgfplots 源文件；`bash figures/src/build.sh` 生成 `figures/*.pdf` |
+| `tables/src/agreement.py` | 比较同一批运行在 GPU 和 CPU 上的误差 |
+| `figures/src/` | 图的 TikZ / pgfplots 源文件；`bash figures/src/build.sh` 生成 `figures/*.pdf`。图里自己的模型统一标成 “Ours” |
 | `references.bib` | 参考文献 |
 
 重新生成：
@@ -48,18 +60,20 @@ latexmk -pdf main.tex
 
 ## 数字的来源
 
-- **T-Mamba、S-Mamba 放置实验、向量自回归、LIFT、气压数据上的 OLinear、附录 D.6 里的 OLinear 对照**：自己跑的，全部在 4 核 CPU 上，原始记录在 `results/`。
-- **第 5.4 节和附录 E 的六个基线**：用官方模型代码自己训练的（OLinear 用官方脚本里每个数据集各自的设置，其余每个模型一套设置，没有调参；DLinear 多了一步窗口归一化，记录里的 `DLinear-raw` 是不加这一步的官方原版），记录在 `results/baselines.jsonl`、`robustness.jsonl`、`efficiency.jsonl`、`scaling.jsonl` 和 `cases/`。附录 E.1 的表把它们和论文公布的误差放在一起；其中 iTransformer、PatchTST、DLinear 的公布值抄自 S-Mamba 论文的表 3 和表 4，TimeMixer 的抄自 MillGNN 论文的表 2，都不是直接抄自这几个模型自己的论文。
+- **GPU（NVIDIA L4）**：公开基准、气压上的完整模型、全部消融、效率、鲁棒性、敏感性、个例和六个基线，原始记录在 `results/`。
+- **CPU**：表 1 的全部合成实验和 S-Mamba 放置实验、表 2 里除 T-Mamba 完整模型以外的各行（OLinear、LIFT、向量自回归、T-Mamba 的变体）、气压的逐站分析、时滞追踪、滚动起点验证、PEMS08 逐传感器误差，以及附录 D.6、D.7 的对照，原始记录在 `results/cpu/`。
+- **第 5.4 节和附录 E 的六个基线**：在 GPU 上自己训练的。模型代码来自公开仓库（OLinear、S-Mamba、PatchTST 用作者的仓库，iTransformer、TimeMixer、DLinear 用 Time-Series-Library；S-Mamba 用 mamba-ssm 的 CUDA 核）。OLinear 用官方脚本里每个数据集各自的设置，其余每个模型一套设置，没有调参（DLinear 多了一步窗口归一化，记录里的 `DLinear-raw` 是不加这一步的官方原版），记录在 `results/baselines.jsonl`、`robustness.jsonl`、`efficiency.jsonl`、`scaling.jsonl` 和 `cases/`。附录 E.1 的表把它们和论文公布的误差放在一起；其中 iTransformer、PatchTST、DLinear 的公布值抄自 S-Mamba 论文的表 3 和表 4，TimeMixer 的抄自 MillGNN 论文的表 2，都不是直接抄自这几个模型自己的论文。
 - **表 3 的其他模型**：引用论文，没有重跑。
   - OLinear、TimeMixer++：对照过 OLinear 论文的表；TimeFilter：对照过 PMLR 上的原文；TimePro：对照过其官方仓库的结果图；S-Mamba：对照过 S-Mamba 论文的表。
   - **vLinear（2026）**：打不开原文，数字来自搜索引擎对原文表格的摘录；Exchange 和 PEMS04 没有找到，表里留空。**投稿前必须对照原文。**
   - **GTR**：抄自同伴仓库 `Mamba-DLT-paper` 的 `tables/src/reported.py`。ECL 和 PEMS04 两项已经和它官方仓库里的海报核对一致，其余**投稿前请对照原文**。
-- 模板文件（`icml2026.sty`、`icml2026.bst` 等）和大部分参考文献条目取自 `Mamba-DLT-paper`；新加的条目（Mamba-3、vLinear、TimePro、AdaMamba、ASGMamba、LagLLM、
-  Harvey、DeepState、Breiman 等）由检索结果整理，页码等信息请再核对。
+  - **PEMS03、PEMS07**：OLinear、GTR 等的公布值也抄自 `reported.py`（OLinear 论文第 2 版的表 15、GTR 论文的表 1 和表 2），还没有对照原文。**投稿前请对照原文。**
+- 模板文件（`icml2026.sty`、`icml2026.bst` 等）和大部分参考文献条目取自 `Mamba-DLT-paper`。参考文献共 53 条，都是 2017 年及以后的；每一条都用检索确认过存在，页码等信息请再核对。
 
 ## 投稿前要做的事
 
-- 用 GPU 按完整训练量重跑大数据集（ECL、Traffic、Solar、PEMS），补 PEMS03 / PEMS07，并给所有数据集跑多个种子。
-- 在同一套代码里重跑表 3 的主要基线（现在只在 ETTm1、ETTm2、Weather、Exchange、ECL 上重跑了六个，1 个种子），而不只是引用。
+- 补齐还没有在 GPU 上跑的实验，见 [t-mamba 的说明](https://github.com/unforgettablerep/t-mamba#在-gpu-上跑全部实验)。
+- 对照原文核对 vLinear、GTR、PEMS03 和 PEMS07 的公布值。
+- 表 3 的基线是引用的。自己重跑的六个基线只覆盖 ETTm1、ETTm2（四个长度）和 Weather、Exchange、ECL（96 步），1 个种子。
 - 测试误差在开发过程中是可见的。配置按验证集选，但稳妥的做法是在没参与开发的数据集上再验证一次。
 - 换成当年的 ICML 样式文件，并按当年的要求补充清单（checklist）。

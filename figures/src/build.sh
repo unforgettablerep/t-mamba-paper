@@ -6,14 +6,17 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 names=("$@")
-[ $# -eq 0 ] && names=(idea architecture tracking leadshare pressure studies cases casesparts casesextremes)
+[ $# -eq 0 ] && names=(idea architecture tracking leadshare pressure efficiency studies cases casesparts casesextremes)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for name in "${names[@]}"; do
-  if ! pdflatex -interaction=nonstopmode -halt-on-error -output-directory="$tmp" "$name.tex" > "$tmp/$name.out"; then
-    grep -A 4 '^!' "$tmp/$name.out" >&2
-    exit 1
+export tmp
+one() {
+  if ! pdflatex -interaction=nonstopmode -halt-on-error -output-directory="$tmp" "$1.tex" > "$tmp/$1.out"; then
+    grep -A 4 '^!' "$tmp/$1.out" >&2
+    exit 255                                                                # xargs stops
   fi
-  cp "$tmp/$name.pdf" "../$name.pdf"
-  echo "figures/$name.pdf"
-done
+  cp "$tmp/$1.pdf" "../$1.pdf"
+  echo "figures/$1.pdf"
+}
+export -f one
+printf '%s\n' "${names[@]}" | xargs -P "$(nproc)" -I{} bash -c 'one {}'

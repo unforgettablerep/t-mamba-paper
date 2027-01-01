@@ -1,0 +1,79 @@
+% written by tables/src/make_tables.py, do not edit
+\documentclass[border=1pt]{standalone}
+\input{preamble}
+\begin{document}
+\scriptsize
+\begin{tikzpicture}
+\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(0.00cm,0)}, width=4.5cm, height=2.9cm, xmin=0.0969, xmax=2.4150, ymin=0.28778, ymax=0.36376, grid=major, xtick={0.4771,1,1.4771,2}, xticklabels={3,10,30,100}, ytick distance=0.02, yticklabel style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, title={ETTm1, 7 variables}, xlabel={training step (ms)}, ylabel={MSE}, y label style={text=soft, yshift=2pt}]
+\fill[white] ([xshift=1.764cm, yshift=0.410cm]rel axis cs:0,0) rectangle ([xshift=2.590cm, yshift=0.790cm]rel axis cs:0,0);
+\fill[white] ([xshift=2.032cm, yshift=1.174cm]rel axis cs:0,0) rectangle ([xshift=2.858cm, yshift=1.554cm]rel axis cs:0,0);
+\fill[white] ([xshift=2.633cm, yshift=1.802cm]rel axis cs:0,0) rectangle ([xshift=3.695cm, yshift=2.182cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.492cm, yshift=0.877cm]rel axis cs:0,0) rectangle ([xshift=1.436cm, yshift=1.257cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.838cm, yshift=1.870cm]rel axis cs:0,0) rectangle ([xshift=2.254cm, yshift=2.250cm]rel axis cs:0,0);
+\fill[white] ([xshift=3.252cm, yshift=0.194cm]rel axis cs:0,0) rectangle ([xshift=3.724cm, yshift=0.574cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.422cm, yshift=2.326cm]rel axis cs:0,0) rectangle ([xshift=1.248cm, yshift=2.706cm]rel axis cs:0,0);
+\filldraw[fill=blue, draw=white, line width=0.7pt] ([xshift=1.575cm, yshift=0.600cm]rel axis cs:0,0) circle (0.121cm);
+\filldraw[fill=violet, draw=white, line width=0.7pt] ([xshift=1.910cm, yshift=1.676cm]rel axis cs:0,0) circle (0.090cm);
+\filldraw[fill=magenta, draw=white, line width=0.7pt] ([xshift=2.511cm, yshift=1.680cm]rel axis cs:0,0) circle (0.090cm);
+\filldraw[fill=green, draw=white, line width=0.7pt] ([xshift=1.554cm, yshift=1.375cm]rel axis cs:0,0) circle (0.085cm);
+\filldraw[fill=aqua, draw=white, line width=0.7pt] ([xshift=1.546cm, yshift=1.718cm]rel axis cs:0,0) circle (0.084cm);
+\filldraw[fill=soft, draw=white, line width=0.7pt] ([xshift=0.298cm, yshift=2.516cm]rel axis cs:0,0) circle (0.056cm);
+\filldraw[fill=orange, draw=white, line width=0.7pt] ([xshift=3.066cm, yshift=0.384cm]rel axis cs:0,0) circle (0.070cm);
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=3.488cm, yshift=0.384cm]rel axis cs:0,0) {\textbf{Ours}\\[-2.5pt]{\tiny\textcolor{soft}{29\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=2.177cm, yshift=0.600cm]rel axis cs:0,0) {OLinear\\[-2.5pt]{\tiny\textcolor{soft}{103\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=2.445cm, yshift=1.364cm]rel axis cs:0,0) {S-Mamba\\[-2.5pt]{\tiny\textcolor{soft}{53\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=1.546cm, yshift=2.060cm]rel axis cs:0,0) {iTransformer\\[-2.5pt]{\tiny\textcolor{soft}{45\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=3.164cm, yshift=1.992cm]rel axis cs:0,0) {TimeMixer\\[-2.5pt]{\tiny\textcolor{soft}{53\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.964cm, yshift=1.067cm]rel axis cs:0,0) {PatchTST\\[-2.5pt]{\tiny\textcolor{soft}{46\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.835cm, yshift=2.516cm]rel axis cs:0,0) {DLinear\\[-2.5pt]{\tiny\textcolor{soft}{17\,MiB}}};
+\end{axis}
+\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(5.76cm,0)}, width=4.5cm, height=2.9cm, xmin=0.0969, xmax=2.4150, ymin=0.13324, ymax=0.20269, grid=major, xtick={0.4771,1,1.4771,2}, xticklabels={3,10,30,100}, ytick distance=0.02, yticklabel style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, title={Weather, 21 variables}, xlabel={training step (ms)}]
+\fill[white] ([xshift=2.729cm, yshift=1.036cm]rel axis cs:0,0) rectangle ([xshift=3.791cm, yshift=1.416cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.491cm, yshift=0.656cm]rel axis cs:0,0) rectangle ([xshift=1.317cm, yshift=1.036cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.472cm, yshift=1.377cm]rel axis cs:0,0) rectangle ([xshift=1.416cm, yshift=1.757cm]rel axis cs:0,0);
+\fill[white] ([xshift=2.077cm, yshift=1.554cm]rel axis cs:0,0) rectangle ([xshift=2.903cm, yshift=1.934cm]rel axis cs:0,0);
+\fill[white] ([xshift=1.684cm, yshift=2.058cm]rel axis cs:0,0) rectangle ([xshift=3.100cm, yshift=2.438cm]rel axis cs:0,0);
+\fill[white] ([xshift=3.384cm, yshift=0.194cm]rel axis cs:0,0) rectangle ([xshift=3.856cm, yshift=0.574cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.438cm, yshift=2.326cm]rel axis cs:0,0) rectangle ([xshift=1.264cm, yshift=2.706cm]rel axis cs:0,0);
+\filldraw[fill=magenta, draw=white, line width=0.7pt] ([xshift=2.532cm, yshift=1.226cm]rel axis cs:0,0) circle (0.129cm);
+\filldraw[fill=blue, draw=white, line width=0.7pt] ([xshift=1.508cm, yshift=0.846cm]rel axis cs:0,0) circle (0.124cm);
+\filldraw[fill=green, draw=white, line width=0.7pt] ([xshift=1.557cm, yshift=1.898cm]rel axis cs:0,0) circle (0.116cm);
+\filldraw[fill=violet, draw=white, line width=0.7pt] ([xshift=1.910cm, yshift=1.744cm]rel axis cs:0,0) circle (0.099cm);
+\filldraw[fill=aqua, draw=white, line width=0.7pt] ([xshift=1.562cm, yshift=1.936cm]rel axis cs:0,0) circle (0.090cm);
+\filldraw[fill=soft, draw=white, line width=0.7pt] ([xshift=0.312cm, yshift=2.516cm]rel axis cs:0,0) circle (0.057cm);
+\filldraw[fill=orange, draw=white, line width=0.7pt] ([xshift=3.181cm, yshift=0.384cm]rel axis cs:0,0) circle (0.087cm);
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=3.620cm, yshift=0.384cm]rel axis cs:0,0) {\textbf{Ours}\\[-2.5pt]{\tiny\textcolor{soft}{49\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.904cm, yshift=0.846cm]rel axis cs:0,0) {OLinear\\[-2.5pt]{\tiny\textcolor{soft}{109\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=2.490cm, yshift=1.744cm]rel axis cs:0,0) {S-Mamba\\[-2.5pt]{\tiny\textcolor{soft}{66\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=2.392cm, yshift=2.248cm]rel axis cs:0,0) {iTransformer\\[-2.5pt]{\tiny\textcolor{soft}{53\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=3.260cm, yshift=1.226cm]rel axis cs:0,0) {TimeMixer\\[-2.5pt]{\tiny\textcolor{soft}{119\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.944cm, yshift=1.567cm]rel axis cs:0,0) {PatchTST\\[-2.5pt]{\tiny\textcolor{soft}{94\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.851cm, yshift=2.516cm]rel axis cs:0,0) {DLinear\\[-2.5pt]{\tiny\textcolor{soft}{18\,MiB}}};
+\end{axis}
+\begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(11.52cm,0)}, width=4.5cm, height=2.9cm, xmin=0.0969, xmax=2.4150, ymin=0.11858, ymax=0.20942, grid=major, xtick={0.4771,1,1.4771,2}, xticklabels={3,10,30,100}, ytick distance=0.02, yticklabel style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, title={ECL, 321 variables}, xlabel={training step (ms)}]
+\fill[white] ([xshift=2.504cm, yshift=2.477cm]rel axis cs:0,0) rectangle ([xshift=3.448cm, yshift=2.857cm]rel axis cs:0,0);
+\fill[white] ([xshift=1.668cm, yshift=1.854cm]rel axis cs:0,0) rectangle ([xshift=2.730cm, yshift=2.234cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.846cm, yshift=1.359cm]rel axis cs:0,0) rectangle ([xshift=2.262cm, yshift=1.739cm]rel axis cs:0,0);
+\fill[white] ([xshift=1.403cm, yshift=0.194cm]rel axis cs:0,0) rectangle ([xshift=2.229cm, yshift=0.574cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.305cm, yshift=0.590cm]rel axis cs:0,0) rectangle ([xshift=1.131cm, yshift=0.970cm]rel axis cs:0,0);
+\fill[white] ([xshift=3.684cm, yshift=0.202cm]rel axis cs:0,0) rectangle ([xshift=4.156cm, yshift=0.582cm]rel axis cs:0,0);
+\fill[white] ([xshift=0.487cm, yshift=2.326cm]rel axis cs:0,0) rectangle ([xshift=1.313cm, yshift=2.706cm]rel axis cs:0,0);
+\filldraw[fill=green, draw=white, line width=0.7pt] ([xshift=3.901cm, yshift=2.025cm]rel axis cs:0,0) circle (0.458cm);
+\draw[hair, line width=0.5pt] ([xshift=3.367cm, yshift=1.217cm]rel axis cs:0,0) -- ([xshift=2.199cm, yshift=2.044cm]rel axis cs:0,0);
+\filldraw[fill=magenta, draw=white, line width=0.7pt] ([xshift=3.367cm, yshift=1.217cm]rel axis cs:0,0) circle (0.435cm);
+\filldraw[fill=aqua, draw=white, line width=0.7pt] ([xshift=2.589cm, yshift=1.032cm]rel axis cs:0,0) circle (0.284cm);
+\filldraw[fill=blue, draw=white, line width=0.7pt] ([xshift=2.641cm, yshift=0.384cm]rel axis cs:0,0) circle (0.253cm);
+\draw[hair, line width=0.5pt] ([xshift=2.500cm, yshift=0.780cm]rel axis cs:0,0) -- ([xshift=0.718cm, yshift=0.780cm]rel axis cs:0,0);
+\filldraw[fill=violet, draw=white, line width=0.7pt] ([xshift=2.500cm, yshift=0.780cm]rel axis cs:0,0) circle (0.251cm);
+\filldraw[fill=soft, draw=white, line width=0.7pt] ([xshift=0.344cm, yshift=2.516cm]rel axis cs:0,0) circle (0.075cm);
+\filldraw[fill=orange, draw=white, line width=0.7pt] ([xshift=3.286cm, yshift=0.392cm]rel axis cs:0,0) circle (0.233cm);
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=3.920cm, yshift=0.392cm]rel axis cs:0,0) {\textbf{Ours}\\[-2.5pt]{\tiny\textcolor{soft}{427\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=1.816cm, yshift=0.384cm]rel axis cs:0,0) {OLinear\\[-2.5pt]{\tiny\textcolor{soft}{508\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.718cm, yshift=0.780cm]rel axis cs:0,0) {S-Mamba\\[-2.5pt]{\tiny\textcolor{soft}{498\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=1.554cm, yshift=1.549cm]rel axis cs:0,0) {iTransformer\\[-2.5pt]{\tiny\textcolor{soft}{648\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=2.199cm, yshift=2.044cm]rel axis cs:0,0) {TimeMixer\\[-2.5pt]{\tiny\textcolor{soft}{1558\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=2.976cm, yshift=2.667cm]rel axis cs:0,0) {PatchTST\\[-2.5pt]{\tiny\textcolor{soft}{1738\,MiB}}};
+\node[align=center, text=ink, inner sep=0pt, outer sep=0pt] at ([xshift=0.900cm, yshift=2.516cm]rel axis cs:0,0) {DLinear\\[-2.5pt]{\tiny\textcolor{soft}{35\,MiB}}};
+\end{axis}
+\end{tikzpicture}
+\end{document}

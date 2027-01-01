@@ -6,25 +6,45 @@ import statistics
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 METHOD, PEND, FULL = r"\model{}", r"\pend", "T-Mamba"
+OURS = "Ours"                                                            # the name of this model in every figure
 missing = []
+CPU = set()                                                              # the files that were read from results/cpu, because there are no records from a GPU
+
+
+def on_gpu(name):
+    """are there records from a GPU?  They are in results/, those that exist only from a CPU in results/cpu/"""
+    return any(os.path.exists(os.path.join(ROOT, "results", name + kind)) for kind in (".jsonl", ".json"))
+
+
+def _open(name):
+    for folder in ("results", os.path.join("results", "cpu")):
+        if os.path.exists(os.path.join(ROOT, folder, name)):
+            if folder != "results":
+                CPU.add(name.split(".")[0])
+            return open(os.path.join(ROOT, folder, name))
+    missing.append("file " + name.split(".")[0])
+    return None
 
 
 def load(name):
-    path = os.path.join(ROOT, "results", name + ".jsonl")
-    if not os.path.exists(path):
-        missing.append("file " + name)
+    f = _open(name + ".jsonl")
+    if f is None:
         return []
-    with open(path) as f:
+    with f:
         return [json.loads(line) for line in f]
 
 
 def read(name):
-    path = os.path.join(ROOT, "results", name + ".json")
-    if not os.path.exists(path):
-        missing.append("file " + name)
+    f = _open(name + ".json")
+    if f is None:
         return None
-    with open(path) as f:
+    with f:
         return json.load(f)
+
+
+def shown(name):
+    """the name of a model in a figure"""
+    return OURS if name == FULL else name
 
 
 def horizons(data):

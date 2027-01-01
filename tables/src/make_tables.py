@@ -1,7 +1,8 @@
 """Writes every table (tables/*.tex), every number of the text (tables/numbers.tex) and the sources of the figures that show data
 (figures/src/*.tex except idea.tex and architecture.tex) from results/ and baselines.py.      python3 tables/src/make_tables.py
 
-Standard library only.  A run that is missing appears as a grey dash; the script lists what is missing.
+Standard library only.  A run that is missing appears as a grey dash; the script lists what is missing.  results/ holds the records from a GPU, results/cpu/ those
+that exist only from a CPU.  A file of the same name in results/ is used first, so a study that is repeated on a GPU replaces the one from the CPU.
 """
 import collections
 import json
@@ -11,13 +12,14 @@ import re
 import statistics
 
 from baselines import BASELINES, NAMES
-from common import FULL, METHOD, PEND, ROOT, V, WORDS, horizons, index, load, mean, missing, num, pct, ranked, read, say, signed, table, write
+from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, horizons, index, load, mean, missing, num, on_gpu, pct, ranked, read, say, signed, table, write
 
 # ------------------------------------------------------------------------------------------------ placement and exchange
 place = index([run for run in load("placement") if not run["window_normalization"]], "variant", "data")
 placed = index(load("placement"), "variant", "window_normalization", "data")
 synth = index(load("synthetic"), "variant", "data")
-air = index(load("pressure"), "variant", "pred_len")
+# air pressure: the records from a GPU (this model in the benchmark, its variants in noaa.jsonl) take the place of those from the CPU with the same horizon and seed
+air = index([*load("pressure"), *(dict(r, variant=r["model"]) for name in ("noaa", "benchmark") if on_gpu(name) for r in load(name) if r["data"] == "NOAA")], "variant", "pred_len")
 SEEDS, AIR_SEEDS = range(5), range(3)
 start = {d: mean(place[("none", d)], seeds=SEEDS) for d in ("fixed", "drift")}
 best = {d: mean(synth[("best possible", d)], seeds=SEEDS) for d in ("fixed", "drift")}
@@ -79,7 +81,7 @@ write("tables/placement.tex", table(
     "tab:placement", "Lead--lag information at different places. MSE of the followers at a horizon of 48 steps and share of the "
     "attainable gain that is recovered, in \\%; all rows are measured from the host without lag information. Synthetic "
     "series: mean of five seeds; air pressure: 48 hours, mean of three seeds. $^{\\dagger}$~Delays are estimated with "
-    "observations from before the window. Best in bold.",
+    "observations from before the window. Best in bold. " + ("Trained on a CPU, except " + ("the full model" if not on_gpu("noaa") else "\\model{}") + " on air pressure." if {"placement", "synthetic"} & CPU else ""),
     "@{}lccccc@{}",
     r" & \multicolumn{2}{c}{fixed delays} & \multicolumn{2}{c}{drifting delays} & air" + "\n" + r"\\ & MSE & gain & MSE & gain & pressure \\",
     "\n".join(lines), size="small", sep=2.6))
@@ -147,7 +149,7 @@ for label, k in ROWS:
     body.append(f"{label} & " + " & ".join(cells) + r" \\" + (r"\midrule" if k == "vector autoregression" else ""))
 write("tables/noaa.tex", table(
     "tab:noaa", "Sea-level pressure at ten airports, look-back 96 hours, mean of three seeds. Below the line: \\model{} and the same "
-    "model without some of its relations between the variables.",
+    "model without some of its relations between the variables." + ("" if on_gpu("noaa") else " All rows but that of \\model{} were trained on a CPU."),
     "@{}lcccccc@{}", r" & \multicolumn{2}{c}{24 hours} & \multicolumn{2}{c}{48 hours} & \multicolumn{2}{c}{96 hours} \\" + "\n"
     r" & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), size="small", sep=2.6))
 var = []
@@ -298,7 +300,7 @@ normalized = {k: both_ways[k, True, "noaa"] for _, k in HOST if "true" not in k}
 say("norm.noaa.max", None if None in normalized.values() else 100 * (1 - min(v for k, v in normalized.items() if k not in ("none", "identity")) / normalized["none"]))
 
 # ------------------------------------------------------------------------------------------------ public benchmarks
-runs = index([r for r in load("benchmark") if r["model"] == FULL], "data", "pred_len")
+runs = index([r for r in load("benchmark") if r["model"] == FULL and r["data"] in NAMES], "data", "pred_len")
 
 
 def average(data, metric):
@@ -341,10 +343,25 @@ body[-1] += r"\midrule"
 body.append("ratio & 1 & 1 & " + " & ".join(ratios) + r" \\")
 write("tables/main.tex", table(
     "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
-    "\\model{}: one configuration, " + ("three seeds" if all(len(group) > 2 for group in runs.values()) else "three seeds (ECL, Traffic, Solar and PEMS: one)") + ". The other results are quoted from the "
-    "papers and from \\citet{yue2025olinear}; a dash means not reported for these horizons. Last row: error divided by that of \\model{}, geometric mean over the sets that both report. "
-    "$^*$~From secondary sources, to be checked against the paper.",
+    "\\model{}: one configuration, " + ("three seeds" if all(len(group) > 2 for group in runs.values()) else "up to three seeds") + "; the others are quoted from the "
+    "papers and from \\citet{yue2025olinear}, a dash: not reported. Last row: error divided by that of \\model{}, geometric mean over the sets that both report. "
+    "$^*$~From secondary sources, to be checked.",
     "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
+
+
+def signed_rank(values):
+    """Wilcoxon's signed-rank test that the values scatter around zero -> two-sided p, exact, every sign pattern counted (ties share their rank)"""
+    sizes = sorted(abs(v) for v in values)
+    rank = [(sizes.index(abs(v)) + 1 + len(sizes) - sizes[::-1].index(abs(v))) / 2 for v in values]
+    counts = collections.Counter({0: 1})
+    for r in rank:
+        new = collections.Counter()
+        for total, n in counts.items():
+            new[total] += n
+            new[total + r] += n
+        counts = new
+    seen, middle = sum(r for r, v in zip(rank, values) if v > 0), sum(rank) / 2
+    return sum(n for total, n in counts.items() if abs(total - middle) >= abs(seen - middle) - 1e-9) / 2 ** len(values)
 
 
 def percent(a, b=1):
@@ -362,6 +379,10 @@ for short, name in (("ol", "OLinear"), ("vl", "vLinear"), ("tf", "TimeFilter"), 
         say(f"main.{short}.{m}.ratio", v, 3)
         say(f"main.{short}.{m}.change", v and percent(v))
         say(f"main.{short}.{m}.words", v and f"{abs(100 * (v - 1)):.1f}\\% " + ("higher" if v > 1 else "lower"))
+        say(f"main.{short}.{m}.size", v and abs(100 * (v - 1)), 1)
+for short, name in (("ol", "OLinear"), ("sm", "S-Mamba")):
+    for m in ("mse", "mae"):
+        say(f"main.{short}.{m}.p", signed_rank([math.log(own[d, m] / quoted[name, d, m]) for d in done if quoted.get((name, d, m))]), 2)
 say("main.wins", V["main.ol.mse.change"] if PEND in V["main.ol.mse.change"] else f"MSE {V['main.ol.mse.change']}, MAE {V['main.ol.mae.change']} on average")
 order = sorted(done, key=lambda d: own[d, "mse"] / quoted["OLinear", d, "mse"])       # from the largest gain to the largest loss
 for short, d in (("best", order[:1]), ("worst", order[-1:])):
@@ -369,9 +390,14 @@ for short, d in (("best", order[:1]), ("worst", order[-1:])):
 size = {d: runs[(d, horizons(d)[0])][0]["params"] for d in NAMES if 0 in runs[(d, horizons(d)[0])]}
 say("size.ett", f"{max(size[d] for d in size if d.startswith('ETT')) / 1000:.0f}\\,000" if any(d.startswith("ETT") for d in size) else None)
 say("size.max", f"{max(size.values()) / 1e6:.1f} million" if size else None)
-seconds = [r["seconds"] for group in runs.values() for s, r in group.items() if s == 0]
-say("cost.min", min(seconds) if seconds else None)
-say("cost.max", max(seconds) / 60 if seconds else None)
+
+agreement = read("agreement")                                            # the same runs on CPUs (agreement.py)
+if agreement:
+    say("agree.runs", agreement["runs"])
+    for m in ("mse", "mae"):
+        say(f"agree.{m}.mean", agreement[m]["mean"], 2)
+        say(f"agree.{m}.size", agreement[m]["mean_size"], 2)
+        say(f"agree.{m}.most", agreement[m]["largest"], 1)
 
 # ------------------------------------------------------------------------------------------------ what the rule finds
 first = {(d, h): group[0] for (d, h), group in runs.items() if 0 in group}             # the first seed
@@ -412,6 +438,7 @@ for m in ("mse", "mae"):
     alone = {part: {k: statistics.mean(r[part][m] for r in group.values()) for k, group in runs.items() if group} for part in ("carried", "reset", "start")}
     for part, v in alone.items():
         say(f"stream.{part}.{m}", percent(1 + ratio(v, taken) / 100) if whole else None)
+        say(f"stream.{part}.{m}.plain", abs(ratio(v, taken)) if whole else None, 1)
         for d in NAMES:                                                  # averages over the horizons
             four = [(v.get((d, h)), taken.get((d, h))) for h in horizons(d)]
             say(f"stream.{part}.{m}.{d}", None if any(None in x for x in four) else 100 * (sum(x[0] for x in four) / sum(x[1] for x in four) - 1), 1)
@@ -429,7 +456,7 @@ for key, some in (("top", ranking[:3]), ("bottom", ranking[:-4:-1])):       # th
     say(f"belief.{key}", listed([f"{d} ({100 * belief[d]:.0f}\\%)" for d in some]) if some else None)
 
 # ------------------------------------------------------------------------------------------------ ablation
-own_runs = [r for r in load("benchmark") if r["model"] == FULL]
+own_runs = [r for r in load("benchmark") if r["model"] == FULL and r["data"] in NAMES]
 abl = index([*load("ablation"), *own_runs, *(dict(r, model=f"{part} only", **r[part]) for r in own_runs for part in ("carried", "reset"))], "model", "data", "pred_len")
 SETS = (("ETTm1", 96), ("Weather", 96), ("Solar", 96), ("PEMS08", 12))
 CHANGED = ("carried only", "reset only", "both carried", "no clock", "no exchange", "no leaders", "no relations", "no selection", "static scan", "no rotation", "no mirror")
@@ -477,12 +504,16 @@ def change(k, d, h, m):
 
 def together(k, tasks, m):
     v = [change(k, d, h, m) for d, h in tasks]
-    return None if None in v else 100 * (math.exp(statistics.mean(math.log(1 + x / 100) for x in v)) - 1)
+    return None if not v or None in v else 100 * (math.exp(statistics.mean(math.log(1 + x / 100) for x in v)) - 1)
+
+
+PARTED = [d for d in NAMES if all(change(k, d, horizons(d)[0], "mse") is not None for _, k in PARTS)]       # the sets on which every part was left out: only they enter the means
+missing += [f"ablation {k} {d}:{horizons(d)[0]}" for d in NAMES for _, k in PARTS if change(k, d, horizons(d)[0], "mse") is None]
 
 
 body = []
-for tasks, title in (([(d, horizons(d)[0]) for d in NAMES], "short"), (LONGEST, "long")):
-    for d, h in tasks:
+for tasks, title in (([(d, horizons(d)[0]) for d in PARTED], "short"), (LONGEST, "long")):
+    for d, h in [(d, horizons(d)[0]) for d in NAMES] if title == "short" else tasks:
         body.append(f"{d} & {h} & " + " & ".join(signed(change(k, d, h, m)) for _, k in PARTS for m in ("mse", "mae")) + r" \\")
     body.append("mean & & " + " & ".join(signed(together(k, tasks, m)) for _, k in PARTS for m in ("mse", "mae")) + r" \\" + (r"\midrule" if title == "short" else ""))
     if title == "long" and together(PARTS[0][1], tasks, "mse") is None:  # not run yet
@@ -493,12 +524,14 @@ for tasks, title in (([(d, horizons(d)[0]) for d in NAMES], "short"), (LONGEST, 
             say(f"parts.{short}.{title}.{m}", together(k, tasks, m), 1)
             for d, h in tasks:
                 say(f"parts.{short}.{title}.{m}.{d}", change(k, d, h, m), 1)
-short = {d: change("no selection", d, horizons(d)[0], "mae") for d in NAMES}
-say("parts.selection.up", None if None in short.values() else WORDS[sum(v > 0.5 for v in short.values())])
+short = {d: change("no selection", d, horizons(d)[0], "mae") for d in PARTED}
+say("parts.sets", WORDS[len(PARTED)])
+say("parts.selection.up", WORDS[sum(v > 0.5 for v in short.values())])
 rest = [d for d, v in short.items() if v is not None and v <= 0.5]                                 # where the MAE does not rise by more than 0.5 %
-say("parts.selection.rest", None if None in short.values() else ", ".join(rest[:-1]) + " and " + rest[-1])
+say("parts.selection.rest", ", ".join(rest[:-1]) + " and " + rest[-1])
 write("tables/parts.tex", table(
-    "tab:parts", "Change of the test errors in \\% when only one stream is used or one of the other main parts is removed: shortest horizon on all sets, and longest horizon on four of them. Geometric mean in the last row of each block. One seed.",
+    "tab:parts", "Change of the test errors in \\% when only one stream is used or one of the other main parts is removed: shortest horizon on all sets, and longest horizon on four of them. Geometric mean in the last row of each block"
+    + ("" if len(PARTED) == len(NAMES) else ", without " + " and ".join(d for d in NAMES if d not in PARTED) + ", where the last two variants were not run") + ". One seed.",
     "@{}lr cc cc cc cc@{}", "".join(f" & \\multicolumn{{2}}{{c}}{{{t}}}" for t in ("carried only", "reset only", "no relations", "no selection")).replace(" & ", " & & ", 1) + r" \\" + "\n"
     r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\", "\n".join(body), wide=True, size="small", sep=4.5))
 
@@ -563,14 +596,14 @@ if sensors:
 
 # ------------------------------------------------------------------------------------------------ OLinear in our loop
 control = index(load("control"), "variant", "data")
+official = index(load("baselines"), "model", "data", "pred_len")         # the official settings and schedule, on the GPU
 for d in ("ETTm1", "Weather"):
     for m, short in (("mse", ""), ("mae", "mae.")):                      # against the mean over the seeds
         a, b = mean(runs[(d, 96)], m), mean(control[("OLinear", d)], m)
         more = None if None in (a, b) else 100 * (b / a - 1)
         say(f"ctl.more.{short}{d}", None if more is None else "equal" if abs(more) < 0.5 else f"{abs(more):.0f}\\% " + ("higher" if more > 0 else "lower"))
     say(f"ctl.ol.{d}", "/".join(f"{mean(control[('OLinear', d)], m):.3f}" for m in ("mse", "mae")))
-    say(f"ctl.ol.time.{d}", control[("OLinear", d)][0]["seconds"])
-    say(f"ctl.time.{d}", runs[(d, 96)][0]["seconds"] if 0 in runs[(d, 96)] else None)
+    say(f"ctl.official.{d}", "/".join(num(mean(official["OLinear", d, 96], m)) for m in ("mse", "mae")))
 
 # ------------------------------------------------------------------------------------------------ memory of a delay
 memory = read("memory")
@@ -597,15 +630,15 @@ for d in NAMES:
             row.append(PEND if not v else num(statistics.mean(v)) + (f" $\\pm$ {statistics.stdev(v):.4f}" if len(v) > 1 else ""))
         for part in ("carried", "reset", "start"):
             row += [num(statistics.mean(r[part][m] for r in group.values()) if group else None) for m in ("mse", "mae")]
-        row += [f"{100 * statistics.mean(r['belief'] for r in group.values()):.0f}" if group else PEND, f"{len(group)}", f"{group[0]['params'] / 1000:.0f}k", f"{group[0]['seconds'] / 60:.1f}"] if 0 in group else [PEND] * 3
+        row += [f"{100 * statistics.mean(r['belief'] for r in group.values()):.0f}" if group else PEND, f"{len(group)}", f"{group[0]['params'] / 1000:.0f}k"] if 0 in group else [PEND] * 3
         body.append((d if h == horizons(d)[0] else "") + f" & {h} & " + " & ".join(row) + r" \\")
     if d != NAMES[-1]:
         body[-1] += r"\addlinespace[2pt]"
 write("tables/full.tex", table(
     "tab:full", "All horizons, look-back of 96 steps, one configuration. Mean over the seeds, with the standard deviation where there are several. Carried, reset: each stream of \\model{} alone. "
-    "Closed form: before the training. Belief: mean weight of the carried stream, in \\%. Time: minutes on one core.", "@{}lr cc cc cc cc crrr@{}",
-    r" & & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{carried} & \multicolumn{2}{c}{reset} & \multicolumn{2}{c}{closed form} & & & & \\" + "\n"
-    r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & belief & seeds & parameters & time \\", "\n".join(body), wide=True, size="footnotesize", sep=3.6))
+    "Closed form: before the training. Belief: mean weight of the carried stream, in \\%.", "@{}lr cc cc cc cc crr@{}",
+    r" & & \multicolumn{2}{c}{\model{}} & \multicolumn{2}{c}{carried} & \multicolumn{2}{c}{reset} & \multicolumn{2}{c}{closed form} & & & \\" + "\n"
+    r"data & $H$ & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & belief & seeds & parameters \\", "\n".join(body), wide=True, size="footnotesize", sep=3.6))
 
 # ------------------------------------------------------------------------------------------------ cost, all horizons of the ablation, robustness, sensitivity, cases
 import studies                                                           # noqa: E402
@@ -649,12 +682,12 @@ CLAIMS = [
     ("air pressure: selected delays add little to the transfer functions",
      lambda: all(cell[FULL, h, "mse"] > 0.98 * cell["no selected delays", h, "mse"] for h in (24, 48, 96))),
     ("the calendar explains most of the variance of ECL, Traffic, Solar and PEMS and nothing of the exchange rates",
-     lambda: all(count[d]["calendar"] > 0.5 for d in ("ECL", "Traffic", "Solar", "PEMS04", "PEMS08")) and count["Exchange"]["calendar"] < 0.005),
+     lambda: all(count[d]["calendar"] > 0.5 for d in ("ECL", "Traffic", "Solar", "PEMS03", "PEMS04", "PEMS07", "PEMS08")) and count["Exchange"]["calendar"] < 0.005),
     ("the level returns at all solar plants and airports, nearly all PEMS sensors, half of Weather and Traffic, no hourly ETT series",
-     lambda: part("Solar", "returns") == part("NOAA", "returns") == 1 and min(part("PEMS04", "returns"), part("PEMS08", "returns")) > 0.95
+     lambda: part("Solar", "returns") == part("NOAA", "returns") == 1 and min(part(d, "returns") for d in ("PEMS03", "PEMS04", "PEMS07", "PEMS08")) > 0.95
      and all(0.4 < part(d, "returns") < 0.6 for d in ("Weather", "Traffic")) and count["ETTh1"]["returns"] == count["ETTh2"]["returns"] == 0),
     ("leaders for most variables of Weather, Solar, PEMS, ECL and Traffic, for none of ETTh1, ETTh2, ETTm2 and Exchange",
-     lambda: all(part(d, "led") > 0.5 for d in ("Weather", "Solar", "PEMS04", "PEMS08", "ECL", "Traffic")) and not any(count[d]["led"] for d in ("ETTh1", "ETTh2", "ETTm2", "Exchange"))),
+     lambda: all(part(d, "led") > 0.5 for d in ("Weather", "Solar", "PEMS03", "PEMS04", "PEMS07", "PEMS08", "ECL", "Traffic")) and not any(count[d]["led"] for d in ("ETTh1", "ETTh2", "ETTm2", "Exchange"))),
     ("Denver is the only station without a leader at 24 and 48 hours", lambda: study["alone"]["24"] == study["alone"]["48"] == ["Denver"]),
     ("the mean of both streams is better than either of them on most sets", lambda: WORDS.index(V["stream.both.mse"]) > len(NAMES) / 2),
     ("two kinds of streams gain more than two runs of one kind", lambda: float(V["kinds.gain.mse"]) > float(V["both.gain.mse"])),
@@ -662,8 +695,8 @@ CLAIMS = [
     ("the relations pay where something travels", lambda: min(float(V["abl.relations.mse.Solar"]), float(V["parts.relations.short.mse.PEMS04"])) > 2),
     ("relations: on PEMS04 and Weather the MSE rises by more than 2 %, on PEMS08 it falls, on the sets that are not named it changes by less than 2 %",
      lambda: all(change("no relations", d, horizons(d)[0], "mse") > 2 for d in ("Solar", "PEMS04", "Weather")) and change("no relations", "PEMS08", 12, "mse") < 0
-     and all(abs(change("no relations", d, horizons(d)[0], "mse")) < 2 for d in NAMES if d not in ("Solar", "PEMS04", "Weather", "PEMS08"))),
-    ("the selection lowers the MAE on most sets", lambda: WORDS.index(V["parts.selection.up"]) > len(NAMES) / 2),
+     and all(abs(change("no relations", d, horizons(d)[0], "mse")) < 2 for d in PARTED if d not in ("Solar", "PEMS04", "Weather", "PEMS08"))),
+    ("the selection lowers the MAE on most sets", lambda: WORDS.index(V["parts.selection.up"]) > len(PARTED) / 2),
     ("the kind of the scan hardly matters", lambda: float(V["abl.inner.mae"]) < 1),
     ("the clock of the free response does not help on the four sets", lambda: float(V["abl.clock.mae"]) < 0.1),
     ("on Solar the exchange contributes most, on Weather the leaders", lambda: float(V["abl.exchange.mse.Solar"]) > float(V["abl.leaders.mse.Solar"]) and float(V["abl.leaders.mse.Weather"]) > float(V["abl.exchange.mse.Weather"])),
