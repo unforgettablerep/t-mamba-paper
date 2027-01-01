@@ -377,7 +377,7 @@ for p, name, values, default in PARAMETERS:
                     cells.append(PEND)
                     missing.append(f"sensitivity {p}={v:g} {d}") if x is None else None
                     continue
-                text = f"{statistics.mean(x):.3f}".lstrip("0") + f"\\,{{\\tiny$\\pm$\\,{statistics.stdev(x):.3f}}}".replace("0.", ".")
+                text = num(statistics.mean(x)).lstrip("0") + f"\\,{{\\tiny$\\pm$\\,{statistics.stdev(x):.3f}}}".replace("0.", ".")
                 cells.append(f"\\underline{{{text}}}" if statistics.mean(x) > 1.01 * min(lowest) else text)
             spread[p, v, m] = geometric(ratio(average[p, v, d, m], average[p, default, d, m]) for d in SENSITIVE)
         body.append((name if v == values[0] else "") + f" & {show(p, v)}" + ("$^*$" if v == default else "") + " & " + " & ".join(cells) + r" \\")
@@ -669,7 +669,7 @@ def grid(kind, models):
         low, high = limits(c, models)
         for i, k in enumerate(models):
             out += small(j, i, low, high, [curve([*past(c), *ahead(c["truth"])], TRUTH), curve(ahead(c["forecasts"][k]), STYLE[FULL] if k == FULL else "blue, line width=0.9pt")], f"{d}, {name}" if i == 0 else "", strong(k) if j == 0 else "",
-                         f"MSE {c['mse'][k]:.3f}, $r={c['correlation'][k]:.2f}$".replace("=-", "=-"), i == len(models) - 1)
+                         f"MSE {num(c['mse'][k])}, $r={c['correlation'][k]:.2f}$".replace("=-", "=-"), i == len(models) - 1)
     return out
 
 
@@ -709,7 +709,7 @@ def extremes():
         for i, kind in enumerate(("good", "bad")):
             c = cases[d]["windows"][kind]
             out += small(j, i, *limits(c, (FULL, "OLinear")), [curve([*past(c), *ahead(c["truth"])], TRUTH), curve(ahead(c["forecasts"]["OLinear"]), STYLE["OLinear"]), curve(ahead(c["forecasts"][FULL]), STYLE[FULL])], f"{d}, {name}" if i == 0 else "",
-                         {"good": "gains", "bad": "loses"}[kind] if j == 0 else "", f"MSE {c['mse'][FULL]:.3f} / {c['mse']['OLinear']:.3f}", i == 1)
+                         {"good": "gains", "bad": "loses"}[kind] if j == 0 else "", f"MSE {num(c['mse'][FULL])} / {num(c['mse']['OLinear'])}", i == 1)
     return out
 
 

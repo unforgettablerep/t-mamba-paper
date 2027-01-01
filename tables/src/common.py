@@ -1,6 +1,7 @@
 """What make_tables.py and studies.py share: reading the records, means over the seeds, the format of numbers and tables."""
 import collections
 import json
+import math
 import os
 import statistics
 
@@ -82,18 +83,23 @@ def mean(runs, metric="mse", seeds=None):
     return statistics.mean(run[metric] for s, run in runs.items() if seeds is None or s in seeds)
 
 
+def rounded(value, digits=3):
+    """A value half way between two goes away from zero: the records have four decimals, and the representation of a mean like 0.3675 must not decide"""
+    return round(value + math.copysign(1e-9, value), digits)
+
+
 def num(value, digits=3):
-    return PEND if value is None else f"{value:.{digits}f}"
+    return PEND if value is None else f"{rounded(value, digits):.{digits}f}"
 
 
 def pct(value, digits=0):
-    return PEND if value is None else f"{value:.{digits}f}".replace("-", "$-$")
+    return num(value, digits).replace("-", "$-$")
 
 
 def signed(value, digits=1):
-    if value is None or round(value, digits) == 0:                      # neither -0.0 nor +0.0
+    if value is None or rounded(value, digits) == 0:                    # neither -0.0 nor +0.0
         return PEND if value is None else f"{0:.{digits}f}"
-    return f"$-${-value:.{digits}f}" if value < 0 else f"$+${value:.{digits}f}"
+    return ("$-$" if value < 0 else "$+$") + num(abs(value), digits)
 
 
 def write(path, text):
@@ -115,17 +121,16 @@ V = {}                                                                   # the n
 def say(key, value, digits=0):
     if value is None:
         missing.append("number " + key)
-    V[key] = PEND if value is None else value if isinstance(value, str) else f"{value:.{digits}f}"
+    V[key] = value if isinstance(value, str) else num(value, digits)
 
 
 def ranked(value, others, digits=3, second=True):
     """bold: best of the column, underlined: second"""
     if value is None:
         return PEND
-    order = sorted({round(o, digits) for o in others if o is not None})
-    text = f"{value:.{digits}f}"
-    return f"\\best{{{text}}}" if round(value, digits) == order[0] else (
-        f"\\second{{{text}}}" if second and len(order) > 1 and round(value, digits) == order[1] else text)
+    order = sorted({rounded(o, digits) for o in others if o is not None})
+    text, value = num(value, digits), rounded(value, digits)
+    return f"\\best{{{text}}}" if value == order[0] else f"\\second{{{text}}}" if second and len(order) > 1 and value == order[1] else text
 
 
 WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen"]

@@ -13,7 +13,7 @@ import re
 import statistics
 
 from baselines import BASELINES, NAMES
-from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, from_cpu, horizons, index, load, mean, merged, missing, num, pct, ranked, read, say, signed, table, write
+from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, from_cpu, horizons, index, load, mean, merged, missing, num, pct, ranked, read, rounded, say, signed, table, write
 
 # ------------------------------------------------------------------------------------------------ placement and exchange
 place = index([run for run in merged("placement") if not run["window_normalization"]], "place", "data")
@@ -344,7 +344,7 @@ def compare(name, m):
     both = [d for d in done if (name, d, m) in quoted]
     if not both:
         return 0, 0, None
-    lower = sum(round(own[d, m], 3) < quoted[name, d, m] for d in both)
+    lower = sum(rounded(own[d, m]) < quoted[name, d, m] for d in both)
     return lower, len(both), math.exp(statistics.mean(math.log(own[d, m] / quoted[name, d, m]) for d in both))
 
 
@@ -612,7 +612,7 @@ for d in ("ETTm1", "Weather"):
         a, b = mean(runs[(d, 96)], m), mean(control[("OLinear", d)], m)
         more = None if None in (a, b) else 100 * (b / a - 1)
         say(f"ctl.more.{short}{d}", None if more is None else "equal" if abs(more) < 0.5 else f"{abs(more):.0f}\\% " + ("higher" if more > 0 else "lower"))
-    say(f"ctl.ol.{d}", "/".join(f"{mean(control[('OLinear', d)], m):.3f}" for m in ("mse", "mae")))
+    say(f"ctl.ol.{d}", "/".join(num(mean(control[('OLinear', d)], m)) for m in ("mse", "mae")))
     say(f"ctl.official.{d}", "/".join(num(mean(official["OLinear", d, 96], m)) for m in ("mse", "mae")))
 
 # ------------------------------------------------------------------------------------------------ memory of a delay
@@ -630,7 +630,7 @@ for kind in ("decay", "rotation"):
 # ------------------------------------------------------------------------------------------------ all horizons
 for d in ("PEMS04", "PEMS08"):                                           # TimeFilter averages over 12, 24 and 48 steps only
     three = [mean(runs[(d, h)], m) for m in ("mse", "mae") for h in (12, 24, 48)]
-    say(f"three.{d}", None if None in three else f"{sum(three[:3]) / 3:.3f} and {sum(three[3:]) / 3:.3f}")
+    say(f"three.{d}", None if None in three else f"{num(sum(three[:3]) / 3)} and {num(sum(three[3:]) / 3)}")
 body = []
 for d in NAMES:
     for h in horizons(d):
