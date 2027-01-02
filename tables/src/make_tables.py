@@ -6,6 +6,7 @@ that exist only from a CPU.  The names and the format are those of results/gpu/ 
 the paper says about CPUs follows from the records that are left.
 """
 import collections
+import itertools
 import json
 import math
 import os
@@ -13,7 +14,7 @@ import re
 import statistics
 
 from baselines import BASELINES, NAMES
-from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, from_cpu, horizons, index, load, mean, merged, missing, num, pct, ranked, read, rounded, say, signed, table, write
+from common import CPU, FULL, METHOD, PEND, ROOT, V, WORDS, from_cpu, horizons, index, listed, load, mean, merged, missing, num, pct, ranked, read, rounded, say, signed, table, write
 
 # ------------------------------------------------------------------------------------------------ placement and exchange
 place = index([run for run in merged("placement") if not run["window_normalization"]], "place", "data")
@@ -323,7 +324,14 @@ def average(data, metric):
 
 own = {(d, m): average(d, m) for d in NAMES for m in ("mse", "mae")}
 quoted = {(b[0], d, m): b[5][d][k] for b in BASELINES for d in b[5] for k, m in enumerate(("mse", "mae"))}
-head = " & " + " & ".join([f"\\multicolumn{{2}}{{c}}{{{METHOD}}}"] + [f"\\multicolumn{{2}}{{c}}{{{b[0]}{'$^*$' if b[4] == 'search' else ''}}}" for b in BASELINES]) + r" \\" + "\n"
+kinds = [(kind, len(list(group))) for kind, group in itertools.groupby(b[4] for b in BASELINES)]                     # neighbours of one kind share a heading
+HEADINGS = {"linear": "linear", "Mamba": "based on Mamba", "other": "other"}
+head = " & & & " + " & ".join(f"\\multicolumn{{{2 * n}}}{{c}}{{\\emph{{{HEADINGS[kind]}}}}}" for kind, n in kinds) + r" \\" + "\n"
+at = 4
+for _, n in kinds:
+    head += f"\\cmidrule(lr){{{at}-{at + 2 * n - 1}}}"
+    at += 2 * n
+head += "\n & " + " & ".join([f"\\multicolumn{{2}}{{c}}{{{METHOD}}}"] + [f"\\multicolumn{{2}}{{c}}{{{b[0]}}}" for b in BASELINES]) + r" \\" + "\n"
 head += " & " + " & ".join([r"\multicolumn{2}{c}{(ours)}"] + [f"\\multicolumn{{2}}{{c}}{{\\citeyearpar{{{b[1]}}}}}" for b in BASELINES]) + r" \\" + "\n"
 head += "".join(f"\\cmidrule(lr){{{2 * k + 2}-{2 * k + 3}}}" for k in range(len(BASELINES) + 1)) + "\n"
 head += " & " + " & ".join(["MSE & MAE"] * (len(BASELINES) + 1)) + r" \\"
@@ -354,9 +362,8 @@ body.append("ratio & 1 & 1 & " + " & ".join(ratios) + r" \\")
 write("tables/main.tex", table(
     "tab:main", "Test errors with a look-back of 96 steps, averaged over the four horizons (best \\textbf{bold}, second \\underline{underlined}). "
     "\\model{}: one configuration, " + ("three seeds" if all(len(group) > 2 for group in runs.values()) else "up to three seeds") + "; the others are quoted from the "
-    "papers and from \\citet{yue2025olinear}, a dash: not reported. Last row: error divided by that of \\model{}, geometric mean over the sets that both report. "
-    "$^*$~From secondary sources, to be checked.",
-    "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.9))
+    "papers (TimeMixer++ from \\citet{yue2025olinear}, CMamba on Exchange and Solar from \\citet{an2026dema}), a dash: not reported. Last row: error divided by that of \\model{}, geometric mean over the sets that both report.",
+    "@{}l" + "cc" * (len(BASELINES) + 1) + "@{}", head, "\n".join(body), wide=True, size="footnotesize", sep=2.2))
 
 
 def signed_rank(values):
@@ -380,7 +387,8 @@ def percent(a, b=1):
 
 
 say("main.count", WORDS[len(NAMES)])
-for short, name in (("ol", "OLinear"), ("vl", "vLinear"), ("tf", "TimeFilter"), ("sm", "S-Mamba"), ("tp", "TimePro")):
+SHORT = (("ol", "OLinear"), ("vl", "vLinear"), ("dm", "DeMa"), ("cm", "CMamba"), ("tp", "TimePro"), ("sm", "S-Mamba"), ("tf", "TimeFilter"))
+for short, name in SHORT:
     a, b = compare(name, "mse"), compare(name, "mae")
     say(f"main.{short}.count", WORDS[a[1]])
     say(f"main.{short}.mse.better", WORDS[a[0]])
@@ -390,13 +398,16 @@ for short, name in (("ol", "OLinear"), ("vl", "vLinear"), ("tf", "TimeFilter"), 
         say(f"main.{short}.{m}.change", v and percent(v))
         say(f"main.{short}.{m}.words", v and f"{abs(100 * (v - 1)):.1f}\\% " + ("higher" if v > 1 else "lower"))
         say(f"main.{short}.{m}.size", v and abs(100 * (v - 1)), 1)
-for short, name in (("ol", "OLinear"), ("sm", "S-Mamba")):
+for short, name in SHORT[:4] + SHORT[5:6]:
     for m in ("mse", "mae"):
         say(f"main.{short}.{m}.p", signed_rank([math.log(own[d, m] / quoted[name, d, m]) for d in done if quoted.get((name, d, m))]), 2)
 say("main.wins", V["main.ol.mse.change"] if PEND in V["main.ol.mse.change"] else f"MSE {V['main.ol.mse.change']}, MAE {V['main.ol.mae.change']} on average")
 order = sorted(done, key=lambda d: own[d, "mse"] / quoted["OLinear", d, "mse"])       # from the largest gain to the largest loss
 for short, d in (("best", order[:1]), ("worst", order[-1:])):
-    say("main." + short, f"{d[0]} ({percent(own[d[0], 'mse'], quoted['OLinear', d[0], 'mse'])})" if len(done) == len(NAMES) else None)
+    say("main." + short, f"{percent(own[d[0], 'mse'], quoted['OLinear', d[0], 'mse'])} on {d[0]}" if len(done) == len(NAMES) else None)
+versus_dema = sorted((d for d in done if ("DeMa", d, "mse") in quoted), key=lambda d: own[d, "mse"] / quoted["DeMa", d, "mse"])
+for short, d in (("best", versus_dema[0]), ("worst", versus_dema[-1])):
+    say("main.dm." + short, f"{percent(own[d, 'mse'], quoted['DeMa', d, 'mse'])} on {d}")
 size = {d: runs[(d, horizons(d)[0])][0]["params"] for d in NAMES if 0 in runs[(d, horizons(d)[0])]}
 say("size.ett", f"{max(size[d] for d in size if d.startswith('ETT')) / 1000:.0f}\\,000" if any(d.startswith("ETT") for d in size) else None)
 say("size.max", f"{max(size.values()) / 1e6:.1f} million" if size else None)
@@ -461,7 +472,6 @@ belief = {d: statistics.mean(statistics.mean(r["belief"] for r in runs[d, h].val
 for d in NAMES:
     say(f"belief.{d}", None if belief[d] is None else 100 * belief[d])
 ranking = [] if None in belief.values() else sorted(NAMES, key=lambda d: -belief[d])
-listed = lambda some: ", ".join(some[:-1]) + " and " * (len(some) > 1) + "".join(some[-1:])           # a, b and c
 for key, some in (("top", ranking[:3]), ("bottom", ranking[:-4:-1])):       # the three sets that rely most (least) on the carried state
     say(f"belief.{key}", listed([f"{d} ({100 * belief[d]:.0f}\\%)" for d in some]) if some else None)
 

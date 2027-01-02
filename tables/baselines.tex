@@ -1,6 +1,6 @@
 % written by tables/src/make_tables.py, do not edit
 \begin{table}[!htb]
-\caption{The baselines trained for this section and in the literature: test errors, average over the four horizons. The published errors of iTransformer, PatchTST and DLinear are quoted from \citet{wang2025smamba}, those of TimeMixer from \citet{wu2025millgnn}. All other tables and figures of this section use DLinear with normalized windows.}
+\caption{The baselines trained for this section and in the literature: test errors, average over the four horizons. The published errors of iTransformer and PatchTST are quoted from \citet{wang2025smamba}, those of TimeMixer from \citet{wu2025millgnn}.}
 \label{tab:baselines}
 \begin{center}
 \begin{small}
@@ -13,11 +13,10 @@
 \midrule
 OLinear \citep{yue2025olinear} & 0.375 & 0.378 & 0.374 & 0.377 & 0.271 & 0.314 & 0.270 & 0.313 \\
 S-Mamba \citep{wang2025smamba} & 0.402 & 0.408 & 0.398 & 0.405 & 0.293 & 0.334 & 0.288 & 0.332 \\
+CMamba \citep{zeng2024cmamba} & 0.385 & 0.384 & 0.376 & 0.379 & 0.275 & 0.317 & 0.273 & 0.316 \\
 iTransformer \citep{liu2024itransformer} & 0.407 & 0.412 & 0.407 & 0.410 & 0.294 & 0.336 & 0.288 & 0.332 \\
 TimeMixer \citep{wang2024timemixer} & 0.385 & 0.400 & 0.381 & 0.395 & 0.278 & 0.322 & 0.275 & 0.323 \\
 PatchTST \citep{nie2023patchtst} & 0.383 & 0.395 & 0.387 & 0.400 & 0.284 & 0.328 & 0.281 & 0.326 \\
-DLinear \citep{zeng2023dlinear} & 0.404 & 0.408 & 0.403 & 0.407 & 0.339 & 0.391 & 0.350 & 0.401 \\
-DLinear, normalized windows & 0.413 & 0.407 & -- & -- & 0.286 & 0.327 & -- & -- \\
 \bottomrule
 \end{tabular}
 \end{small}

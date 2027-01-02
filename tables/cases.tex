@@ -10,26 +10,25 @@
  & & \multicolumn{2}{c}{all windows} & lowest & \multicolumn{3}{c}{MSE of the window} \\
 series & model & MSE & MAE & error & typical & gains & loses \\
 \midrule
-ETTm2, oil temperature & \model{} & \best{0.066} & \best{0.183} & 47 & 0.013 & 0.009 & 0.067 \\
- & OLinear & \second{0.070} & \second{0.191} & 14 & 0.031 & 0.026 & 0.032 \\
- & S-Mamba & 0.077 & 0.205 & 11 & 0.034 & 0.024 & 0.036 \\
- & iTransformer & 0.085 & 0.217 & 13 & 0.062 & 0.076 & 0.031 \\
- & DLinear & 0.094 & 0.231 & 15 & 0.204 & 0.150 & 0.026 \\\addlinespace[3pt]
-ETTm1, high useful load & \model{} & \best{0.576} & \best{0.465} & 35 & 0.422 & 0.184 & 0.346 \\
- & OLinear & \second{0.589} & \best{0.465} & 20 & 0.339 & 0.300 & 0.200 \\
- & S-Mamba & 0.621 & \second{0.508} & 11 & 0.392 & 0.610 & 0.444 \\
- & iTransformer & 0.624 & 0.516 & 15 & 0.321 & 0.401 & 0.279 \\
- & DLinear & 0.690 & 0.556 & 19 & 0.290 & 0.525 & 0.232 \\\addlinespace[3pt]
+ETTm2, oil temperature & \model{} & \best{0.065} & \best{0.182} & 42 & 0.130 & 0.018 & 0.069 \\
+ & OLinear & \second{0.069} & \second{0.190} & 15 & 0.039 & 0.010 & 0.031 \\
+ & S-Mamba & 0.077 & 0.204 & 11 & 0.066 & 0.171 & 0.023 \\
+ & CMamba & 0.073 & 0.193 & 14 & 0.054 & 0.047 & 0.041 \\
+ & iTransformer & 0.085 & 0.217 & 17 & 0.006 & 0.146 & 0.027 \\\addlinespace[3pt]
+ETTm1, high useful load & \model{} & \best{0.576} & \second{0.466} & 34 & 0.320 & 0.144 & 0.496 \\
+ & OLinear & \second{0.590} & \best{0.465} & 21 & 0.211 & 0.175 & 0.404 \\
+ & S-Mamba & 0.619 & 0.507 & 13 & 0.627 & 0.479 & 0.427 \\
+ & CMamba & 0.617 & 0.486 & 16 & 0.195 & 0.268 & 0.469 \\
+ & iTransformer & 0.622 & 0.514 & 16 & 0.461 & 0.311 & 0.268 \\\addlinespace[3pt]
 ECL, client 321 & \model{} & \best{0.197} & \best{0.310} & 30 & 0.188 & 0.053 & 0.228 \\
  & OLinear & \second{0.207} & \second{0.326} & 29 & 0.155 & 0.071 & 0.324 \\
  & S-Mamba & 0.234 & 0.342 & 14 & 0.213 & 0.127 & 0.139 \\
- & iTransformer & 0.253 & 0.352 & 20 & 0.182 & 0.444 & 0.181 \\
- & DLinear & 0.415 & 0.457 & 7 & 0.135 & 0.391 & 0.126 \\\addlinespace[3pt]
-Exchange, last currency & \model{} & \best{0.066} & \best{0.194} & 25 & 0.043 & 0.020 & 0.051 \\
- & OLinear & 0.068 & 0.197 & 16 & 0.030 & 0.026 & 0.041 \\
- & S-Mamba & 0.070 & 0.203 & 10 & 0.030 & 0.037 & 0.037 \\
- & iTransformer & \second{0.067} & 0.196 & 35 & 0.044 & 0.040 & 0.023 \\
- & DLinear & \best{0.066} & \second{0.195} & 15 & 0.051 & 0.031 & 0.047 \\
+ & iTransformer & 0.253 & 0.352 & 20 & 0.182 & 0.444 & 0.181 \\\addlinespace[3pt]
+Exchange, last currency & \model{} & \best{0.066} & \best{0.194} & 29 & 0.036 & 0.027 & 0.053 \\
+ & OLinear & 0.069 & 0.198 & 10 & 0.036 & 0.040 & 0.044 \\
+ & S-Mamba & 0.070 & 0.203 & 8 & 0.038 & 0.051 & 0.036 \\
+ & CMamba & 0.071 & 0.200 & 17 & 0.044 & 0.047 & 0.037 \\
+ & iTransformer & \second{0.068} & \second{0.197} & 35 & 0.043 & 0.050 & 0.022 \\
 \bottomrule
 \end{tabular}
 \end{small}

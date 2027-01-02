@@ -7,13 +7,15 @@ import os
 import statistics
 
 from baselines import BASELINES
-from common import FULL, METHOD, OURS, PEND, ROOT, WORDS, V, horizons, index, load, mean, missing, num, on_gpu, ranked, read, say, shown, signed, table, write
+from common import (CPU, FULL, METHOD, OURS, PEND, ROOT, WORDS, V, from_cpu, horizons, index, listed, load, mean, merged, missing, num, on_gpu, ranked, read, say, shown, signed, table,
+                    write)
 
-MODELS = {FULL: None, "OLinear": "yue2025olinear", "S-Mamba": "wang2025smamba", "iTransformer": "liu2024itransformer", "TimeMixer": "wang2024timemixer", "PatchTST": "nie2023patchtst",
-          "DLinear": "zeng2023dlinear"}
-ORIGINAL = "DLinear-raw"                                                 # DLinear as published; as a baseline it gets normalized windows here
+MODELS = {FULL: None, "OLinear": "yue2025olinear", "S-Mamba": "wang2025smamba", "CMamba": "zeng2024cmamba", "iTransformer": "liu2024itransformer", "TimeMixer": "wang2024timemixer",
+          "PatchTST": "nie2023patchtst"}
+RIVALS = [k for k in MODELS if k != FULL]                                # the baselines trained here
 own = index([r for r in load("benchmark") if r["model"] == FULL], "data", "pred_len")
-trained = index(load("baselines"), "model", "data", "pred_len")
+trained = index(merged("baselines"), "model", "data", "pred_len")
+ON_CPU = [k for k in RIVALS if from_cpu(runs for (name, _, _), runs in trained.items() if name == k)]                  # those of which a run still comes from a CPU
 
 
 def geometric(values):
@@ -37,48 +39,51 @@ def source(name, body):
 
 
 # ------------------------------------------------------------------------------------------------ the baselines trained here and in their papers
-# Averages over the horizons 96, 192, 336 and 720 with a look-back of 96 steps (MSE, MAE), ETTm1 and ETTm2.  OLinear and S-Mamba: baselines.py.  iTransformer, PatchTST and DLinear: read
-# off table 3 of the paper of S-Mamba (arXiv 2403.11144).  TimeMixer: read off table 2 of the paper of MillGNN (arXiv 2509.03852), which quotes the paper of TimeMixer.
-# The published errors of DLinear are those of the original.
+# Averages over the horizons 96, 192, 336 and 720 with a look-back of 96 steps (MSE, MAE), ETTm1 and ETTm2.  OLinear, S-Mamba and CMamba: baselines.py.  iTransformer and PatchTST: table 3
+# of the paper of S-Mamba (arXiv 2403.11144).  TimeMixer: table 2 of the paper of MillGNN (arXiv 2509.03852), which quotes the paper of TimeMixer.
 quoted = {name: sets for name, _, _, _, _, sets in BASELINES}
-PUBLISHED = {**{k: (quoted[k]["ETTm1"], quoted[k]["ETTm2"]) for k in ("OLinear", "S-Mamba")}, "iTransformer": ((.407, .410), (.288, .332)), "TimeMixer": ((.381, .395), (.275, .323)),
-             "PatchTST": ((.387, .400), (.281, .326)), ORIGINAL: ((.403, .407), (.350, .401)), "DLinear": ((), ())}
+PUBLISHED = {**{k: (quoted[k]["ETTm1"], quoted[k]["ETTm2"]) for k in ("OLinear", "S-Mamba", "CMamba")}, "iTransformer": ((.407, .410), (.288, .332)), "TimeMixer": ((.381, .395), (.275, .323)),
+             "PatchTST": ((.387, .400), (.281, .326))}
 body, apart = [], []
 for k, sets in PUBLISHED.items():
     cells = []
     for d, known in zip(("ETTm1", "ETTm2"), sets):
         here = [None if None in v else statistics.mean(v) for v in ([mean(trained[k, d, h], m) for h in horizons(d)] for m in ("mse", "mae"))]
-        cells += [num(v) for v in here] + ([num(v) for v in known] or ["--"] * 2)
+        cells += [num(v) for v in here] + [num(v) for v in known]
         apart += [ratio(a, b) for a, b in zip(here, known)]
         missing += [f"baseline {k} {d}"] if None in here else []
-    body.append((label("DLinear", cite=True) if k == ORIGINAL else "DLinear, normalized windows" if k == "DLinear" else label(k, cite=True)) + " & " + " & ".join(cells) + r" \\")
-RIVALS = [k for k in (*MODELS, ORIGINAL) if k != FULL]                    # at 96 steps: the baselines with a lower MSE than this model
-better = {d: [k for k in RIVALS if (mean(trained[k, d, 96], "mse") or 0) < mean(own[d, 96], "mse")] for d in ("ETTm1", "ETTm2", "Weather", "Exchange", "ECL")}
+    body.append(label(k, cite=True) + " & " + " & ".join(cells) + r" \\")
+better = {d: [k for k in RIVALS if trained[k, d, 96] and mean(trained[k, d, 96], "mse") < mean(own[d, 96], "mse")] for d in ("ETTm1", "ETTm2", "Weather", "Exchange", "ECL")}      # at 96 steps: the baselines with a lower MSE
 for m in ("mse", "mae"):                                                 # ECL, where OLinear and this model are level: three seeds of this model, one of OLinear
     say(f"base.ECL.own.{m}", mean(own["ECL", 96], m), 4)
     say(f"base.ECL.OLinear.{m}", mean(trained["OLinear", "ECL", 96], m), 4)
-for word, v in (("own", mean(own["Exchange", 96], "mse")), ("PatchTST", mean(trained["PatchTST", "Exchange", 96], "mse")), ("original", mean(trained[ORIGINAL, "Exchange", 96], "mse"))):
+# DLinear as published is not among the baselines, but it is the model with the lowest MSE on Exchange
+for word, v in (("own", mean(own["Exchange", 96], "mse")), ("PatchTST", mean(trained["PatchTST", "Exchange", 96], "mse")), ("DLinear", mean(trained["DLinear-raw", "Exchange", 96], "mse"))):
     say(f"base.Exchange.{word}", v, 3)
-normalized = {}
-for d in ("ETTm1", "ETTm2"):                                             # what the normalization does to the MSE of DLinear
-    v = [mean(trained[k, d, h], "mse") for k in ("DLinear", ORIGINAL) for h in horizons(d)]
-    normalized[d] = None if None in v else sum(v[:4]) / sum(v[4:])
-    say(f"base.normalized.{d}", None if normalized[d] is None else 100 * abs(normalized[d] - 1), 0 if d == "ETTm2" else 1)
+apart = [v for v in apart if v is not None]
 for word, pick in (("least", min), ("most", max)):
-    say(f"base.{word}", None if None in apart else 100 * (pick(apart) - 1), 1)
+    say(f"base.{word}", 100 * (pick(apart) - 1), 1)
 say("base.mean", geometric(apart), 1)
-# The same for 96 steps on the other sets.  S-Mamba, iTransformer, PatchTST and DLinear: table 4 of the paper of S-Mamba; TimeMixer: table 2 of the paper of MillGNN
-SHORTEST = {"Weather": {"S-Mamba": (.165, .210), "iTransformer": (.174, .214), "PatchTST": (.177, .218), ORIGINAL: (.196, .255), "TimeMixer": (.163, .209)},
-            "Exchange": {"S-Mamba": (.086, .207), "iTransformer": (.086, .206), "PatchTST": (.088, .205), ORIGINAL: (.088, .218)},
-            "ECL": {"S-Mamba": (.139, .235), "iTransformer": (.148, .240), ORIGINAL: (.197, .282)}}
+# The same for 96 steps on the other sets.  S-Mamba, iTransformer and PatchTST: table 4 of the paper of S-Mamba; CMamba: table 11 of its paper, which has no Exchange; TimeMixer: table 2 of
+# the paper of MillGNN
+SHORTEST = {"Weather": {"S-Mamba": (.165, .210), "CMamba": (.150, .187), "iTransformer": (.174, .214), "PatchTST": (.177, .218), "TimeMixer": (.163, .209)},
+            "Exchange": {"S-Mamba": (.086, .207), "iTransformer": (.086, .206), "PatchTST": (.088, .205)},
+            "ECL": {"S-Mamba": (.139, .235), "CMamba": (.141, .231), "iTransformer": (.148, .240)}}
 for words, sets in (("small", ("Weather", "Exchange")), ("ECL", ("ECL",))):
     apart = {(k, d, m): ratio(mean(trained[k, d, 96], m), known[i]) for d in sets for k, known in SHORTEST[d].items() for i, m in enumerate(("mse", "mae"))}
     missing += [f"baseline {k} {d}:96" for (k, d, m), v in apart.items() if v is None and m == "mse"]
+    apart = [v for v in apart.values() if v is not None]
     for word, pick in (("least", min), ("most", max)):
-        say(f"base.{words}.{word}", None if None in apart.values() else 100 * (pick(apart.values()) - 1), 1)
-    say(f"base.{words}.mean", geometric(apart.values()), 1)
+        say(f"base.{words}.{word}", 100 * (pick(apart) - 1), 1)
+    say(f"base.{words}.mean", geometric(apart), 1)
+check = {"own" if r["script"].startswith("scripts/") else "theirs": r for r in load("cmamba_check")}                        # CMamba on ETTm1, one seed: the script of our repository and that of its authors
+for who in ("own", "theirs"):
+    for m in ("mse", "mae"):
+        say(f"base.check.{who}.{m}", check[who][m] if who in check else None, 3)
+ABSENT = [f"{k} on {d}" for k in RIVALS for d in better if not trained[k, d, 96]]                                       # trained nowhere yet
+say("base.host", r" on the GPU that also trained \model{}" + (", " + listed(ON_CPU) + " on a CPU" if ON_CPU else "") + (" (still missing: " + listed(ABSENT) + ")" if ABSENT else ""))
 write("tables/baselines.tex", table(
-    "tab:baselines", "The baselines trained for this section and in the literature: test errors, average over the four horizons. The published errors of iTransformer, PatchTST and DLinear are quoted from \\citet{wang2025smamba}, those of TimeMixer from \\citet{wu2025millgnn}. All other tables and figures of this section use DLinear with normalized windows.", "@{}l cc cc cc cc@{}",
+    "tab:baselines", "The baselines trained for this section and in the literature: test errors, average over the four horizons. The published errors of iTransformer and PatchTST are quoted from \\citet{wang2025smamba}, those of TimeMixer from \\citet{wu2025millgnn}.", "@{}l cc cc cc cc@{}",
     r" & \multicolumn{4}{c}{ETTm1} & \multicolumn{4}{c}{ETTm2} \\" + "\n" + r" & \multicolumn{2}{c}{here} & \multicolumn{2}{c}{published} & \multicolumn{2}{c}{here} & \multicolumn{2}{c}{published} \\" + "\n"
     + " & MSE & MAE" * 4 + r" \\", "\n".join(body), place="!htb", size="small", sep=5))
 
@@ -115,41 +120,55 @@ def updates(model, data, h=96):
     return UPDATES if model == FULL else mean(trained[model, data, h], "steps", (0,))
 
 
+def total(model, data):
+    """minutes: updates x time of a step with 16 windows"""
+    return updates(model, data) * speed(model, data, "train_ms") / 6e4
+
+
 body = []
-NONLINEAR = [k for k in MODELS if k not in (FULL, "DLinear")]
+TIMED = [k for k in RIVALS if all(passes[k, d] for d in EFFICIENCY)]     # the baselines whose cost was measured on the GPU
+UNTIMED = [k for k in RIVALS if k not in TIMED]
+missing += [f"efficiency {k}" for k in UNTIMED]
 for d in EFFICIENCY:
     n = (passes[FULL, d] or [dict(n_vars=0)])[0]["n_vars"]
     best = {m: [accuracy(k, d, 96, m) for k in MODELS] for m in ("mse", "mae")}
     for k in MODELS:
         done = updates(k, d)
-        body.append(" & ".join([f"{d}, {n} variables" if k == FULL else "", label(k), size(speed(k, d, "params")), time(speed(k, d, "train_ms")), num(speed(k, d, "train_mb"), 0), time(speed(k, d, "forecast_ms")),
+        body.append(" & ".join([f"{d}, {n} variables" if k == FULL else "", label(k), size(speed(k, d, "params") or mean(trained[k, d, 96], "params", (0,))), time(speed(k, d, "train_ms")), num(speed(k, d, "train_mb"), 0), time(speed(k, d, "forecast_ms")),
                                 num(speed(k, d, "forecast_mb"), 0), PEND if done is None else f"{done:,.0f}".replace(",", "\\,"), *(ranked(accuracy(k, d, 96, m), best[m]) for m in ("mse", "mae"))]) + r" \\")
         for key in ("train_ms", "forecast_ms", "train_mb", "forecast_mb", "closed_s", "closed_mb"):
             v = speed(k, d, key)
             if v is not None:
                 say(f"eff.{key}.{k}.{d}", v, 0 if v >= 20 else 1)
-        total = None if None in (done, speed(k, d, "train_ms")) else done * speed(k, d, "train_ms") / 6e4
-        say(f"eff.total.{k}.{d}", total, 0 if total is not None and total >= 10 else 1)                # minutes: updates x time of a step with 16 windows
+        if speed(k, d, "train_ms"):
+            say(f"eff.total.{k}.{d}", total(k, d), 0 if total(k, d) >= 10 else 1)
     body[-1] += r"\addlinespace[3pt]" if d != EFFICIENCY[-1] else ""
-    for k in NONLINEAR:
+    for k in TIMED:
         for key in ("train_ms", "forecast_ms", "params"):
             say(f"eff.times.{key}.{k}.{d}", ratio(speed(k, d, key), speed(FULL, d, key)), 1)
     for key, digits in (("train_ms", 0), ("forecast_ms", 0), ("train_mb", 0)):
-        others = [speed(k, d, key) for k in NONLINEAR]                   # the models that are not linear, without this one
+        others = [speed(k, d, key) for k in TIMED]
         for word, pick in (("least", min), ("most", max)):
             say(f"eff.others.{key}.{word}.{d}", None if None in others else pick(others), digits)
-    counts = [updates(k, d) for k in NONLINEAR]
+    counts = [updates(k, d) for k in TIMED]
     for word, pick in (("least", min), ("most", max)):
         say(f"eff.updates.{word}.{d}", None if None in counts else f"{pick(counts):,.0f}".replace(",", "\\,"))
+    slow = [k for k in TIMED if all(speed(k, d, key) > speed(FULL, d, key) for key in ("train_ms", "forecast_ms"))]
+    say(f"eff.slower.{d}", listed(slow) or "none")
+    say(f"eff.faster.{d}", listed(k for k in TIMED if k not in slow) or "none")
+    say(f"eff.totals.{d}", listed(f"{V[f'eff.total.{k}.{d}']} for {k}" for k in sorted(TIMED, key=lambda k: total(k, d))))
 say("eff.updates.own", f"{UPDATES:,}".replace(",", "\\,"))
 GPU = sorted({r["gpu"] for v in passes.values() for r in v if r.get("gpu")})
 say("eff.gpu", GPU[0] if len(GPU) == 1 else None)
-COUNT = min(len(passes[k, d]) for k in MODELS for d in EFFICIENCY)
+COUNT = min(len(passes[k, d]) for k in (FULL, *TIMED) for d in EFFICIENCY)
 say("eff.passes", WORDS[COUNT])
-say("eff.vary", 100 * (max(max(r[key] for r in passes[k, d]) / min(r[key] for r in passes[k, d]) for k in MODELS for d in EFFICIENCY for key in ("train_ms", "forecast_ms")) - 1) if COUNT else None)
+say("eff.vary", 100 * (max(max(r[key] for r in passes[k, d]) / min(r[key] for r in passes[k, d]) for k in (FULL, *TIMED) for d in EFFICIENCY for key in ("train_ms", "forecast_ms")) - 1) if COUNT else None)
+say("eff.who", f"{WORDS[len(RIVALS)]} baselines" + (" on the same GPU" if not UNTIMED else f", {WORDS[len(TIMED)]} of them on the same GPU"))
+say("eff.gap", "" if not UNTIMED else f" The cost of {listed(UNTIMED)} on the GPU is still to be measured, so {'it is' if len(UNTIMED) == 1 else 'they are'} missing in what follows.")
 write("tables/efficiency.tex", table(
     "tab:efficiency", "Size, speed and errors on one " + V["eff.gpu"] + " GPU, look-back and horizon of 96 steps. Step: one training step with 16 windows; forecast: 16 windows; median of 100 steps and of " + V["eff.passes"] + " passes. Memory: peak of the tensors on "
-    "the GPU, with parameters, gradients and the state of the optimizer. Updates: steps until the end of the training of that model with its own batch size. Errors: \\model{} three seeds, the others one.",
+    "the GPU, with parameters, gradients and the state of the optimizer. Updates: steps until the end of the training of that model with its own batch size. Errors: \\model{} three seeds, the others one."
+    + (f" A grey dash: still to be run on the GPU ({listed(UNTIMED)})." if UNTIMED else ""),
     "@{}llr rr rr r cc@{}", r" & & & \multicolumn{2}{c}{training step} & \multicolumn{2}{c}{forecast} & & & \\" + "\n" + r" & model & parameters & ms & MiB & ms & MiB & updates & MSE & MAE \\", "\n".join(body),
     place="!htb", size="small", sep=5))
 
@@ -169,6 +188,16 @@ for k in MODELS:
         say(f"scale.power.{k}", math.log(grown[k, 862]["train_ms"] / grown[k, 100]["train_ms"]) / math.log(8.62), 1)
         say(f"scale.ms.{k}", grown[k, 862]["train_ms"])
         say(f"scale.gb.{k}", grown[k, 862]["train_mb"] / 1024, 1)
+        say(f"scale.named.{k}", f"{k} ({V[f'scale.ms.{k}']})")
+GROWN = [k for k in RIVALS if (k, 862) in grown]
+for word, chosen in (("faster", [k for k in GROWN if grown[k, 862]["train_ms"] < grown[FULL, 862]["train_ms"]]), ("slower", [k for k in GROWN if grown[k, 862]["train_ms"] > grown[FULL, 862]["train_ms"]])):
+    say(f"scale.{word}", listed(V[f"scale.named.{k}"] for k in sorted(chosen, key=lambda k: grown[k, 862]["train_ms"])) or "none")
+also = [k for k in GROWN if grown[k, 862]["train_ms"] > grown[FULL, 862]["train_ms"] and k not in V["eff.slower.ECL"]]
+say("scale.also", (", with 862 variables also " + listed(also)) if also else "")                        # slower than this model with 862 variables, but not on ECL
+powers = sorted((math.log(grown[k, 862]["train_ms"] / grown[k, 100]["train_ms"]) / math.log(8.62), k) for k in GROWN)
+for word, at in (("least", 0), ("next", 1), ("most", -1)):
+    say(f"scale.power.{word}", powers[at][0] if powers else None, 1)
+say("scale.power.who", powers[0][1] if powers else None)
 SOME = [n for n in COUNTS if n <= 400]                                   # up to here the time of this model is the same
 for key, short in (("train_ms", "train"), ("forecast_ms", "forecast")):
     v = [grown[FULL, n][key] for n in SOME if (FULL, n) in grown]
@@ -256,7 +285,7 @@ for m in ("mse", "mae"):
     say(f"large.three.{m}", 100 * (sum(none) / sum(full) - 1) if done else None, 1)
     say(f"large.three.{m}.pair", 100 * max(abs(a / b - 1) for a, b in itertools.combinations(full, 2)) if done else None, 1)
 write("tables/onebyone.tex", table(
-    "tab:onebyone", "One change at a time: MSE of the full model, and its change in \\%. ETTh2 to Exchange: average of four horizons; Solar, PEMS08: shortest horizon. Last columns: geometric means. One seed.",
+    "tab:onebyone", "One change at a time: MSE of the full model, its change in \\%. ETTh2 to Exchange: average of four horizons; Solar, PEMS08: shortest horizon. Last columns: geometric means. One seed.",
     "@{}l" + "c" * len(COLUMNS) + "cc@{}", " & " + " & ".join(d for d, _ in COLUMNS) + r" & MSE & MAE \\", "\n".join(body), size="scriptsize", sep=1.25))
 
 body = []                                                                # the same for every horizon, MSE and MAE
@@ -272,11 +301,10 @@ write("tables/everyhorizon.tex", table(
     "".join(f" & \\multicolumn{{4}}{{c}}{{{d}}}" if hs is None else f" & {d}" for d, hs in COLUMNS) + r" \\" + "\n & " + " & ".join(str(h) for _, h in CELLS) + r" \\", "\n".join(body), place="!htb", size="scriptsize", sep=3.2))
 
 # ------------------------------------------------------------------------------------------------ robustness
-robust = index(load("robustness"), "model", "data", "pred_len", "kind", "level")
+robust = index(merged("robustness"), "model", "data", "pred_len", "kind", "level")
 HURT = [("noise", (0.1, 0.2, 0.3, 0.5)), ("missing", (0.1, 0.3, 0.5)), ("spikes", (0.01, 0.02, 0.05))]
 LEVELS = [("clean", 0.0), *((k, v) for k, levels in HURT for v in levels)]
 ROBUST = {"ETTm1": horizons("ETTm1"), "ETTm2": horizons("ETTm2"), "Weather": (96,)}
-EVERY = (*MODELS, ORIGINAL)
 
 
 def hurt(k, d, kind, level, m):
@@ -304,14 +332,13 @@ for d in ROBUST:
             for m in ("mse", "mae"):
                 v = ratio(hurt(k, d, kind, level, m), hurt(k, d, "clean", 0.0, m))
                 say(f"rob.{k}.{d}.{kind}.{level}.{m}", None if v is None else 100 * (v - 1), 0 if v is not None and v > 1.2 else 1)
-strong = [ratio(hurt(k, "Weather", "noise", 0.5, "mse"), hurt(k, "Weather", "clean", 0.0, "mse")) for k in MODELS if k != FULL]
+strong = [ratio(hurt(k, "Weather", "noise", 0.5, "mse"), hurt(k, "Weather", "clean", 0.0, "mse")) for k in RIVALS]
 for word, pick in (("least", min), ("most", max)):                       # of the baselines
     say(f"rob.Weather.{word}", None if None in strong else 100 * (pick(strong) - 1))
 hit = [V[f"rob.{k}.Weather.spikes.0.05.mse"] for k in MODELS if k not in (FULL, "OLinear")]
 for word, pick in (("least", min), ("most", max)):                       # spikes on Weather: the baselines without OLinear
     say(f"rob.Weather.spikes.{word}", None if PEND in hit else pick(map(float, hit)))
-by_variable = load("robustness_variates")
-variates = [r for r in by_variable if r["data"] == "Weather"]
+variates = [r for r in merged("robustness_variates") if r["data"] == "Weather"]
 each = index([r for r in variates if "same" not in r], "model", "kind")
 for k in (FULL, "OLinear"):
     known = 0 in each[k, "clean"] and 0 in each[k, "noise"]
@@ -330,7 +357,7 @@ for d in ROBUST:
     say(f"rob.gain.{d}", statistics.mean(whole) / 0.25 if whole else None, 2)
     if d == "Weather":
         say("rob.gain.pressure", whole[0] / 0.25 if whole else None)
-behind = {(d, h, *level, m, k): ratio(mean(robust[(FULL, d, h, *level)], m), mean(robust[(k, d, h, *level)], m)) for d in ("ETTm1", "ETTm2") for h in ROBUST[d] for level in LEVELS for m in ("mse", "mae") for k in EVERY if k != FULL}
+behind = {(d, h, *level, m, k): ratio(mean(robust[(FULL, d, h, *level)], m), mean(robust[(k, d, h, *level)], m)) for d in ("ETTm1", "ETTm2") for h in ROBUST[d] for level in LEVELS for m in ("mse", "mae") for k in RIVALS}
 say("rob.behind", None if None in behind.values() else 100 * (max(behind.values()) - 1), 1)                                                # single horizons: where a baseline is better
 gone = {k: [ratio(hurt(k, d, "missing", 0.5, "mse"), hurt(k, d, "clean", 0.0, "mse")) for d in ROBUST] for k in MODELS}
 say("rob.gone.own", None if None in gone[FULL] else 100 * (max(gone[FULL]) - 1), 1)                    # half of the values missing: largest rise on the three sets
@@ -459,7 +486,7 @@ def tags(ends, x, gap, width):
 
 
 SHORT = dict(lr="learning rate", channels="channels", state="state size", layers="layers", leaders="leaders", mirrored="mirroring")
-BUBBLE = {FULL: "orange", "OLinear": "blue", "S-Mamba": "violet", "iTransformer": "aqua", "TimeMixer": "magenta", "PatchTST": "green", "DLinear": "soft"}
+BUBBLE = {FULL: "orange", "OLinear": "blue", "S-Mamba": "violet", "CMamba": "brown", "iTransformer": "aqua", "TimeMixer": "magenta", "PatchTST": "green"}
 AREA = 0.00036                                                           # cm^2 per MiB, in all panels
 
 
@@ -506,7 +533,7 @@ def bubbles():
     """error, time of a training step and memory: one panel for every set, the area of a bubble is the memory"""
     wide, tall, left, right, panels = 4.5, 2.9, math.log10(1.25), math.log10(260), []
     for j, d in enumerate(EFFICIENCY):
-        show = {k: (speed(k, d, "train_ms"), accuracy(k, d, 96, "mse"), speed(k, d, "train_mb")) for k in MODELS}
+        show = {k: (speed(k, d, "train_ms"), accuracy(k, d, 96, "mse"), speed(k, d, "train_mb")) for k in (FULL, *TIMED)}
         if any(None in v for v in show.values()):
             missing.append("figure efficiency")
             return
@@ -566,7 +593,7 @@ def studies():
                    "yticklabel={\\pgfmathprintnumber{\\tick}\\,\\%}]"]
         for k in sorted(MODELS, key=lambda k: (k in STYLE, k == FULL)):
             panels.append(curve(zip(sigma, rise[k]), STYLE.get(k, GREY)))
-        panels += [*tags({k: v[-1] for k, v in rise.items()}, 0.5, top * 0.1, 0.13), r"\end{axis}"]
+        panels += [*tags({k: v[-1] for k, v in rise.items()}, 0.5, top * 0.125, 0.13), r"\end{axis}"]
     # (c) hyperparameters: change of the MSE, mean of five sets
     if not any(spread[p, v, "mse"] is None for p, _, values, _ in PARAMETERS for v in values):
         most = max(abs(spread[p, v, "mse"]) for p, _, values, _ in PARAMETERS for v in values)
@@ -587,8 +614,8 @@ def lookback():
     """windows of different lengths at a horizon of 96 steps: one panel for every set, the lengths evenly spaced, and a table with all numbers.  Only if results/lookback.jsonl
     exists; the errors with windows of 96 steps are those of the other studies"""
     lengths, sets, wide, tall, panels, body = (48, 96, 192, 336, 720), ("ETTm1", "Weather", "ECL"), 4.5, 2.9, [], []
-    runs = index([r for name in ("benchmark", "baselines", "lookback") for r in load(name) if r["pred_len"] == 96], "model", "data", "seq_len")
-    marks = {FULL: "*", "OLinear": "square*", "S-Mamba": "triangle*", "iTransformer": "diamond*", "TimeMixer": "pentagon*", "PatchTST": "star", "DLinear": "x"}
+    runs = index([r for r in merged("benchmark", "baselines", "lookback") if r["pred_len"] == 96], "model", "data", "seq_len")
+    marks = {FULL: "*", "OLinear": "square*", "S-Mamba": "triangle*", "CMamba": "x", "iTransformer": "diamond*", "TimeMixer": "pentagon*", "PatchTST": "star"}
     style = {k: f"{BUBBLE[k]}, line width={1.3 if k == FULL else 0.7}pt, mark={marks[k]}, mark size={1.7 if k == FULL else 1.5}pt, mark options={{solid}}" for k in MODELS}
     for j, d in enumerate(sets):
         cell = {(k, n, m): mean(runs[k, d, n], m) for k in MODELS for n in lengths for m in ("mse", "mae")}
@@ -625,9 +652,12 @@ if on_gpu("lookback"):
 # ------------------------------------------------------------------------------------------------ case studies
 CASES = [("ETTm2", "oil temperature"), ("ETTm1", "high useful load"), ("ECL", "client 321"), ("Exchange", "last currency")]
 UNITS = {"ETTm2": "$^\\circ$C", "ETTm1": "", "ECL": "kW", "Exchange": ""}
-SHOWN = (FULL, "OLinear", "S-Mamba", "iTransformer", "DLinear")
-cases = {d: read(f"cases/{d}") for d, _ in CASES}
+SHOWN = (FULL, "OLinear", "S-Mamba", "CMamba", "iTransformer")
+cases = {d: read(f"cases/{d}", lambda c: set(SHOWN) <= set(c["variate_errors"])) for d, _ in CASES}     # the windows depend on the models, so a file without one of them does not count
 cases = {d: c for d, c in cases.items() if c}
+ABSENT = {d: [k for k in SHOWN if k not in c["variate_errors"]] for d, c in cases.items()}               # models that are not trained on a set yet
+missing += [f"case {d} {k}" for d, some in ABSENT.items() for k in some]
+HOME = {d for d in cases if f"cases/{d}" in CPU}                          # the series for which all models were trained on a CPU
 W, H, STEP_X, STEP_Y = 3.17, 1.5, 4.1, 1.95                              # size and distance of the small panels in cm
 
 
@@ -654,7 +684,7 @@ def past(c, before=48):
 
 
 def limits(c, models, before=48):
-    v = [*[y for _, y in past(c, before)], *c["truth"], *[y for k in models for y in c["forecasts"][k]]]
+    v = [*[y for _, y in past(c, before)], *c["truth"], *[y for k in models for y in c["forecasts"].get(k, [])]]
     return min(v), max(v)
 
 
@@ -668,8 +698,9 @@ def grid(kind, models):
         c = cases[d]["windows"][kind]
         low, high = limits(c, models)
         for i, k in enumerate(models):
-            out += small(j, i, low, high, [curve([*past(c), *ahead(c["truth"])], TRUTH), curve(ahead(c["forecasts"][k]), STYLE[FULL] if k == FULL else "blue, line width=0.9pt")], f"{d}, {name}" if i == 0 else "", strong(k) if j == 0 else "",
-                         f"MSE {num(c['mse'][k])}, $r={c['correlation'][k]:.2f}$".replace("=-", "=-"), i == len(models) - 1)
+            there = k in c["forecasts"]
+            out += small(j, i, low, high, [curve([*past(c), *ahead(c["truth"])], TRUTH), *([curve(ahead(c["forecasts"][k]), STYLE[FULL] if k == FULL else "blue, line width=0.9pt")] if there else [])], f"{d}, {name}" if i == 0 else "", strong(k) if j == 0 else "",
+                         f"MSE {num(c['mse'][k])}, $r={c['correlation'][k]:.2f}$" if there else "still to be run", i == len(models) - 1)
     return out
 
 
@@ -743,17 +774,21 @@ if len(cases) == len(CASES):
                 say(f"case.{d}.{w}.{k}", c["windows"][w]["mse"][k], 3)
         for k in known:
             say(f"case.{d}.first.{k}", c["lowest_error"][k])
+        next_best = min((k for k in known if k != FULL), key=lambda k: c["variate_errors"][k][0])                 # over all windows
+        say(f"case.{d}.next", next_best)
+        say(f"case.{d}.lead", 100 * (c["variate_errors"][next_best][0] / c["variate_errors"][FULL][0] - 1), 1)
     write("tables/cases.tex", table(
         "tab:cases", "The four series of the case study: errors over all test windows, share of the windows in which a model has the lowest MSE of all models (in \\%), and MSE of the three windows that are shown.", "@{}ll cc r ccc@{}",
         r" & & \multicolumn{2}{c}{all windows} & lowest & \multicolumn{3}{c}{MSE of the window} \\" + "\n" + r"series & model & MSE & MAE & error & typical & gains & loses \\", "\n".join(body), place="!htb", size="small", sep=6))
 else:
     missing.append("case studies")
-currency = {k: cases["Exchange"]["variate_errors"][k][0] for k in (FULL, "DLinear")} if "Exchange" in cases else {}                          # MSE of the last currency
-currency.update({ORIGINAL: r["mse"][7] for r in by_variable if (r["model"], r["data"], r["kind"]) == (ORIGINAL, "Exchange", "clean")})
-for word, k in (("DLinear", "DLinear"), ("original", ORIGINAL)):
-    say(f"case.Exchange.{word}", 100 * abs(currency[k] / currency[FULL] - 1) if len(currency) == 3 else None, 1)
-
-DEEP = [k for k in MODELS if k not in (FULL, "DLinear")]
+if cases:
+    say("case.host", "" if not HOME else " All models of this study were trained on a CPU." if len(HOME) == len(cases) else f" The models for {listed(d for d, _ in CASES if d in HOME)} were trained on a CPU.")
+    gaps = listed(f"{k} on {d}" for d, some in ABSENT.items() for k in some)
+    guests = {d: [k for k in cases[d]["variate_errors"] if k not in SHOWN] for d, some in ABSENT.items() if some}      # an older list of models: the windows were picked with them
+    say("case.gap", (f" Still to be run: {gaps}." if gaps else "") + "".join(
+        f" The windows of {d} were picked with {listed(some)} in its place, which has the lowest error in {sum(cases[d]['lowest_error'][k] for k in some):.0f}\\% of them." for d, some in guests.items() if some))
+typical = lambda d: cases[d]["windows"]["typical"]
 both = lambda k, d: [at[k, d, h, m] for m in ("mse", "mae") for h in horizons(d)]
 CLAIMS = [
     ("ablation: on Weather the carried stream alone is worse than the reset one at every horizon, on ETTm1 it is the other way round",
@@ -774,37 +809,34 @@ CLAIMS = [
      lambda: (lambda v: v == sorted(v) and v[0] > 1)([at["no mirror", "Exchange", h, "mse"] for h in horizons("Exchange")]) and max(at["no mirror", "ETTh2", h, "mse"] for h in horizons("ETTh2")) < 1),
     ("ablation: selected delays and the clock change the errors of the first four sets by less than 1 %", lambda: max(abs(v - 1) for k in ("no delays", "no clock") for d in WHOLE for v in both(k, d)) < 0.01),
     ("baselines: on ECL OLinear and this model are level (both errors within 0.5 %), all others are behind",
-     lambda: all(abs(mean(trained["OLinear", "ECL", 96], m) / mean(own["ECL", 96], m) - 1) < 0.005 and min(mean(trained[k, "ECL", 96], m) for k in RIVALS if k != "OLinear") > 1.05 * mean(own["ECL", 96], m) for m in ("mse", "mae"))),
-    ("cost: with 7 and with 21 variables a training step and a forecast of this model take longer than those of every other model, and a training step needs the least memory of the nonlinear ones",
-     lambda: all(speed(FULL, d, key) > max(speed(k, d, key) for k in MODELS if k != FULL) for d in ("ETTm1", "Weather") for key in ("train_ms", "forecast_ms")) and all(speed(FULL, d, "train_mb") < min(speed(k, d, "train_mb") for k in DEEP) for d in EFFICIENCY)),
-    ("cost: on ECL only TimeMixer and PatchTST are slower than this model, in every pass",
-     lambda: COUNT >= 3 and all({k for k in MODELS if k != FULL and passes[k, "ECL"][i][key] > passes[FULL, "ECL"][i][key]} == {"TimeMixer", "PatchTST"} for i in range(COUNT) for key in ("train_ms", "forecast_ms"))),
-    ("cost: this model needs fewer updates than every other model on all three sets", lambda: all(UPDATES < updates(k, d) for k in MODELS if k != FULL for d in EFFICIENCY)),
-    ("cost: on ECL updates and time of a step together are the least of the nonlinear models, with the closed form about as much as for S-Mamba (within 10 %)",
-     lambda: (lambda t: t(FULL) < min(t(k) for k in DEEP) and abs((t(FULL) + 1e3 * speed(FULL, "ECL", "closed_s")) / t("S-Mamba") - 1) < 0.1)(lambda k: updates(k, "ECL") * speed(k, "ECL", "train_ms"))),
-    ("cost: fewer parameters than OLinear and S-Mamba on all three sets, TimeMixer has the fewest of the nonlinear models",
-     lambda: all(speed(k, d, "params") > speed(FULL, d, "params") for k in ("OLinear", "S-Mamba") for d in EFFICIENCY) and all(speed("TimeMixer", d, "params") < speed(k, d, "params") for k in (FULL, *DEEP) if k != "TimeMixer" for d in EFFICIENCY)),
-    ("baselines: at 96 steps no baseline has a lower MSE than this model on ETTm1, ETTm2 and Weather, on ECL only OLinear, on Exchange PatchTST and the original DLinear",
-     lambda: better == {"ETTm1": [], "ETTm2": [], "Weather": [], "Exchange": ["PatchTST", ORIGINAL], "ECL": ["OLinear"]}),
-    ("baselines: normalized windows lower the MSE of DLinear on ETTm2 and raise it on ETTm1", lambda: normalized["ETTm2"] < 1 < normalized["ETTm1"]),
-    ("cost: DLinear takes less than one third of the time of every other model", lambda: all(speed("DLinear", d, key) < speed(k, d, key) / 3 for k in (FULL, *DEEP) for d in EFFICIENCY for key in ("train_ms", "forecast_ms"))),
-    ("robustness: on ETTm1 and ETTm2 this model has the lowest MSE and MAE at every level, averaged over the horizons, also against the original DLinear; the exceptions are the MSE of ETTm2 on clean windows and with 10 % missing values",
-     lambda: {(d, *level, m) for d in ("ETTm1", "ETTm2") for level in LEVELS for m in ("mse", "mae") if hurt(FULL, d, *level, m) >= min(hurt(k, d, *level, m) for k in EVERY if k != FULL)} == {("ETTm2", "clean", 0.0, "mse"), ("ETTm2", "missing", 0.1, "mse")}),
+     lambda: all(abs(mean(trained["OLinear", "ECL", 96], m) / mean(own["ECL", 96], m) - 1) < 0.005 and min(mean(trained[k, "ECL", 96], m) for k in RIVALS if k != "OLinear" and trained[k, "ECL", 96]) > 1.05 * mean(own["ECL", 96], m) for m in ("mse", "mae"))),
+    ("cost: with 7 and with 21 variables a training step and a forecast of this model take longer than those of every other model, and a training step needs the least memory on all three sets",
+     lambda: all(speed(FULL, d, key) > max(speed(k, d, key) for k in TIMED) for d in ("ETTm1", "Weather") for key in ("train_ms", "forecast_ms")) and all(speed(FULL, d, "train_mb") < min(speed(k, d, "train_mb") for k in TIMED) for d in EFFICIENCY)),
+    ("cost: on ECL there are models that are slower than this one, and they are so in every pass, the others in none; those take less than one half of its time for a step",
+     lambda: COUNT >= 3 and V["eff.slower.ECL"] != "none" and all([k for k in TIMED if passes[k, "ECL"][i][key] > passes[FULL, "ECL"][i][key]] == [k for k in TIMED if k in V["eff.slower.ECL"]] for i in range(COUNT) for key in ("train_ms", "forecast_ms"))
+     and all(speed(k, "ECL", "train_ms") < 0.5 * speed(FULL, "ECL", "train_ms") for k in TIMED if k not in V["eff.slower.ECL"])),
+    ("cost: on ECL this model needs fewer updates than every other model", lambda: all(UPDATES < updates(k, "ECL") for k in TIMED)),
+    ("cost: on ECL updates and time of a step together are the least of all models, with the closed form about as much as for S-Mamba (within 10 %)",
+     lambda: total(FULL, "ECL") < min(total(k, "ECL") for k in TIMED) and abs((total(FULL, "ECL") + speed(FULL, "ECL", "closed_s") / 60) / total("S-Mamba", "ECL") - 1) < 0.1),
+    ("cost: fewer parameters than OLinear and S-Mamba on all three sets, TimeMixer has the fewest of all models",
+     lambda: all(speed(k, d, "params") > speed(FULL, d, "params") for k in ("OLinear", "S-Mamba") for d in EFFICIENCY) and all(speed("TimeMixer", d, "params") < speed(k, d, "params") for k in (FULL, *TIMED) if k != "TimeMixer" for d in EFFICIENCY)),
+    ("baselines: at 96 steps no baseline has a lower MSE than this model on ETTm1, ETTm2 and Weather, on ECL only OLinear, on Exchange only PatchTST; the original DLinear is better than all of them there",
+     lambda: better == {"ETTm1": [], "ETTm2": [], "Weather": [], "Exchange": ["PatchTST"], "ECL": ["OLinear"]} and mean(trained["DLinear-raw", "Exchange", 96], "mse") < min(mean(trained[k, "Exchange", 96], "mse") for k in RIVALS)),
+    ("robustness: on ETTm1 and ETTm2 this model has the lowest MSE and MAE at every level, averaged over the horizons; the exceptions are the MSE of ETTm2 on clean windows and with 10 % missing values",
+     lambda: {(d, *level, m) for d in ("ETTm1", "ETTm2") for level in LEVELS for m in ("mse", "mae") if hurt(FULL, d, *level, m) >= min(hurt(k, d, *level, m) for k in RIVALS)} == {("ETTm2", "clean", 0.0, "mse"), ("ETTm2", "missing", 0.1, "mse")}),
     ("robustness: on clean windows OLinear is level with this model on ETTm2 (both errors within 0.5 %) and at most 2 % behind on ETTm1",
      lambda: (lambda lead: all(abs(v) < 0.5 if d == "ETTm2" else 0 < v < 2 for (d, _), v in lead.items()))(
          {(d, m): 100 * (hurt("OLinear", d, "clean", 0.0, m) / hurt(FULL, d, "clean", 0.0, m) - 1) for d in ("ETTm1", "ETTm2") for m in ("mse", "mae")})),
     ("robustness: on ETTm1 and ETTm2 the lead over OLinear is larger under the strongest noise, with most missing values and under most spikes than on clean windows",
      lambda: all(ratio(hurt(FULL, d, *level, m), hurt("OLinear", d, *level, m)) < ratio(hurt(FULL, d, "clean", 0.0, m), hurt("OLinear", d, "clean", 0.0, m))
                  for d in ("ETTm1", "ETTm2") for level in (("noise", 0.5), ("missing", 0.5), ("spikes", 0.05)) for m in ("mse", "mae"))),
-    ("robustness: at a single horizon only OLinear is ever better, only on ETTm2 from 192 steps on (clean) and at 336 and 720 steps, and not under noise of 0.5 or spikes",
-     lambda: (lambda worse: {k[-1] for k in worse} == {"OLinear"} and {k[:2] for k in worse if k[2] != "clean"} == {("ETTm2", 336), ("ETTm2", 720)} and {k[:2] for k in worse if k[2] == "clean"} <= {("ETTm2", 192), ("ETTm2", 336), ("ETTm2", 720)}
-              and not any(k[2] == "spikes" or k[2:4] == ("noise", 0.5) for k in worse))([k for k, v in behind.items() if v > 1])),
-    ("robustness: on Weather the three models with the lowest error on clean windows are the three that lose most under strong noise", lambda: len({frozenset(sorted(EVERY, key=key)[:3]) for key in (
-        lambda k: hurt(k, "Weather", "clean", 0.0, "mse"), lambda k: -hurt(k, "Weather", "noise", 0.5, "mse") / hurt(k, "Weather", "clean", 0.0, "mse"))}) == 1),
-    ("robustness: on Weather this model is the best up to noise of 0.1 and with missing values, and the last but one at 0.5, before OLinear", lambda: all(hurt(FULL, "Weather", *level, "mse") < min(hurt(k, "Weather", *level, "mse") for k in EVERY if k != FULL)
-        for level in LEVELS if level[0] in ("clean", "missing") or level == ("noise", 0.1)) and sorted(EVERY, key=lambda k: hurt(k, "Weather", "noise", 0.5, "mse"))[-2:] == [FULL, "OLinear"]),
-    ("robustness: the original DLinear loses on Weather as much under spikes as the other baselines, and less than this model under noise and spikes",
-     lambda: float(V["rob.Weather.spikes.least"]) < 100 * (ratio(hurt(ORIGINAL, "Weather", "spikes", 0.05, "mse"), hurt(ORIGINAL, "Weather", "clean", 0.0, "mse")) - 1) < float(V["rob.Weather.spikes.most"])),
+    ("robustness: at a single horizon only OLinear is ever better by more than 0.2 %, only on ETTm2 from 192 steps on (clean) and at 336 and 720 steps, and not under noise of 0.5 or spikes; CMamba is lower by less than 0.2 % on ETTm2 at 720 steps without or with the weakest noise",
+     lambda: (lambda worse: {k[-1] for k in worse} == {"OLinear", "CMamba"} and {k[:2] for k in worse if k[2] != "clean"} == {("ETTm2", 336), ("ETTm2", 720)} and {k[:2] for k in worse if k[2] == "clean"} <= {("ETTm2", 192), ("ETTm2", 336), ("ETTm2", 720)}
+              and not any(k[2] == "spikes" or k[2:4] == ("noise", 0.5) for k in worse) and all(v < 1.002 and k[:2] == ("ETTm2", 720) and k[2:4] in (("clean", 0.0), ("noise", 0.1)) for k, v in worse.items() if k[-1] == "CMamba"))({k: v for k, v in behind.items() if v > 1})),
+    ("robustness: on Weather the three models with the lowest error on clean windows are this one, CMamba and OLinear, and they are the three that lose most under strong noise", lambda: {frozenset(sorted(MODELS, key=key)[:3]) for key in (
+        lambda k: hurt(k, "Weather", "clean", 0.0, "mse"), lambda k: -hurt(k, "Weather", "noise", 0.5, "mse") / hurt(k, "Weather", "clean", 0.0, "mse"))} == {frozenset((FULL, "CMamba", "OLinear"))}),
+    ("robustness: on Weather this model is the best up to noise of 0.1 and with missing values, and the last but one at 0.5, before OLinear", lambda: all(hurt(FULL, "Weather", *level, "mse") < min(hurt(k, "Weather", *level, "mse") for k in RIVALS)
+        for level in LEVELS if level[0] in ("clean", "missing") or level == ("noise", 0.1)) and sorted(MODELS, key=lambda k: hurt(k, "Weather", "noise", 0.5, "mse"))[-2:] == [FULL, "OLinear"]),
     ("robustness: on Weather spikes in 5 % of the values hurt only OLinear more than this model",
      lambda: float(V["rob.Weather.spikes.most"]) < float(V[f"rob.{FULL}.Weather.spikes.0.05.mse"]) < float(V["rob.OLinear.Weather.spikes.0.05.mse"])),
     ("robustness: on Weather the free response passes on more than one half of the noise, the relations more than one quarter", lambda: float(V["rob.share.free response.Weather"]) > 50 and float(V["rob.share.relations.Weather"]) > 25),
@@ -822,23 +854,27 @@ CLAIMS = [
     ("sensitivity: fewer mirrored windows lower both errors of ETTm1, and 100 of them raise both errors of Exchange",
      lambda: all(moved["mirrored", v, "ETTm1", m] < 1 for v in (100, 300) for m in ("mse", "mae")) and all(moved["mirrored", 100, "Exchange", m] > 1 for m in ("mse", "mae"))),
     ("sensitivity: two candidate leaders change no error by more than 1 %", lambda: all(abs(r - 1) < 0.01 for (p, v, d, m), r in moved.items() if p == "leaders")),
-    ("cases: this model has the lowest MSE over all windows of every series", lambda: len(cases) == len(CASES) and all(min(c["variate_errors"], key=lambda k: c["variate_errors"][k][0]) == FULL for c in cases.values())),
-    ("cases: over all windows of the last currency DLinear is behind this model and the original DLinear ahead of it",
-     lambda: currency[ORIGINAL] < currency[FULL] < currency["DLinear"]),
+    ("cases: this model has the lowest MSE over all windows of every series; the next one is OLinear, on Exchange iTransformer; the MAE of OLinear on ETTm1 is level (within 0.5 %)",
+     lambda: len(cases) == len(CASES) and all(min(c["variate_errors"], key=lambda k: c["variate_errors"][k][0]) == FULL for c in cases.values()) and all(V[f"case.{d}.next"] == ("iTransformer" if d == "Exchange" else "OLinear") for d in cases)
+     and abs(cases["ETTm1"]["variate_errors"]["OLinear"][1] / cases["ETTm1"]["variate_errors"][FULL][1] - 1) < 0.005),
     ("cases: it has the lowest error of the five models more often than by chance on every series, but iTransformer more often on Exchange",
-     lambda: len(cases) == len(CASES) and all(c["lowest_error"][FULL] > 20 for c in cases.values()) and cases["Exchange"]["lowest_error"]["iTransformer"] > cases["Exchange"]["lowest_error"][FULL]),
-    ("cases: in the typical window of ETTm2 this model has less than half of the error of the next one, on ETTm1 the largest, on ECL the last but one, on Exchange OLinear and S-Mamba are better",
-     lambda: (lambda order: order("ETTm2")[0] == FULL and cases["ETTm2"]["windows"]["typical"]["mse"][FULL] < 0.5 * cases["ETTm2"]["windows"]["typical"]["mse"][order("ETTm2")[1]] and order("ETTm1")[-1] == FULL and order("ECL")[-2] == FULL
-              and order("Exchange")[2] == FULL and set(order("Exchange")[:2]) == {"OLinear", "S-Mamba"})(lambda d: sorted(cases[d]["windows"]["typical"]["mse"], key=cases[d]["windows"]["typical"]["mse"].get))),
-    ("cases: in the typical window of Exchange no model foresees one half of the rise; in the lost window of ETTm2 this model expects it to become warmer than at the origin, and it does not; the calendar is the part that raises the error",
-     lambda: (lambda w: all(max(v) - w["window"][-1] < 0.5 * (max(w["truth"]) - w["window"][-1]) for v in w["forecasts"].values()))(cases["Exchange"]["windows"]["typical"])
-     and (lambda w: max(w["forecasts"][FULL]) > w["window"][-1] + 1 and max(w["truth"]) <= w["window"][-1])(cases["ETTm2"]["windows"]["bad"])
-     and (lambda e: e["calendar"] > 4 * e["level"] and all(abs(e[t] - e["calendar"]) < 0.05 * e["calendar"] for t in TERMS[2:]))({t: stage["ETTm2", "bad", t] for t in TERMS})),
-    ("cases: in the typical window of ETTm1 the selection raises the error, on ECL calendar and free response lower it and relations and selection do not",
-     lambda: stage["ETTm1", "typical", "selection"] > stage["ETTm1", "typical", "relations"] and stage["ECL", "typical", "level"] > stage["ECL", "typical", "calendar"] > stage["ECL", "typical", "free response"] < min(stage["ECL", "typical", "relations"], stage["ECL", "typical", "selection"])),
-    ("cases: every part lowers the error of the typical window of ETTm2", lambda: (lambda v: v == sorted(v, reverse=True))([stage["ETTm2", "typical", t] for t in ("level", "calendar", "free response", "relations", "selection")])),
-    ("cases: the calendar contributes nothing to the exchange rate", lambda: max(abs(v) for v in cases["Exchange"]["windows"]["typical"]["parts"]["calendar"]) < 0.01 * cases["Exchange"]["std"]),
+     lambda: len(cases) == len(CASES) and all(c["lowest_error"][FULL] > 100 / len(c["variate_errors"]) for c in cases.values()) and cases["Exchange"]["lowest_error"]["iTransformer"] > cases["Exchange"]["lowest_error"][FULL]),
+    ("cases: in the typical window of Exchange this model and OLinear are level and the best; on ETTm1 it is third behind CMamba and OLinear, on ECL only S-Mamba is worse, on ETTm2 it is the worst",
+     lambda: (lambda order, mse: order("Exchange")[:2] in ([FULL, "OLinear"], ["OLinear", FULL]) and abs(mse("Exchange")["OLinear"] / mse("Exchange")[FULL] - 1) < 0.01 and order("ETTm1")[:3] == ["CMamba", "OLinear", FULL] and order("ECL")[-2:] == [FULL, "S-Mamba"]
+              and order("ETTm2")[-1] == FULL)(lambda d: sorted((k for k in SHOWN if k in typical(d)["mse"]), key=lambda k: typical(d)["mse"][k]), lambda d: typical(d)["mse"])),
+    ("cases: in the typical window of ETTm2 the oil does not become colder than at the origin, all models but iTransformer expect a fall by more than 1.5 degrees, and this one the largest",
+     lambda: (lambda w: min(w["truth"]) > w["window"][-1] - 0.05 and sorted((min(w["forecasts"][k]) - w["window"][-1], k) for k in SHOWN)[0][1] == FULL
+              and [k for k in SHOWN if min(w["forecasts"][k]) > w["window"][-1] - 1.5] == ["iTransformer"])(typical("ETTm2"))),
+    ("cases: in the typical window of Exchange no model foresees one quarter of the fall", lambda: (lambda w: all(w["window"][-1] - min(v) < 0.25 * (w["window"][-1] - min(w["truth"])) for v in w["forecasts"].values()))(typical("Exchange"))),
+    ("cases: calendar and free response raise the error of the typical window of ETTm2 and lower those of ETTm1 and ECL, where relations and selection do not help",
+     lambda: stage["ETTm2", "typical", "level"] < stage["ETTm2", "typical", "calendar"] < stage["ETTm2", "typical", "free response"]
+     and all(stage[d, "typical", "level"] > stage[d, "typical", "calendar"] > stage[d, "typical", "free response"] < min(stage[d, "typical", "relations"], stage[d, "typical", "selection"]) for d in ("ETTm1", "ECL"))),
+    ("cases: the calendar contributes nothing to the exchange rate, and the free response brings the forecast from the mean of the window close to the last value",
+     lambda: (lambda w, std: max(abs(v) for v in w["parts"]["calendar"]) < 0.01 * std and max(abs(a + b + c - w["window"][-1]) for a, b, c in zip(*(w["parts"][t] for t in TERMS[:3]))) < 0.2 * abs(w["parts"]["level"][0] - w["window"][-1]))(typical("Exchange"), cases["Exchange"]["std"])),
+    ("cases: the lost window of ETTm2 lies about half a day before the typical one; this model expects the oil to become at least 3 degrees warmer than it does, and its calendar and free response raise the error there as well",
+     lambda: (lambda w: 40 <= typical("ETTm2")["start"] - w["start"] <= 56 and max(w["forecasts"][FULL]) > max(w["truth"]) + 3)(cases["ETTm2"]["windows"]["bad"]) and stage["ETTm2", "bad", "level"] < stage["ETTm2", "bad", "calendar"] < stage["ETTm2", "bad", "free response"]),
     ("cost: between 10 and 400 variables the time of a training step and of a forecast of this model changes by less than 5 %, and beyond 100 variables it grows more slowly than that of every other model",
-     lambda: all(max(v) < 1.05 * min(v) for v in ([grown[FULL, n][key] for n in SOME] for key in ("train_ms", "forecast_ms"))) and all(float(V["scale.power.T-Mamba"]) < float(V[f"scale.power.{k}"]) for k in DEEP)),
-    ("cost: with 862 variables OLinear and S-Mamba are faster, iTransformer, TimeMixer and PatchTST slower", lambda: {k for k in DEEP if grown[k, 862]["train_ms"] < grown[FULL, 862]["train_ms"]} == {"OLinear", "S-Mamba"}),
+     lambda: all(max(v) < 1.05 * min(v) for v in ([grown[FULL, n][key] for n in SOME] for key in ("train_ms", "forecast_ms"))) and all(float(V["scale.power.T-Mamba"]) < float(V[f"scale.power.{k}"]) for k in GROWN)),
+    ("cost: with 862 variables OLinear and S-Mamba are faster, iTransformer, TimeMixer and PatchTST slower; of all others the time of S-Mamba grows most slowly",
+     lambda: all((grown[k, 862]["train_ms"] < grown[FULL, 862]["train_ms"]) == (k in ("OLinear", "S-Mamba")) for k in GROWN if k != "CMamba") and V["scale.power.who"] == "S-Mamba"),
 ]

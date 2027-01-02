@@ -20,18 +20,18 @@
 \end{axis}
 \begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(6.2cm,0)}, width=3.5cm, height=2.15cm, xmin=0, xmax=0.5, ymin=0, xtick={0,0.1,0.2,0.3,0.5}, xticklabels={0,0.1,0.2,0.3,0.5}, grid=major, title={(b) noise in the window: rise of the MSE}, xlabel={standard deviation}, yticklabel={\pgfmathprintnumber{\tick}\,\%}]
 \addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.145561) (0.2,2.31215) (0.3,6.13848) (0.5,22.0886)};
+\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.475965) (0.2,2.46315) (0.3,5.72608) (0.5,14.9181)};
 \addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,-0.13107) (0.2,1.7876) (0.3,5.77774) (0.5,22.0858)};
 \addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.458602) (0.2,3.60727) (0.3,9.56054) (0.5,28.9942)};
 \addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.271386) (0.2,1.37384) (0.3,3.4504) (0.5,10.0283)};
-\addplot[soft, line width=0.6pt] coordinates {(0,0) (0.1,0.357502) (0.2,1.66142) (0.3,3.76325) (0.5,10.1539)};
 \addplot[blue, line width=1pt, dash pattern=on 3pt off 1.6pt] coordinates {(0,0) (0.1,0.462179) (0.2,2.09044) (0.3,4.76606) (0.5,13.7597)};
 \addplot[orange, line width=1.1pt] coordinates {(0,0) (0.1,0.261939) (0.2,1.22785) (0.3,2.79673) (0.5,7.72608)};
-\draw[hair, line width=0.4pt] (axis cs:0.5,7.72608) -- ([xshift=0.13cm]axis cs:0.5,6.06785) node[anchor=west, text=ink, inner sep=1pt] {\textbf{Ours}};
-\draw[hair, line width=0.4pt] (axis cs:0.5,10.0283) -- ([xshift=0.13cm]axis cs:0.5,8.96727) node[anchor=west, text=ink, inner sep=1pt] {PatchTST};
-\draw[hair, line width=0.4pt] (axis cs:0.5,10.1539) -- ([xshift=0.13cm]axis cs:0.5,11.8667) node[anchor=west, text=ink, inner sep=1pt] {DLinear};
-\draw[hair, line width=0.4pt] (axis cs:0.5,13.7597) -- ([xshift=0.13cm]axis cs:0.5,14.7661) node[anchor=west, text=ink, inner sep=1pt] {OLinear};
-\draw[hair, line width=0.4pt] (axis cs:0.5,22.0858) -- ([xshift=0.13cm]axis cs:0.5,20.6375) node[anchor=west, text=ink, inner sep=1pt] {iTransformer};
-\draw[hair, line width=0.4pt] (axis cs:0.5,22.0886) -- ([xshift=0.13cm]axis cs:0.5,23.5369) node[anchor=west, text=ink, inner sep=1pt] {S-Mamba};
+\draw[hair, line width=0.4pt] (axis cs:0.5,7.72608) -- ([xshift=0.13cm]axis cs:0.5,6.04039) node[anchor=west, text=ink, inner sep=1pt] {\textbf{Ours}};
+\draw[hair, line width=0.4pt] (axis cs:0.5,10.0283) -- ([xshift=0.13cm]axis cs:0.5,9.66466) node[anchor=west, text=ink, inner sep=1pt] {PatchTST};
+\draw[hair, line width=0.4pt] (axis cs:0.5,13.7597) -- ([xshift=0.13cm]axis cs:0.5,13.2889) node[anchor=west, text=ink, inner sep=1pt] {OLinear};
+\draw[hair, line width=0.4pt] (axis cs:0.5,14.9181) -- ([xshift=0.13cm]axis cs:0.5,16.9132) node[anchor=west, text=ink, inner sep=1pt] {CMamba};
+\draw[hair, line width=0.4pt] (axis cs:0.5,22.0858) -- ([xshift=0.13cm]axis cs:0.5,20.5375) node[anchor=west, text=ink, inner sep=1pt] {iTransformer};
+\draw[hair, line width=0.4pt] (axis cs:0.5,22.0886) -- ([xshift=0.13cm]axis cs:0.5,24.1618) node[anchor=west, text=ink, inner sep=1pt] {S-Mamba};
 \draw[hair, line width=0.4pt] (axis cs:0.5,28.9942) -- ([xshift=0.13cm]axis cs:0.5,28.9942) node[anchor=west, text=ink, inner sep=1pt] {TimeMixer};
 \end{axis}
 \begin{axis}[scale only axis, axis x line*=bottom, axis y line*=left, axis line style={hair}, tick style={draw=none}, major grid style={hair, line width=0.3pt}, xticklabel style={text=soft}, yticklabel style={text=soft}, title style={text=ink, yshift=-3pt}, x label style={text=soft, yshift=3pt}, no markers, clip=false, at={(13.4cm,0)}, width=3.2cm, height=2.15cm, xmin=-0.796, xmax=0.796, ymin=-0.5, ymax=5.5, y dir=reverse, xmajorgrids, title={(c) hyperparameters}, xlabel={change of the MSE in \%}, xtick distance=0.5, ytick={0,1,2,3,4,5}, yticklabels={learning rate,channels,state size,layers,leaders,mirroring}]

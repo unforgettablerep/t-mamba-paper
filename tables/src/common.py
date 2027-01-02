@@ -51,12 +51,25 @@ def from_cpu(groups):
     return any(run["cpu"] for runs in groups for run in runs.values())
 
 
-def read(name):
+def read(name, complete=lambda content: True):
+    """a .json file; one from a GPU that is not complete counts only if there is none from a CPU"""
     f = _open(name + ".json")
     if f is None:
         return None
     with f:
-        return json.load(f)
+        content = json.load(f)
+    other = os.path.join(ROOT, "results", "cpu", name + ".json")
+    if name not in CPU and not complete(content) and os.path.exists(other):
+        CPU.add(name)
+        with open(other) as f:
+            return json.load(f)
+    return content
+
+
+def listed(some):
+    """a, b and c"""
+    some = list(some)
+    return ", ".join(some[:-1]) + " and " * (len(some) > 1) + "".join(some[-1:])
 
 
 def shown(name):

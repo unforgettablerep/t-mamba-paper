@@ -41,5 +41,5 @@ rule decides on the training part how strong each part is.
 \emph{States are exchanged, not tokens.} \model{} recovers \val{syn.sel.fixed}\% (fixed delays) and \val{syn.sel.drift}\% (drifting delays) of the
 attainable gain, more than S-Mamba recovers when it is told the true delays. On air pressure the exchange lowers the MSE by up to \val{noaa.gain.24}\% and shows which stations lead.
 
-\emph{One configuration, and what it rests on.} It is on a par with OLinear over \val{main.count} benchmarks and within \val{main.vl.mse.size}\% of vLinear. Ablations at all horizons separate the parts that carry this result, two
-streams and a selected input matrix, from one that does not, the recurrent state of the Mamba-3 layer; six baselines trained on one GPU show cost and robustness.
+\emph{One configuration, and what it rests on.} On \val{main.count} benchmarks it is ahead of S-Mamba, CMamba and TimePro and on a par with OLinear, vLinear and the delay-aware DeMa. Ablations at all horizons separate the parts that carry this result, two
+streams and a selected input matrix, from one that does not, the recurrent state of the Mamba-3 layer; six trained baselines show cost and robustness.

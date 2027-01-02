@@ -4,8 +4,8 @@
 \paragraph{State-space models for forecasting.} Exponential smoothing is a linear state-space model whose state is filtered along the whole series \citep{hyndman2021fpp}; Prophet \citep{taylor2018prophet} writes level and calendar as
 components of a regression, and deep state-space models learn their parameters with a recurrent network \citep{rangapuram2018deepstate}. S4 \citep{gu2022s4},
 Mamba \citep{gu2023mamba}, Mamba-2 \citep{dao2024mamba2} and Mamba-3 \citep{lahoti2026mamba3} were
-developed for long sequences. Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba,zeng2024cmamba} or time steps
-\citep{ahamed2024timemachine,liang2024bimamba,chen2026dmamba}. Closer to our reading are
+developed for long sequences. Forecasters use these layers to mix variables \citep{wang2025smamba,yao2026gpsmamba} or time steps
+\citep{ahamed2024timemachine,liang2024bimamba,zeng2024cmamba,chen2026dmamba}. Closer to our reading are
 SpaceTime \citep{zhang2023spacetime}, which runs its states in closed loop over the horizon, FlowState
 \citep{graf2025flowstate}, whose state-space encoder produces the coefficients of continuous basis functions, and KOSS
 \citep{wang2025koss} and Chameleon \citep{wu2026chameleon}, which learn a Kalman gain from an innovation. We found no forecaster that uses
