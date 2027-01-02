@@ -76,10 +76,12 @@ for words, sets in (("small", ("Weather", "Exchange")), ("ECL", ("ECL",))):
     for word, pick in (("least", min), ("most", max)):
         say(f"base.{words}.{word}", 100 * (pick(apart) - 1), 1)
     say(f"base.{words}.mean", geometric(apart), 1)
-check = {"own" if r["script"].startswith("scripts/") else "theirs": r for r in load("cmamba_check")}                        # CMamba on ETTm1, one seed: the script of our repository and that of its authors
+check = {"own" if r["script"].startswith("scripts/") else "theirs": r for r in load("cmamba_check") if r["seed"] == 2021}                        # CMamba on ETTm1, one seed: the script of our repository and that of its authors
 for who in ("own", "theirs"):
     for m in ("mse", "mae"):
         say(f"base.check.{who}.{m}", check[who][m] if who in check else None, 3)
+for m in ("mse", "mae"):
+    say(f"base.check.zero.{m}", mean(trained["CMamba", "ETTm1", 96], m), 3)                             # the run of the tables, seed 0
 ABSENT = [f"{k} on {d}" for k in RIVALS for d in better if not trained[k, d, 96]]                                       # trained nowhere yet
 say("base.host", r" on the GPU that also trained \model{}" + (", " + listed(ON_CPU) + " on a CPU" if ON_CPU else "") + (" (still missing: " + listed(ABSENT) + ")" if ABSENT else ""))
 write("tables/baselines.tex", table(
